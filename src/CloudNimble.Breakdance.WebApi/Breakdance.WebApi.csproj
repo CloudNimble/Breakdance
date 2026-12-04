@@ -5,7 +5,6 @@
 		<RootNamespace>CloudNimble.Breakdance.WebApi</RootNamespace>
 		<TargetFrameworks>net48;</TargetFrameworks>
 		<StrongNamePublicKey>$(StrongNamePublicKey)</StrongNamePublicKey>
-		<DocumentationFile>$(DocumentationFile)\$(AssemblyName).xml</DocumentationFile>
 	</PropertyGroup>
 
 	<PropertyGroup>

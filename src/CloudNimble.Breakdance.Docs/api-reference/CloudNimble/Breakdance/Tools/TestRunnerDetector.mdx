@@ -1,0 +1,70 @@
+---
+title: TestRunnerDetector
+description: "Finds out whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does."
+icon: bolt
+tag: "STATIC"
+keywords: ['TestRunnerDetector', 'CloudNimble.Breakdance.Tools.TestRunnerDetector', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.TestRunnerDetector
+```
+
+## Summary
+
+Finds out whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does.
+
+## Remarks
+
+Mirrors `TestCommandDefinition.Create` in the .NET SDK (https://github.com/dotnet/sdk,
+`src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs`): the nearest `global.json`,
+searching up from the folder `dotnet test` runs in, decides through its `test.runner` value.
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UsesTestingPlatform
+
+Checks whether `dotnet test` started in a folder runs in Microsoft.Testing.Platform mode.
+
+#### Syntax
+
+```csharp
+public static bool UsesTestingPlatform(string startDirectory)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `startDirectory` | `string` | The folder `dotnet test` runs in. |
+
+#### Returns
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) when the nearest `global.json` sets `test.runner` to
+[TestRunnerDetector.TestingPlatformRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#testingplatformrunnername); [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) when there is no `global.json`, no runner, or
+[TestRunnerDetector.VSTestRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#vstestrunnername).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The runner is a value the .NET SDK does not support. |
+
+#### Examples
+
+```csharp
+// global.json: { "test": { "runner": "Microsoft.Testing.Platform" } }
+TestRunnerDetector.UsesTestingPlatform("src"); // true
+```
+

@@ -1,0 +1,66 @@
+---
+title: BaselineGenerationRunner
+description: "Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once."
+icon: bolt
+tag: "STATIC"
+keywords: ['BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools.BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.BaselineGenerationRunner
+```
+
+## Summary
+
+Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once.
+
+## Remarks
+
+In Microsoft.Testing.Platform mode the command is `dotnet test --solution &lt;solution&gt; -c &lt;configuration&gt;
+--breakdance-generate`. `dotnet test` passes the option to every test application it starts. A test application
+that uses Breakdance runs its baseline generators instead of its tests; one that does not rejects the unknown option with
+exit code 5 before running any test.
+
+In VSTest mode, which rejects that option, the command is `dotnet test &lt;solution&gt; -c &lt;configuration&gt;
+-p:BreakdanceGenerate=true`. Every test in the solution also runs.
+
+Either way the `dotnet test` exit code does not say whether generation worked, so the result is read from the summary
+line each test application's generated code writes. Output is streamed to the console as it arrives.
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RunAsync
+
+Runs `dotnet test` on a solution with baseline generation turned on.
+
+#### Syntax
+
+```csharp
+public static System.Threading.Tasks.Task<(int, System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<string>)> RunAsync(string solutionPath, string configuration, bool useTestingPlatform, System.Threading.CancellationToken cancellationToken = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `solutionPath` | `string` | The solution file (`.sln`, `.slnx`, or `.slnf`). |
+| `configuration` | `string` | The build configuration, such as `Debug`. |
+| `useTestingPlatform` | `bool` | Whether `dotnet test` runs in Microsoft.Testing.Platform mode (see [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector)). |
+| `cancellationToken` | `System.Threading.CancellationToken` | Stops waiting for the process and ends it. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<(int, System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<string>)>`
+The `dotnet test` exit code, and the test applications whose baseline generation succeeded or failed, each named
+as `Assembly (tfm)`.
+

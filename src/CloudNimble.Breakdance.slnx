@@ -1,6 +1,10 @@
 
 <Solution>
+  <Folder Name="/Benchmarks/">
+    <Project Path="CloudNimble.Breakdance.Benchmarks/Breakdance.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/Core/">
+    <Project Path="Breakdance.Roslyn/Breakdance.Roslyn.csproj" Id="4be647eb-8095-485a-bc1b-b065b4626c45" />
     <Project Path="CloudNimble.Breakdance.AspNetCore/Breakdance.AspNetCore.csproj" />
     <Project Path="CloudNimble.Breakdance.Assemblies/Breakdance.Assemblies.csproj" />
     <Project Path="CloudNimble.Breakdance.Azurite/Breakdance.Azurite.csproj" />
@@ -13,7 +17,7 @@
     <Project Path="CloudNimble.Breakdance.Docs/Breakdance.Docs.docsproj" Type="C#" />
   </Folder>
   <Folder Name="/Extensions/">
-    <Project Path="CloudNimble.Breakdance.Extensions.MSTest2/Breakdance.Extensions.MSTest2.csproj" />
+    <Project Path="CloudNimble.Breakdance.Analyzers/Breakdance.Analyzers.csproj" />    <Project Path="CloudNimble.Breakdance.Extensions.MSTest2/Breakdance.Extensions.MSTest2.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="../README.md" />
@@ -25,6 +29,7 @@
   </Folder>
   <Folder Name="/Templates/" />
   <Folder Name="/Tests/">
+    <Project Path="CloudNimble.Breakdance.Tests.Analyzers/Breakdance.Tests.Analyzers.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.AspNetCore/Breakdance.Tests.AspNetCore.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Assemblies/Breakdance.Tests.Assemblies.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Azurite/Breakdance.Tests.Azurite.csproj" />

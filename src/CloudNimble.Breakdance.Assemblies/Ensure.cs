@@ -29,6 +29,26 @@ namespace CloudNimble.Breakdance.Assemblies
 #endif
 
         }
+
+        /// <summary>
+        /// Ensures that the specified string argument is not null, empty, or whitespace.
+        /// </summary>
+        /// <param name="argument">The argument.</param>
+        /// <param name="argumentName">Name of the argument.</param>
+        [DebuggerStepThrough]
+        public static void ArgumentNotNullOrWhiteSpace(string argument, string argumentName)
+        {
+
+#if NET10_0_OR_GREATER
+            ArgumentException.ThrowIfNullOrWhiteSpace(argument, argumentName);
+#else
+            if (string.IsNullOrWhiteSpace(argument))
+            {
+                throw new ArgumentException("The value cannot be null, empty, or whitespace.", argumentName);
+            }
+#endif
+
+        }
     }
 
 }

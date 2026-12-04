@@ -3,7 +3,7 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Assemblies Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants', 'BreakdanceManifestGeneratorAttribute', 'BreakdanceTestAssemblyAttribute', 'BreakdanceTestBase', 'MemberComparer', 'ObjectTypeComparer', 'TypeComparer', 'MemberDefinition', 'TypeDefinition', 'PrivateObject']
+keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants', 'BreakdanceBaselineAttribute', 'BreakdanceManifestGeneratorAttribute', 'BreakdancePublicApiAttribute', 'BreakdanceTestAssemblyAttribute', 'BreakdanceTestBase', 'MemberComparer', 'ObjectTypeComparer', 'TypeComparer']
 ---
 
 ## Types
@@ -13,8 +13,11 @@ keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants'
 | Name | Summary |
 | ---- | ------- |
 | [AssemblyConstants](/api-reference/CloudNimble/Breakdance/Assemblies/AssemblyConstants) |  |
+| [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute) | Marks a method that writes baseline files for tests to compare against. |
 | [BreakdanceManifestGeneratorAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceManifestGeneratorAttribute) | Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs. |
-| [BreakdanceTestAssemblyAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute) | Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs. |
+| [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares a type for a generated Public API baseline and verification test, in test projects that  target .NET Framework. |
+| [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares *T* for a generated Public API baseline and verification test. |
+| [BreakdanceTestAssemblyAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute) | Marks an assembly as a Breakdance test assembly. |
 | [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) | A base class for unit tests that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a Dependency Injection container. |
 | [MemberComparer](/api-reference/CloudNimble/Breakdance/Assemblies/MemberComparer) | Legacy class used to compare members. |
 | [ObjectTypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/ObjectTypeComparer) | Legacy class used to compare types. |
@@ -23,5 +26,6 @@ keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants'
 | [TypeDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/TypeDefinition) |  |
 | [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) | This class represents the live NON public INTERNAL object in the system |
 | [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) | This class represents a private class for the Private Accessor functionality. |
+| [PublicApiBaselineHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers) | Writes and reads Public API surface baselines that are portable between machines. |
 | [PublicApiHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers) |  |
 

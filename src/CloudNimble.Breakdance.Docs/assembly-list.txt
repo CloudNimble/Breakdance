@@ -1,3 +1,4 @@
+D:\GitHub\Breakdance\src\Breakdance.Roslyn\bin\Debug\net10.0\Breakdance.Roslyn.dll
 D:\GitHub\Breakdance\src\CloudNimble.Breakdance.AspNetCore\bin\Debug\net11.0\CloudNimble.Breakdance.AspNetCore.dll
 D:\GitHub\Breakdance\src\CloudNimble.Breakdance.Assemblies\bin\Debug\net11.0\CloudNimble.Breakdance.Assemblies.dll
 D:\GitHub\Breakdance\src\CloudNimble.Breakdance.Azurite\bin\Debug\net11.0\CloudNimble.Breakdance.Azurite.dll

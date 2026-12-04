@@ -1,0 +1,67 @@
+---
+title: SolutionLocator
+description: "Finds the solution that `dotnet breakdance generate` runs `dotnet test` on."
+icon: bolt
+tag: "STATIC"
+keywords: ['SolutionLocator', 'CloudNimble.Breakdance.Tools.SolutionLocator', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.SolutionLocator
+```
+
+## Summary
+
+Finds the solution that `dotnet breakdance generate` runs `dotnet test` on.
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Find
+
+Finds the solution file.
+
+#### Syntax
+
+```csharp
+public static string Find(string path)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `path` | `string` | A solution file, or a folder that contains exactly one solution file. |
+
+#### Returns
+
+Type: `string`
+The full path of the solution file.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `FileNotFoundException` | *path* does not exist, is a file that is not a solution, or is a folder without a solution file. |
+| `InvalidOperationException` | The folder contains more than one solution file. |
+
+#### Examples
+
+```csharp
+SolutionLocator.Find("src");                     // src/MySolution.slnx
+SolutionLocator.Find("src/MySolution.Tests.slnf"); // that solution filter
+```
+
+#### Remarks
+
+Only the folder itself is searched, as `dotnet test` does; its subfolders and parents are not.
+

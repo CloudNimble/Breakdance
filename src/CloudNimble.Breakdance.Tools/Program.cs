@@ -1,250 +1,182 @@
-using CloudNimble.Breakdance.Assemblies;
 using McMaster.Extensions.CommandLineUtils;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
 
 namespace CloudNimble.Breakdance.Tools
 {
 
-
-    class Program
+    /// <summary>
+    /// The <c>dotnet breakdance</c> command-line tool.
+    /// </summary>
+    public static class Program
     {
-        public static async Task Main(string[] args)
-        {
 
-            var app = new CommandLineApplication()
+        #region Fields
+
+        /// <summary>
+        /// The configuration used when <c>-config</c> is not specified.
+        /// </summary>
+        private const string DefaultConfiguration = "Debug";
+
+        /// <summary>
+        /// The help option every command accepts.
+        /// </summary>
+        private const string HelpOptionTemplate = "-? | -h | --help";
+
+        #endregion
+
+        #region Public Methods
+
+        /// <summary>
+        /// Runs the tool.
+        /// </summary>
+        /// <param name="args">The command-line arguments.</param>
+        /// <returns>The exit code: 0 when every command step succeeded.</returns>
+        public static async Task<int> Main(string[] args)
+        {
+            var app = new CommandLineApplication
             {
-                //ExtendedHelpText = "Starting without a path to a CSX file or a command, starts the REPL (interactive) mode."
+                Name = "dotnet breakdance",
             };
 
-            const string helpOptionTemplate = "-? | -h | --help";
+            app.HelpOption(HelpOptionTemplate);
 
-            app.HelpOption(helpOptionTemplate);
-
-            app.Command("generate", c =>
+            app.Command("generate", command =>
             {
-                c.Description = "Execute manifest generators specified in your Test projects.";
-                var root = c.Option("-path <path>", "Working directory for the code compiler. Defaults to current directory.", CommandOptionType.SingleValue);
-                var config = c.Option("-config <configuration>", "The desired project / solution configuration. Defaults to Debug.", CommandOptionType.SingleValue);
-                var project = c.Option("-project <project>", "A single project in the specified path to analyze.", CommandOptionType.SingleValue);
+                command.Description = $"Generates the baselines of every Breakdance test project in a solution by running 'dotnet test {BaselineGenerationRunner.GenerateOption}' on it " +
+                    $"('{BaselineGenerationRunner.GenerateProperty}' in VSTest mode).";
+                var path = command.Option("-path <path>", "The solution file, or the folder that contains it. Defaults to the current directory.", CommandOptionType.SingleValue);
+                var config = command.Option("-config <configuration>", $"The build configuration. Defaults to {DefaultConfiguration}.", CommandOptionType.SingleValue);
 
-                c.HelpOption(helpOptionTemplate);
-                c.OnExecuteAsync(async cancellationToken =>
-                {
-                    var rootFolder = root.HasValue() ? root.Value() : Directory.GetCurrentDirectory();
-                    var configuration = config.HasValue() ? config.Value() : "Debug";
-
-                    await Generate(rootFolder, configuration, project.Value()).ConfigureAwait(false);
-
-                    Console.WriteLine("Breakdance manifest generation has completed.");
-
-                });
-
+                command.HelpOption(HelpOptionTemplate);
+                command.OnExecuteAsync(cancellationToken => GenerateAsync(
+                    path.HasValue() ? path.Value() : Directory.GetCurrentDirectory(),
+                    config.HasValue() ? config.Value() : DefaultConfiguration,
+                    cancellationToken));
             });
 
-            await app.ExecuteAsync(args).ConfigureAwait(false);
-
+            return await app.ExecuteAsync(args).ConfigureAwait(false);
         }
+
+        #endregion
 
         #region Private Methods
 
         /// <summary>
-        /// 
+        /// Generates the baselines of every Breakdance test project in the solution.
         /// </summary>
-        /// <param name="path"></param>
-        /// <param name="config"></param>
-        /// <param name="project"></param>
-        private static async Task Generate(string path, string config, string project)
+        /// <param name="path">The solution file, or the folder that contains it.</param>
+        /// <param name="configuration">The build configuration.</param>
+        /// <param name="cancellationToken">Stops the run.</param>
+        /// <returns>
+        /// 0 when at least one test application generated baselines and none failed. Otherwise the <c>dotnet test</c> exit code
+        /// when it is not 0, or 1.
+        /// </returns>
+        /// <remarks>
+        /// The mode comes from <see cref="TestRunnerDetector"/>. In Microsoft.Testing.Platform mode, test applications that do not
+        /// use Breakdance reject <c>--breakdance-generate</c> with exit code 5 and run no tests; in VSTest mode every test runs. In
+        /// both, the <c>dotnet test</c> exit code alone does not tell whether generation worked.
+        /// </remarks>
+        private static async Task<int> GenerateAsync(string path, string configuration, CancellationToken cancellationToken)
         {
-            ColorConsole.WriteEmbeddedColorLine($"Looking for Tests in path [cyan]{path}[/cyan]...", ConsoleColor.Yellow);
-
-            var projects = Directory.GetDirectories(path);
-            var tests = new List<string>();
-            var isInProjectFolder = projects.Any(c => c.Contains("obj"));
-
-            if (isInProjectFolder)
+            string solution;
+            bool useTestingPlatform;
+            try
             {
-                //RWM: Optionally test if the current folder has .test in it and complain if it doesn't.
-                ColorConsole.WriteWarning($"'obj' folder found in child folders. Assuming {path} is a test project.");
-                tests.Add(path);
+                solution = SolutionLocator.Find(path);
+                useTestingPlatform = TestRunnerDetector.UsesTestingPlatform(Path.GetDirectoryName(solution));
             }
-            else
+            catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or JsonException)
             {
-                tests = projects
-                          .Where(c => !string.IsNullOrWhiteSpace(project) ? c.Contains(project) : c.ToLower().Contains(project ?? ".test"))
-                          .OrderBy(c => c.Length).ToList();
+                ColorConsole.WriteError(ex.Message);
+                return 1;
             }
 
-            if (!tests.Any())
+            ColorConsole.WriteEmbeddedColorLine($"Generating baselines for [cyan]{solution}[/cyan]...", ConsoleColor.Yellow);
+            if (!useTestingPlatform)
             {
-                ColorConsole.WriteError($"No tests found.");
-                return;
+                ColorConsole.WriteWarning($"'dotnet test' runs in VSTest mode here, which does not accept {BaselineGenerationRunner.GenerateOption}, so the tool uses " +
+                    $"{BaselineGenerationRunner.GenerateProperty}. Breakdance projects run their tests after generating; the block in {DirectoryBuildTargetsWriter.FileName} " +
+                    $"keeps other projects from running their tests. Set \"test\": {{ \"runner\": \"{TestRunnerDetector.TestingPlatformRunnerName}\" }} in global.json to generate without running tests.");
             }
 
-            ColorConsole.WriteSuccess("The following Test projects were found:");
-            foreach (var test in tests)
+            UpdateDirectoryBuildTargets(Path.GetDirectoryName(solution), useTestingPlatform);
+            ColorConsole.WriteLine(string.Empty);
+
+            var (exitCode, succeeded, failed) = await BaselineGenerationRunner.RunAsync(solution, configuration, useTestingPlatform, cancellationToken).ConfigureAwait(false);
+            ColorConsole.WriteLine(string.Empty);
+
+            foreach (var application in succeeded)
             {
-                ColorConsole.WriteInfo($"{test}");
-            }
-            ColorConsole.WriteLine("");
-
-            //RWM: Then find the tests using Breakdance
-            foreach (var testPath in tests)
-            {
-                var fullTestPath = Path.Combine(testPath, "bin", config);
-                ColorConsole.WriteEmbeddedColorLine($"Checking path [cyan]{fullTestPath}[/cyan] for Breakdance assemblies...", ConsoleColor.White);
-
-                if (!Directory.Exists(fullTestPath))
-                {
-                    ColorConsole.WriteError("Directory does not exist. This may be because this Project may not be part of the Solution.\n");
-                    continue;
-                }
-
-                var breakdanceDlls = Directory.GetFiles(fullTestPath, "CloudNimble.Breakdance.Assemblies.dll", SearchOption.AllDirectories);
-                //RWM: Project doesn't use Breakdance, move on.
-                if (breakdanceDlls.Length == 0)
-                {
-                    ColorConsole.WriteWarning("Breakdance not found at this location.\n");
-                    continue;
-                }
-
-                ColorConsole.WriteSuccess("Breakdance assemblies found in the following folders:");
-                foreach (var breakdanceDll in breakdanceDlls)
-                {
-                    ColorConsole.WriteInfo(Path.GetDirectoryName(breakdanceDll));
-                }
-                ColorConsole.WriteLine("");
-
-                //RWM: Each path here represents a potentially different Target Framework. We only need one to work to complete the generation.
-                //var generated = false;
-
-                //RWM: Narrow down the assemblies we have to check
-                foreach (var breakdanceDll in breakdanceDlls)
-                {
-                    var folderPath = Path.GetDirectoryName(breakdanceDll);
-                    var testAssemblies = Directory.GetFiles(folderPath, "*.Test*.dll", SearchOption.TopDirectoryOnly).Where(c => !c.Contains("TestPlatform"));
-
-                    if (!testAssemblies.Any())
-                    {
-                        ColorConsole.WriteWarning("Testable assemblies were not found at this location.\n");
-                        continue;
-                    }
-
-                    foreach (var testAssembly in testAssemblies)
-                    {
-                        ColorConsole.WriteEmbeddedColorLine($"Checking for tests in [cyan]{Path.GetFileName(testAssembly)}[/cyan]", ConsoleColor.White);
-                        Assembly assembly = null;
-                        try
-                        {
-                            assembly = File.Exists(testAssembly) ? Assembly.LoadFrom(testAssembly) : Assembly.Load(testAssembly);
-                        }
-                        catch (FileLoadException ex)
-                        {
-                            ColorConsole.WriteError($"Assembly could not be loaded. {ex.Message}.");
-                            continue;
-                        }
-
-                        if (assembly == null)
-                        {
-                            ColorConsole.WriteError("Assembly could not be loaded.");
-                            continue;
-                        }
-
-                        var assemblyAttribute = assembly.GetCustomAttribute(typeof(BreakdanceTestAssemblyAttribute));
-                        if (assemblyAttribute == null)
-                        {
-                            ColorConsole.WriteError("Assembly is not marked with the proper attribute. If this is the correct assembly, please make sure you add " +
-                                "'<AssemblyAttribute Include=\"CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly\" />' to an ItemGroup in your .csproj file.");
-                            continue;
-                        }
-
-                        var methods = assembly.GetTypes().SelectMany(t => t.GetMethods())
-                              .Where(m => m.GetCustomAttributes(typeof(BreakdanceManifestGeneratorAttribute), false).Length > 0)
-                              .ToList();
-
-                        if (!methods.Any())
-                        {
-                            ColorConsole.WriteError("No suitable methods were found. Please make sure you have added '[BreakdanceManifestGenerator]' to the methods that " +
-                                "write manifests to your project folders.");
-                            continue;
-                        }
-
-                        foreach (var methodInfo in methods)
-                        {
-                            var parameterInfo = methodInfo.GetParameters();
-
-                            switch (parameterInfo.Length)
-                            {
-                                case 0:
-                                    ColorConsole.WriteWarning("Any relative path file writes will take place from the folder 'dotnet breakdance' was installed to. Consider adding a " +
-                                        "'string path' parameter to the method so the tool can pass in the root path for the Test Project as a parameter.");
-
-                                    await InvokeMethod(methodInfo, null).ConfigureAwait(false);
-                                    break;
-                                case 1:
-                                    //RWM: No warning necessary.
-                                    if (parameterInfo[0].ParameterType == typeof(string))
-                                    {
-                                        await InvokeMethod(methodInfo, [testPath]).ConfigureAwait(false);
-                                    }
-                                    else
-                                    {
-                                        ColorConsole.WriteError($"Method parameter is not a string. Change the parameter type, ore remove it, and try again.\nDon't forget to recompile.");
-                                    }
-                                    break;
-                                default:
-                                    ColorConsole.WriteError($"Method has too many parameters. Please specify a single string parameter representing the base path for writing files and try again.\nDon't forget to recompile.");
-                                    break;
-                            }
-
-                        }
-
-                    }
-
-                    ColorConsole.WriteLine("");
-
-                }
-
+                ColorConsole.WriteSuccess($"Generated: {application}");
             }
 
+            foreach (var application in failed)
+            {
+                ColorConsole.WriteError($"FAILED:    {application}");
+            }
+
+            if (failed.Count > 0)
+            {
+                ColorConsole.WriteError($"Baseline generation FAILED for {failed.Count} test application(s).");
+                return exitCode != 0 ? exitCode : 1;
+            }
+
+            if (succeeded.Count == 0)
+            {
+                ColorConsole.WriteError("No test application generated baselines. Check the output above for build errors, and that your test projects reference Breakdance.");
+                return exitCode != 0 ? exitCode : 1;
+            }
+
+            if (exitCode != 0)
+            {
+                ColorConsole.WriteInfo(useTestingPlatform
+                    ? $"'dotnet test' exited with code {exitCode}: test projects that do not use Breakdance reject {BaselineGenerationRunner.GenerateOption} and run no tests."
+                    : $"'dotnet test' exited with code {exitCode}: check the output above for failing tests.");
+            }
+
+            ColorConsole.WriteSuccess($"Breakdance baseline generation has completed for {succeeded.Count} test application(s).");
+            return 0;
         }
 
         /// <summary>
-        /// 
+        /// Adds or updates the Breakdance block in the solution folder's <c>Directory.Build.targets</c> in VSTest mode, removes it
+        /// in Microsoft.Testing.Platform mode, where it is not needed, and reports what changed.
         /// </summary>
-        /// <param name="methodInfo"></param>
-        /// <param name="parameters"></param>
-        private static async Task InvokeMethod(MethodInfo methodInfo, object[] parameters)
+        /// <param name="solutionFolder">The solution's folder.</param>
+        /// <param name="useTestingPlatform">Whether <c>dotnet test</c> runs in Microsoft.Testing.Platform mode.</param>
+        /// <remarks>
+        /// The block only saves time, so a file that cannot be read or written is reported as a warning and generation goes on.
+        /// </remarks>
+        private static void UpdateDirectoryBuildTargets(string solutionFolder, bool useTestingPlatform)
         {
-            ColorConsole.WriteWarning($"Attempting to invoke method {methodInfo.DeclaringType.Name}.{methodInfo.Name}");
+            var path = Path.Combine(solutionFolder, DirectoryBuildTargetsWriter.FileName);
             try
             {
+                var change = useTestingPlatform ? DirectoryBuildTargetsWriter.Remove(solutionFolder) : DirectoryBuildTargetsWriter.Write(solutionFolder);
+                var message = change switch
+                {
+                    DirectoryBuildTargetsChange.Created => $"Created {path}, so test projects that do not use Breakdance skip baseline generation in VSTest mode.",
+                    DirectoryBuildTargetsChange.Updated => $"Updated the Breakdance block in {path}.",
+                    DirectoryBuildTargetsChange.Removed => $"Removed the Breakdance block from {path}: Microsoft.Testing.Platform mode does not need it.",
+                    DirectoryBuildTargetsChange.Deleted => $"Deleted {path}, which held only the Breakdance block: Microsoft.Testing.Platform mode does not need it.",
+                    _ => null,
+                };
 
-                var instance = Activator.CreateInstance(methodInfo.DeclaringType);
-                //RWM: Handle the Async method case, it needs to be awaited to actually get the result written.
-                //     Taken from https://stackoverflow.com/questions/20350397/how-can-i-tell-if-a-c-sharp-method-is-async-await-via-reflection
-                if (methodInfo.GetCustomAttribute(typeof(AsyncStateMachineAttribute)) != null)
+                if (message is not null)
                 {
-                    await (dynamic)methodInfo.Invoke(instance, parameters);
+                    ColorConsole.WriteInfo(message);
                 }
-                else
-                {
-                    methodInfo.Invoke(instance, parameters);
-                }
-                ColorConsole.WriteSuccess("Method was invoked successfully.\n");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
             {
-                ColorConsole.WriteError("The method could not be invoked. Make sure the only parameter is the a string that allows Breakdance to pass over the current project path");
-                var exception = ex.Demystify();
-                ColorConsole.WriteError($"Exception: {exception.Message}");
-                ColorConsole.WriteError($"Stack Trace: {exception.StackTrace}");
+                ColorConsole.WriteWarning(useTestingPlatform
+                    ? $"Could not remove the Breakdance block from {path}: {ex.Message} Generation continues."
+                    : $"Could not update {path}: {ex.Message} Generation continues; every test in the solution runs.");
             }
         }
 

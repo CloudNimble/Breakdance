@@ -40,58 +40,63 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Fields
 
         /// <summary>
-        /// Diagnostic descriptor for HTTP request line errors (DOTHTTP001).
+        /// The category of the HTTP files band, <c>BREAK4000</c> to <c>BREAK4999</c> (<c>specs/03-diagnostic-ids.md</c>).
         /// </summary>
-        internal static readonly DiagnosticDescriptor RequestLineErrorDescriptor = new(
-            id: "DOTHTTP001",
-            title: "HTTP request line error",
-            messageFormat: "{0}",
-            category: "DotHttp",
-            DiagnosticSeverity.Error,
-            isEnabledByDefault: true);
+        internal const string Category = "Breakdance.Http";
 
         /// <summary>
-        /// Diagnostic descriptor for HTTP header errors (DOTHTTP002).
-        /// </summary>
-        internal static readonly DiagnosticDescriptor HeaderErrorDescriptor = new(
-            id: "DOTHTTP002",
-            title: "HTTP header error",
-            messageFormat: "{0}",
-            category: "DotHttp",
-            DiagnosticSeverity.Error,
-            isEnabledByDefault: true);
-
-        /// <summary>
-        /// Diagnostic descriptor for HTTP variable errors (DOTHTTP003).
-        /// </summary>
-        internal static readonly DiagnosticDescriptor VariableErrorDescriptor = new(
-            id: "DOTHTTP003",
-            title: "HTTP variable error",
-            messageFormat: "{0}",
-            category: "DotHttp",
-            DiagnosticSeverity.Error,
-            isEnabledByDefault: true);
-
-        /// <summary>
-        /// Diagnostic descriptor for HTTP body warnings (DOTHTTP004).
+        /// BREAK4101: a body file reference is followed by more lines, which are ignored. Formatted with the file path.
         /// </summary>
         internal static readonly DiagnosticDescriptor BodyWarningDescriptor = new(
-            id: "DOTHTTP004",
-            title: "HTTP body warning",
-            messageFormat: "{0}",
-            category: "DotHttp",
+            "BREAK4101",
+            "Content after a body file reference",
+            "The request body is read from '{0}', so the lines after the file reference are ignored. Move them into '{0}'.",
+            Category,
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true);
 
         /// <summary>
-        /// Diagnostic descriptor for unknown HTTP method warnings (DOTHTTP005).
+        /// BREAK4100: a header line is not <c>Name: Value</c>. Formatted with the line and what is wrong with it.
+        /// </summary>
+        internal static readonly DiagnosticDescriptor HeaderErrorDescriptor = new(
+            "BREAK4100",
+            "Malformed header",
+            "The header '{0}' is not valid: {1}. Write it as 'Name: Value'.",
+            Category,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK4000: a line that starts with an HTTP method is not a request line. Formatted with the line.
+        /// </summary>
+        internal static readonly DiagnosticDescriptor RequestLineErrorDescriptor = new(
+            "BREAK4000",
+            "Malformed request line",
+            "The request line '{0}' is not valid. Write it as 'METHOD URL', optionally followed by the HTTP version.",
+            Category,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK4001: a request uses a method that is not a standard HTTP method. Formatted with the method.
         /// </summary>
         internal static readonly DiagnosticDescriptor UnknownMethodWarningDescriptor = new(
-            id: "DOTHTTP005",
-            title: "Unknown HTTP method",
-            messageFormat: "{0}",
-            category: "DotHttp",
+            "BREAK4001",
+            "Unknown HTTP method",
+            "The HTTP method '{0}' is not a standard method. Use one of OPTIONS, GET, HEAD, POST, PUT, PATCH, DELETE, TRACE, CONNECT.",
+            Category,
             DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK4200: a variable definition is not <c>@name=value</c>. Formatted with the line and what is wrong with it.
+        /// </summary>
+        internal static readonly DiagnosticDescriptor VariableErrorDescriptor = new(
+            "BREAK4200",
+            "Malformed variable definition",
+            "The variable definition '{0}' is not valid: {1}. Write it as '@name=value', with no spaces in the name.",
+            Category,
+            DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
         /// <summary>
@@ -154,18 +159,16 @@ namespace CloudNimble.Breakdance.DotHttp
         /// </summary>
         /// <param name="context">The parse context.</param>
         /// <param name="descriptor">The diagnostic descriptor.</param>
-        /// <param name="message">The diagnostic message.</param>
-        /// <param name="column">The column number (optional, 1-based).</param>
-        internal static void AddDiagnostic(ParseContext context, DiagnosticDescriptor descriptor, string message, int column = 1)
+        /// <param name="messageArgs">The values that fill the descriptor's message format.</param>
+        internal static void AddDiagnostic(ParseContext context, DiagnosticDescriptor descriptor, params object[] messageArgs)
         {
+            var line = context.LineNumber - 1;
             var location = Location.Create(
                 context.File.FilePath,
                 new TextSpan(0, 0),
-                new LinePositionSpan(
-                    new LinePosition(context.LineNumber - 1, column - 1),
-                    new LinePosition(context.LineNumber - 1, column)));
+                new LinePositionSpan(new LinePosition(line, 0), new LinePosition(line, 1)));
 
-            context.File.Diagnostics.Add(Diagnostic.Create(descriptor, location, message));
+            context.File.Diagnostics.Add(Diagnostic.Create(descriptor, location, messageArgs));
         }
 
         /// <summary>
@@ -178,15 +181,13 @@ namespace CloudNimble.Breakdance.DotHttp
         /// </remarks>
         internal static void CheckForResponseReferences(DotHttpRequest request, ReadOnlySpan<char> text)
         {
-            if (text.IsEmpty)
+            // Every reference starts with "{{", so text without it needs neither a copy nor a regex scan.
+            if (text.IndexOf("{{".AsSpan()) < 0)
             {
                 return;
             }
 
-            var textString = text.ToString();
-            var matches = ResponseReferenceRegex().Matches(textString);
-
-            foreach (Match match in matches)
+            foreach (Match match in ResponseReferenceRegex().Matches(text.ToString()))
             {
                 request.HasResponseReferences = true;
                 var referencedRequestName = match.Groups[1].Value;
@@ -234,7 +235,7 @@ namespace CloudNimble.Breakdance.DotHttp
                 // Warn if there are additional lines after file reference
                 if (bodyLines.Count > 1)
                 {
-                    AddDiagnostic(context, BodyWarningDescriptor, "Content after file reference will be ignored");
+                    AddDiagnostic(context, BodyWarningDescriptor, filePath);
                 }
                 return;
             }
@@ -255,7 +256,7 @@ namespace CloudNimble.Breakdance.DotHttp
             var currentComments = new List<string>();
             string currentRequestName = null;
             string currentSeparatorTitle = null;
-            var currentRequestVariables = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, string> currentRequestVariables = [with(StringComparer.Ordinal)];
             var state = ParserState.Start;
             var bodyLines = new List<string>();
             var isFirstRequest = true;
@@ -379,7 +380,7 @@ namespace CloudNimble.Breakdance.DotHttp
 
                 if (string.IsNullOrEmpty(headerName))
                 {
-                    AddDiagnostic(context, HeaderErrorDescriptor, "Invalid header: empty header name");
+                    AddDiagnostic(context, HeaderErrorDescriptor, trimmedLine.ToString(), "the name is empty");
                     return;
                 }
 
@@ -388,7 +389,7 @@ namespace CloudNimble.Breakdance.DotHttp
             }
             else
             {
-                AddDiagnostic(context, HeaderErrorDescriptor, $"Invalid header format: '{trimmedLine.ToString()}'. Expected 'Name: Value'");
+                AddDiagnostic(context, HeaderErrorDescriptor, trimmedLine.ToString(), "there is no name before a colon");
             }
         }
 
@@ -422,8 +423,6 @@ namespace CloudNimble.Breakdance.DotHttp
                 return;
             }
 
-            var trimmedString = trimmedLine.ToString();
-
             // Check for variable definition: @variableName=value
             if (trimmedLine[0] == '@')
             {
@@ -437,14 +436,14 @@ namespace CloudNimble.Breakdance.DotHttp
 
                     if (string.IsNullOrEmpty(variableName))
                     {
-                        AddDiagnostic(context, VariableErrorDescriptor, "Invalid variable: empty variable name");
+                        AddDiagnostic(context, VariableErrorDescriptor, trimmedLine.ToString(), "the name is empty");
                         return;
                     }
 
                     // Check for spaces in variable name
                     if (variableName.IndexOf(' ') >= 0)
                     {
-                        AddDiagnostic(context, VariableErrorDescriptor, $"Invalid variable name '{variableName}': spaces are not allowed");
+                        AddDiagnostic(context, VariableErrorDescriptor, trimmedLine.ToString(), $"the name '{variableName}' contains a space");
                         return;
                     }
 
@@ -461,7 +460,7 @@ namespace CloudNimble.Breakdance.DotHttp
                 }
                 else
                 {
-                    AddDiagnostic(context, VariableErrorDescriptor, $"Invalid variable definition: '{trimmedString}'. Expected '@name=value'");
+                    AddDiagnostic(context, VariableErrorDescriptor, trimmedLine.ToString(), equalsIndex == 1 ? "the name is empty" : "there is no '=' after the name");
                     return;
                 }
             }
@@ -469,9 +468,10 @@ namespace CloudNimble.Breakdance.DotHttp
             // Check for comment
             if (trimmedLine[0] == '#' || (trimmedLine.Length > 1 && trimmedLine[0] == '/' && trimmedLine[1] == '/'))
             {
-                // Check for request name directive: # @name RequestName or // @name RequestName
-                var nameMatch = RequestNameRegex().Match(trimmedString);
-                if (nameMatch.Success)
+                // Check for request name directive: # @name RequestName or // @name RequestName. Only a line that contains
+                // "@name" can match, so other comments skip the copy and the regex.
+                if (trimmedLine.IndexOf("@name".AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0
+                    && RequestNameRegex().Match(trimmedLine.ToString()) is { Success: true } nameMatch)
                 {
                     currentRequestName = nameMatch.Groups[1].Value;
                     return;
@@ -493,6 +493,7 @@ namespace CloudNimble.Breakdance.DotHttp
             }
 
             // Try to parse as request line: METHOD URL [HTTP/VERSION]
+            var trimmedString = trimmedLine.ToString();
             var requestMatch = RequestLineRegex().Match(trimmedString);
             if (requestMatch.Success)
             {
@@ -500,7 +501,7 @@ namespace CloudNimble.Breakdance.DotHttp
 
                 if (!ValidHttpMethods.Contains(method))
                 {
-                    AddDiagnostic(context, UnknownMethodWarningDescriptor, $"Unknown HTTP method: '{method}'");
+                    AddDiagnostic(context, UnknownMethodWarningDescriptor, method);
                 }
 
                 currentRequest = new DotHttpRequest
@@ -511,7 +512,7 @@ namespace CloudNimble.Breakdance.DotHttp
                     Name = currentRequestName,
                     SeparatorTitle = currentSeparatorTitle,
                     LineNumber = context.LineNumber,
-                    Comments = new List<string>(currentComments)
+                    Comments = [.. currentComments]
                 };
 
                 // Copy request-level variables
@@ -537,7 +538,7 @@ namespace CloudNimble.Breakdance.DotHttp
                 var firstWord = GetFirstWord(trimmedLine);
                 if (ValidHttpMethods.Contains(firstWord.ToString()))
                 {
-                    AddDiagnostic(context, RequestLineErrorDescriptor, $"Malformed request line: '{trimmedString}'");
+                    AddDiagnostic(context, RequestLineErrorDescriptor, trimmedString);
                 }
             }
         }
@@ -602,17 +603,11 @@ namespace CloudNimble.Breakdance.DotHttp
         [GeneratedRegex(ResponseReferencePattern, RegexOptions.CultureInvariant)]
         internal static partial Regex ResponseReferenceRegex();
 #else
-        private static readonly Regex _requestLineRegex = new Regex(
-            RequestLinePattern,
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex _requestLineRegex = new(RequestLinePattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-        private static readonly Regex _requestNameRegex = new Regex(
-            RequestNamePattern,
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex _requestNameRegex = new(RequestNamePattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-        private static readonly Regex _responseReferenceRegex = new Regex(
-            ResponseReferencePattern,
-            RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex _responseReferenceRegex = new(ResponseReferencePattern, RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         internal static Regex RequestLineRegex() => _requestLineRegex;
         internal static Regex RequestNameRegex() => _requestNameRegex;

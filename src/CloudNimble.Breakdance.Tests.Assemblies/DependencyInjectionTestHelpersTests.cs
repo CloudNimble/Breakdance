@@ -48,7 +48,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
 
         //[DataRow(projectPath)]
         //[TestMethod]
-        [BreakdanceManifestGenerator]
+        [BreakdanceBaseline]
         public async Task WriteServiceCollectionOutputLog_Async(string projectPath)
         {
             var collection = GetServiceCollection();
@@ -65,7 +65,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
 
         //[DataRow(projectPath)]
         //[TestMethod]
-        [BreakdanceManifestGenerator]
+        [BreakdanceBaseline(PerTfm = true)]
         public void WriteHostBuilderOutputLog(string projectPath)
         {
             var host = GetSimpleMessageBusHost();

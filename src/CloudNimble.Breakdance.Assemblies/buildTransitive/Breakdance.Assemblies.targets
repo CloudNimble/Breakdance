@@ -1,0 +1,106 @@
+<Project>
+
+  <!-- Tells a Directory.Build.targets that this project uses Breakdance. The block 'dotnet breakdance generate' writes there
+       keeps projects without it from running their tests when baselines are generated in VSTest mode. -->
+  <PropertyGroup>
+    <BreakdanceImported>true</BreakdanceImported>
+  </PropertyGroup>
+
+  <!-- [BreakdanceBaseline] methods that are not per-TFM run only for this target framework: by default the one matching the
+       .NET SDK doing the build. The source generator falls back to the project's highest target framework when the project
+       does not build this one. -->
+  <PropertyGroup>
+    <BreakdanceDefaultTargetFramework Condition="'$(BreakdanceDefaultTargetFramework)' == '' and '$(BundledNETCoreAppTargetFrameworkVersion)' != ''">net$(BundledNETCoreAppTargetFrameworkVersion)</BreakdanceDefaultTargetFramework>
+    <!-- The compiler receives properties through a generated .editorconfig, where ';' starts a comment, so TargetFrameworks
+         would arrive cut off after its first entry. -->
+    <BreakdanceTargetFrameworks>$(TargetFrameworks.Replace(';', ','))</BreakdanceTargetFrameworks>
+  </PropertyGroup>
+
+  <!-- Baselines are read next to the test assembly, so tests find them wherever the repository is checked out. -->
+  <ItemGroup>
+    <None Update="Baselines\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Microsoft.Testing.Platform: the project's entry point is untouched. The extension is always registered and acts
+       only when the command line carries the generate argument. -->
+  <ItemGroup Condition="'$(IsTestingPlatformApplication)' == 'true'">
+    <TestingPlatformBuilderHook Include="B2EAD3A0-0C4B-4E8E-9F51-5B1D2C7A9E10">
+      <DisplayName>Breakdance</DisplayName>
+      <TypeFullName>Breakdance.Generated.BreakdanceTestingPlatformBuilderHook</TypeFullName>
+    </TestingPlatformBuilderHook>
+  </ItemGroup>
+
+  <!-- dotnet test -p:BreakdanceGenerate=true on Microsoft.Testing.Platform. This has to stay an evaluation-time property:
+       MTP-mode dotnet test ignores a value set in a target. Exit code 8 is "zero tests ran", which is expected here.
+       MTP accepts the ignore-exit-code option only once, so it is added only when the project does not pass it already. -->
+  <PropertyGroup Condition="'$(IsTestingPlatformApplication)' == 'true' and '$(BreakdanceGenerate)' == 'true'">
+    <TestingPlatformCommandLineArguments Condition="!$(TestingPlatformCommandLineArguments.Contains('--ignore-exit-code'))">$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --breakdance-generate</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+  <!-- VSTest entry point takeover, on by default; <BreakdanceEntryPoint>false</BreakdanceEntryPoint> opts out.
+       Set in a target that runs before PrepareForBuild (which precedes the editorconfig generation and CoreCompile):
+       TargetExt was already computed at evaluation from OutputType=Library, so the .NET Framework output keeps its .dll
+       name, which dotnet test requires. BreakdanceEnabled tells the source generator to emit the Main this points at. -->
+  <Target Name="BreakdanceResolveEnabled" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <BreakdanceEnabled Condition="'$(BreakdanceEntryPoint)' != 'false' and '$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">true</BreakdanceEnabled>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(BreakdanceEnabled)' == 'true'">
+      <!-- Remember the project's own choice so the generated Main forwards to it. Skipped once already taken over. -->
+      <BreakdanceOriginalStartupObject Condition="'$(StartupObject)' != 'Breakdance.Generated.BreakdanceEntryPoint'">$(StartupObject)</BreakdanceOriginalStartupObject>
+      <OutputType>Exe</OutputType>
+      <StartupObject>Breakdance.Generated.BreakdanceEntryPoint</StartupObject>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Public API verification tests: <ProjectReference Include="..." BreakdancePublicApi="Assembly" />. Roslyn cannot see
+       ProjectReference metadata, so each marked reference's resolved assembly is passed to the source generator as an
+       AdditionalFiles item that keeps the BreakdancePublicApi metadata (exposed in the props). The generator uses only the
+       file name and metadata; it never reads the assembly as text.
+       TUnit discovers tests with its own source generator, which sees only the generator post-initialization output, so the
+       TUnit test is emitted there behind BREAKDANCE_PUBLICAPI_TUNIT. The constant is defined only when a reference is marked
+       and TUnit.Core is referenced; DefineConstants set here still reaches CoreCompile. -->
+  <Target Name="BreakdanceCollectPublicApiReferences" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_BreakdancePublicApiReference Include="@(ReferencePath->HasMetadata('BreakdancePublicApi'))" />
+      <_BreakdanceTUnitReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'TUnit.Core'" />
+      <AdditionalFiles Include="@(_BreakdancePublicApiReference)" />
+    </ItemGroup>
+
+    <PropertyGroup Condition="'@(_BreakdancePublicApiReference)' != '' and '@(_BreakdanceTUnitReference)' != ''">
+      <DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <!-- VSTest: runs this target framework's build with the generate argument before VSTest runs the tests. Triggers:
+         dotnet test -p:BreakdanceGenerate=true
+         dotnet test [double-dash] Breakdance.Generate=true
+       dotnet test hands the arguments after the double dash to MSBuild as VSTestCLIRunSettings, a ;-separated list;
+       one entry must equal Breakdance.Generate=true. (XML comments cannot contain two dashes in a row.)
+       The takeover is re-resolved here because a test run without a build skips PrepareForBuild.
+       VSTest builds the project inside its own target, after this one, so this target calls VSTest's BuildProject first:
+       otherwise a project that was never built has no test application to run, and a changed one runs its old build.
+       MSBuild runs a target once per project, so VSTest's own call to BuildProject is then skipped. -->
+  <Target Name="BreakdanceGenerateBaselines" BeforeTargets="VSTest" DependsOnTargets="BreakdanceResolveEnabled"
+          Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_BreakdanceRunSetting Include="$(VSTestCLIRunSettings)" />
+      <_BreakdanceGenerateRunSetting Include="@(_BreakdanceRunSetting)" Condition="'$([System.String]::Copy(&quot;%(Identity)&quot;).Trim())' == 'Breakdance.Generate=true'" />
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_BreakdanceGenerateRequested Condition="'$(BreakdanceGenerate)' == 'true' or '@(_BreakdanceGenerateRunSetting)' != ''">true</_BreakdanceGenerateRequested>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_BreakdanceGenerateRequested)' == 'true'">
+      <_BreakdanceCommand Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">"$(TargetPath)" --breakdance-generate</_BreakdanceCommand>
+      <_BreakdanceCommand Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">"$(DOTNET_HOST_PATH)" "$(TargetPath)" --breakdance-generate</_BreakdanceCommand>
+    </PropertyGroup>
+
+    <CallTarget Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true' and '$(VSTestNoBuild)' != 'true'" Targets="BuildProject" />
+    <Exec Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true'" Command="$(_BreakdanceCommand)" />
+  </Target>
+
+</Project>

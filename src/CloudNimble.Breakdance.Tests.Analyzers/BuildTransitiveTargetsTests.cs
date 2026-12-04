@@ -1,0 +1,246 @@
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using Microsoft.Build.Evaluation;
+using Microsoft.Build.Execution;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace CloudNimble.Breakdance.Tests.Analyzers
+{
+
+    /// <summary>
+    /// Evaluates a project that imports Breakdance.Assemblies' <c>buildTransitive</c> props and targets from this repository,
+    /// to verify the properties, items, and targets every package consumer receives.
+    /// </summary>
+    [TestClass]
+    [DoNotParallelize]
+    public class BuildTransitiveTargetsTests
+    {
+
+        #region Fields
+
+        private ProjectCollection _projectCollection = null!;
+        private BreakdanceTestProject _testProject = null!;
+
+        #endregion
+
+        #region Public Methods
+
+        [TestInitialize]
+        public void TestInitialize()
+        {
+            _testProject = new BreakdanceTestProject();
+            _projectCollection = new ProjectCollection();
+        }
+
+        [TestCleanup]
+        public void TestCleanup()
+        {
+            _projectCollection.UnloadAllProjects();
+            _projectCollection.Dispose();
+            _testProject.Dispose();
+        }
+
+        [TestMethod]
+        public void BuildTransitiveProps_ExposesGeneratorInputsToTheCompiler()
+        {
+            var project = LoadProject(string.Empty);
+
+            project.GetItems("CompilerVisibleProperty").Select(item => item.EvaluatedInclude)
+                .Should().BeEquivalentTo(
+                    "BreakdanceDefaultTargetFramework",
+                    "BreakdanceEnabled",
+                    "BreakdanceOriginalStartupObject",
+                    "BreakdanceTargetFrameworks",
+                    "IsTestingPlatformApplication",
+                    "MSBuildProjectDirectory",
+                    "TargetFramework");
+        }
+
+        [TestMethod]
+        public void BuildTransitiveProps_ExposesThePublicApiMetadataToTheCompiler()
+        {
+            var project = LoadProject(string.Empty);
+
+            project.GetItems("CompilerVisibleItemMetadata")
+                .Select(item => $"{item.EvaluatedInclude}.{item.GetMetadataValue("MetadataName")}")
+                .Should().BeEquivalentTo("AdditionalFiles.BreakdancePublicApi");
+        }
+
+        [TestMethod]
+        public void BuildTransitiveTargets_CopiesBaselinesToTheOutputDirectory()
+        {
+            var project = LoadProject(string.Empty, """<None Include="Baselines\net10.0\MyLib.txt" /><None Include="Other\Notes.txt" />""");
+
+            project.GetItems("None").ToDictionary(item => item.EvaluatedInclude, item => item.GetMetadataValue("CopyToOutputDirectory"))
+                .Should().BeEquivalentTo(new Dictionary<string, string>
+                {
+                    [@"Baselines\net10.0\MyLib.txt"] = "PreserveNewest",
+                    [@"Other\Notes.txt"] = string.Empty,
+                });
+        }
+
+        [TestMethod]
+        public void BreakdanceCollectPublicApiReferences_PassesMarkedReferencesToTheGenerator()
+        {
+            var project = LoadProject(string.Empty, """
+                <ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="MyLib.Models.*,MyLib.Widget" />
+                <ReferencePath Include="C:\Refs\Unmarked.dll" />
+                """);
+
+            project.Build("BreakdanceCollectPublicApiReferences", null).Should().BeTrue();
+
+            project.GetItems("AdditionalFiles").Should().ContainSingle()
+                .Which.Should().Match<ProjectItemInstance>(item =>
+                    item.EvaluatedInclude == @"C:\Refs\Marked.dll" && item.GetMetadataValue("BreakdancePublicApi") == "MyLib.Models.*,MyLib.Widget");
+        }
+
+        [TestMethod]
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", true)]
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" />""", false)]
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", false)]
+        public void BreakdanceCollectPublicApiReferences_DefinesTheTUnitSymbolOnlyForMarkedReferencesInTUnitProjects(string itemXml, bool expected)
+        {
+            var project = LoadProject("<DefineConstants>DEBUG</DefineConstants>", itemXml);
+
+            project.Build("BreakdanceCollectPublicApiReferences", null).Should().BeTrue();
+
+            project.GetPropertyValue("DefineConstants").Should().Be(expected ? "DEBUG;BREAKDANCE_PUBLICAPI_TUNIT" : "DEBUG");
+        }
+
+        [TestMethod]
+        [DataRow("<TargetFrameworks>net48;net10.0;net11.0</TargetFrameworks>", "net48,net10.0,net11.0")]
+        [DataRow("<TargetFramework>net10.0</TargetFramework>", "")]
+        public void BuildTransitiveTargets_TargetFrameworks_ReachTheCompilerWithoutSemicolons(string propertyXml, string expected)
+        {
+            // The compiler reads properties from a generated .editorconfig, where ';' starts a comment.
+            var project = LoadProject(propertyXml);
+
+            project.GetPropertyValue("BreakdanceTargetFrameworks").Should().Be(expected);
+        }
+
+        [TestMethod]
+        [DataRow("<BundledNETCoreAppTargetFrameworkVersion>10.0</BundledNETCoreAppTargetFrameworkVersion>", "net10.0")]
+        [DataRow("<BundledNETCoreAppTargetFrameworkVersion>11.0</BundledNETCoreAppTargetFrameworkVersion>", "net11.0")]
+        [DataRow("<BundledNETCoreAppTargetFrameworkVersion>11.0</BundledNETCoreAppTargetFrameworkVersion><BreakdanceDefaultTargetFramework>net48</BreakdanceDefaultTargetFramework>", "net48")]
+        [DataRow("", "")]
+        public void BuildTransitiveTargets_DefaultTargetFramework_FollowsTheSdkUnlessSet(string propertyXml, string expected)
+        {
+            var project = LoadProject(propertyXml);
+
+            project.GetPropertyValue("BreakdanceDefaultTargetFramework")
+                .Should().Be(expected, "the default TFM is the SDK's own, and a project can choose another");
+        }
+
+        [TestMethod]
+        [DataRow("", false)]
+        [DataRow("<BreakdanceGenerate>true</BreakdanceGenerate>", true)]
+        public void BuildTransitiveTargets_TestingPlatform_RegistersTheHookAndMapsTheGenerateProperty(string propertyXml, bool generate)
+        {
+            var project = LoadProject($"<IsTestingPlatformApplication>true</IsTestingPlatformApplication>{propertyXml}");
+
+            project.GetItems("TestingPlatformBuilderHook").Should().ContainSingle()
+                .Which.GetMetadataValue("TypeFullName").Should().Be("Breakdance.Generated.BreakdanceTestingPlatformBuilderHook");
+
+            var arguments = project.GetPropertyValue("TestingPlatformCommandLineArguments");
+            if (generate)
+            {
+                arguments.Should().Contain("--breakdance-generate").And.Contain("--ignore-exit-code 8");
+            }
+            else
+            {
+                arguments.Should().NotContain("--breakdance-generate");
+            }
+        }
+
+        [TestMethod]
+        public void BuildTransitiveTargets_TestingPlatform_KeepsTheProjectsOwnIgnoreExitCode()
+        {
+            // Microsoft.Testing.Platform rejects a second --ignore-exit-code (exit code 5).
+            var project = LoadProject(
+                "<IsTestingPlatformApplication>true</IsTestingPlatformApplication><BreakdanceGenerate>true</BreakdanceGenerate>" +
+                "<TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>");
+
+            var arguments = project.GetPropertyValue("TestingPlatformCommandLineArguments");
+
+            arguments.Should().Contain("--breakdance-generate");
+            arguments.Split("--ignore-exit-code").Should().HaveCount(2, "the argument must appear exactly once");
+        }
+
+        [TestMethod]
+        public void BuildTransitiveTargets_VSTest_RegistersNoTestingPlatformHook()
+        {
+            var project = LoadProject("<IsTestProject>true</IsTestProject>");
+
+            project.GetItems("TestingPlatformBuilderHook").Should().BeEmpty();
+        }
+
+        [TestMethod]
+        [DataRow("<IsTestProject>true</IsTestProject>", true)]
+        [DataRow("<IsTestProject>true</IsTestProject><BreakdanceEntryPoint>false</BreakdanceEntryPoint>", false)]
+        [DataRow("<IsTestProject>true</IsTestProject><IsTestingPlatformApplication>true</IsTestingPlatformApplication>", false)]
+        [DataRow("", false)]
+        public void BreakdanceResolveEnabled_TakesOverTheEntryPointOfVSTestProjectsOnly(string propertyXml, bool expected)
+        {
+            var project = LoadProject($"<OutputType>Library</OutputType>{propertyXml}");
+
+            project.Build("BreakdanceResolveEnabled", null).Should().BeTrue();
+
+            project.GetPropertyValue("BreakdanceEnabled").Should().Be(expected ? "true" : string.Empty);
+            project.GetPropertyValue("OutputType").Should().Be(expected ? "Exe" : "Library");
+            project.GetPropertyValue("StartupObject").Should().Be(expected ? "Breakdance.Generated.BreakdanceEntryPoint" : string.Empty);
+        }
+
+        [TestMethod]
+        public void BreakdanceResolveEnabled_CapturesTheProjectsOwnStartupObject()
+        {
+            var project = LoadProject("<IsTestProject>true</IsTestProject><StartupObject>MyTests.Program</StartupObject>");
+
+            project.Build("BreakdanceResolveEnabled", null).Should().BeTrue();
+
+            project.GetPropertyValue("BreakdanceOriginalStartupObject").Should().Be("MyTests.Program");
+            project.GetPropertyValue("StartupObject").Should().Be("Breakdance.Generated.BreakdanceEntryPoint");
+        }
+
+        [TestMethod]
+        [DataRow("", "", false)]
+        [DataRow("", "Breakdance.Generate=true", true)]
+        [DataRow("", "MSTest.MapInconclusiveToFailed=True;Breakdance.Generate=true", true)]
+        [DataRow("", "MSTest.MapInconclusiveToFailed=True; Breakdance.Generate=true ", true)]
+        [DataRow("", "Breakdance.Generate=false", false)]
+        [DataRow("", "Breakdance.Generate=trueish", false)]
+        [DataRow("", "Other.Breakdance.Generate=true", false)]
+        [DataRow("<BreakdanceGenerate>true</BreakdanceGenerate>", "", true)]
+        public void BreakdanceGenerateBaselines_DetectsTheGenerateRequest(string propertyXml, string runSettings, bool expected)
+        {
+            // The opt-out keeps the target from launching the (nonexistent) test assembly, so only the request detection runs.
+            var project = LoadProject(
+                "<IsTestProject>true</IsTestProject><TargetFramework>net10.0</TargetFramework><BreakdanceEntryPoint>false</BreakdanceEntryPoint>" +
+                $"<VSTestCLIRunSettings>{runSettings}</VSTestCLIRunSettings>{propertyXml}");
+
+            project.Build("BreakdanceGenerateBaselines", null).Should().BeTrue();
+
+            project.GetPropertyValue("_BreakdanceGenerateRequested").Should().Be(expected ? "true" : string.Empty);
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Writes and evaluates a project that imports the Breakdance props and targets from this repository.
+        /// </summary>
+        /// <param name="propertyXml">Property elements to set between the props and targets imports.</param>
+        /// <param name="itemXml">Item elements to add between the props and targets imports.</param>
+        /// <returns>The evaluated project instance.</returns>
+        private ProjectInstance LoadProject(string propertyXml, string itemXml = "")
+        {
+            var projectFile = _testProject.WriteEvaluationProject(propertyXml, itemXml);
+            return new Project(projectFile, null, null, _projectCollection).CreateProjectInstance();
+        }
+
+        #endregion
+
+    }
+
+}

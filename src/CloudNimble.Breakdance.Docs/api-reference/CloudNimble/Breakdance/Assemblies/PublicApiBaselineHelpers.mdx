@@ -1,0 +1,155 @@
+---
+title: PublicApiBaselineHelpers
+description: "Writes and reads Public API surface baselines that are portable between machines."
+icon: bolt
+tag: "STATIC"
+keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Assemblies.dll
+
+**Namespace:** CloudNimble.Breakdance.Assemblies
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers
+```
+
+## Summary
+
+Writes and reads Public API surface baselines that are portable between machines.
+
+## Remarks
+
+Baselines live at `Baselines/&lt;tfm&gt;/&lt;assembly name&gt;.txt` in the test project, and the Breakdance build
+integration copies the `Baselines` folder to the output directory, so tests read them next to the test assembly.
+
+Unlike `String)`, the report header holds the assembly's file name
+instead of the path it was loaded from, and lines end with `\n` on every platform.
+
+## Examples
+
+A test project that references `MyLib` with `BreakdancePublicApi="Assembly"` on its `ProjectReference`
+gets a generated test that compares the live report with the baseline. This method writes that baseline:
+```csharp
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteMyLibPublicApi(string projectPath, string tfm)
+{
+    PublicApiBaselineHelpers.WriteBaseline(projectPath, tfm, "MyLib.dll", "Assembly");
+}
+```
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetBaselinePath
+
+Gets the path of the baseline for one assembly and target framework.
+
+#### Syntax
+
+```csharp
+public static string GetBaselinePath(string rootPath, string targetFramework, string assemblyFileName)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `rootPath` | `string` | The test project directory, or the test output directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the baseline describes, such as `MyLib.dll`. |
+
+#### Returns
+
+Type: `string`
+`&lt;rootPath&gt;/Baselines/&lt;targetFramework&gt;/&lt;assembly name&gt;.txt`.
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReport
+
+Builds the Public API surface report for an assembly, limited to the types a filter selects.
+
+#### Syntax
+
+```csharp
+public static string GetReport(string assemblyPath, string filter)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `assemblyPath` | `string` | The full path to the assembly. |
+| `filter` | `string` | [PublicApiBaselineHelpers.AllTypesFilter](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#alltypesfilter) for every type, or comma-separated full type names where `*` matches any characters,
+such as `MyLib.Models.*,MyLib.Widget`. Matching is case-sensitive. |
+
+#### Returns
+
+Type: `string`
+The report, with `\n` line endings.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `FileNotFoundException` | The assembly does not exist. |
+| `ArgumentException` | The filter contains an empty entry. |
+| `InvalidOperationException` | The assembly could not be loaded, or the filter selected no public types. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReadBaseline
+
+Reads the baseline for one assembly and target framework.
+
+#### Syntax
+
+```csharp
+public static string ReadBaseline(string rootPath, string targetFramework, string assemblyFileName)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `rootPath` | `string` | The test output directory, or the test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the baseline describes, such as `MyLib.dll`. |
+
+#### Returns
+
+Type: `string`
+The baseline, with `\n` line endings.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `FileNotFoundException` | The baseline does not exist. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline
+
+Writes the baseline for an assembly that sits in the test output directory.
+
+#### Syntax
+
+```csharp
+public static string WriteBaseline(string projectPath, string targetFramework, string assemblyFileName, string filter)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `projectPath` | `string` | The test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly in [BaseDirectory](https://learn.microsoft.com/dotnet/api/system.appcontext.basedirectory), such as `MyLib.dll`. |
+| `filter` | `string` | The type filter; see `String)`. |
+
+#### Returns
+
+Type: `string`
+The path of the baseline that was written.
+

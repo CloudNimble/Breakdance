@@ -1,0 +1,26 @@
+<Project>
+
+    <!--
+        RWM: The documentation file is named after the assembly, and AssemblyName isn't set yet when Directory.Build.props is evaluated.
+        MSBuild imports this file after the SDK and the project file have set AssemblyName and TargetFramework, so it belongs here.
+    -->
+    <PropertyGroup Condition=" $(IsPrimaryProject) == 'true' ">
+        <DocumentationFile>bin\$(Configuration)\$(TargetFramework)\$(AssemblyName).xml</DocumentationFile>
+    </PropertyGroup>
+
+    <!--
+        RWM: Test projects that set <UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive> get Breakdance.Assemblies'
+        buildTransitive props and targets, and the source generator, straight from this repository, the way a package consumer
+        does. A ProjectReference does not carry buildTransitive assets, so they are imported here instead.
+
+        This file loads after the NuGet package targets (Microsoft.Common.targets imports those first), which is where a real
+        package's targets load, so properties the test framework sets there (IsTestingPlatformApplication) are already known.
+    -->
+    <Import Project="$(MSBuildThisFileDirectory)CloudNimble.Breakdance.Assemblies\buildTransitive\Breakdance.Assemblies.props" Condition="'$(UseBreakdanceBuildTransitive)' == 'true'" />
+    <Import Project="$(MSBuildThisFileDirectory)CloudNimble.Breakdance.Assemblies\buildTransitive\Breakdance.Assemblies.targets" Condition="'$(UseBreakdanceBuildTransitive)' == 'true'" />
+
+    <ItemGroup Condition="'$(UseBreakdanceBuildTransitive)' == 'true'">
+        <ProjectReference Include="$(MSBuildThisFileDirectory)CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    </ItemGroup>
+
+</Project>

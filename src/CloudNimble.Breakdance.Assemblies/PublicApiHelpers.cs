@@ -81,13 +81,27 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <returns></returns>
         public static string GetPublicApiSurfaceReport(string assemblyName)
         {
-            var typeDefinitions = GenerateTypeDefinitionsForAssembly(assemblyName);
+            return BuildReport(assemblyName, GenerateTypeDefinitionsForAssembly(assemblyName));
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Formats type definitions as a Public API surface report.
+        /// </summary>
+        /// <param name="header">The text written between the separator lines at the top of the report.</param>
+        /// <param name="typeDefinitions">The type definitions to write.</param>
+        /// <returns>The report, or an empty string when there are no type definitions.</returns>
+        internal static string BuildReport(string header, List<TypeDefinition> typeDefinitions)
+        {
             if (!typeDefinitions.Any()) return string.Empty;
 
             var sb = new StringBuilder();
 
             sb.AppendLine(Separator);
-            sb.AppendLine(assemblyName);
+            sb.AppendLine(header);
             sb.AppendLine(Separator);
             sb.AppendLine();
 
@@ -112,16 +126,13 @@ namespace CloudNimble.Breakdance.Assemblies
             return sb.ToString();
         }
 
-        #endregion
-
-        #region Private Methods
-
         /// <summary>
-        /// 
+        /// Builds the type definitions for the public surface of an assembly.
         /// </summary>
-        /// <param name="assemblyName"></param>
-        /// <returns></returns>
-        internal static List<TypeDefinition> GenerateTypeDefinitionsForAssembly (string assemblyName)
+        /// <param name="assemblyName">A path to the assembly, or the assembly name to load.</param>
+        /// <param name="typeFilter">Selects the types to include, or <see langword="null"/> for every type.</param>
+        /// <returns>The type definitions, or an empty list when the assembly cannot be loaded.</returns>
+        internal static List<TypeDefinition> GenerateTypeDefinitionsForAssembly (string assemblyName, Func<Type, bool> typeFilter = null)
         {
             var typesList = new List<Type>();
             var typeDefinitions = new List<TypeDefinition>();
@@ -139,7 +150,7 @@ namespace CloudNimble.Breakdance.Assemblies
                 return typeDefinitions;
             }
 
-            foreach (Type type in typesList.Where(c => !c.IsSpecialName && !c.FullName.StartsWith("<PrivateImplementationDetails>")).OrderBy(c => c.FullName))
+            foreach (Type type in typesList.Where(c => !c.IsSpecialName && !c.FullName.StartsWith("<PrivateImplementationDetails>", StringComparison.Ordinal) && (typeFilter is null || typeFilter(c))).OrderBy(c => c.FullName))
             {
                 /*
                 if(0 <= Array.BinarySearch(_ignoreTypes,typeFullName)) {

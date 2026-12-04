@@ -2,7 +2,6 @@
 using CloudNimble.Breakdance.Tests.Assemblies.SampleApis;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.IO;
 
 namespace CloudNimble.Breakdance.Tests.Assemblies
 {
@@ -25,7 +24,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             var definitions = PublicApiHelpers.GenerateTypeDefinitionsForAssembly("CloudNimble.Breakdance.Assemblies.dll");
             definitions.Should().NotBeNullOrEmpty();
-            definitions.Should().HaveCount(25);
+            definitions.Should().HaveCount(30);
         }
 
         [TestMethod]
@@ -48,20 +47,6 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             var report = PublicApiHelpers.GetPublicApiSurfaceReport("Azkaban.dll");
             report.Should().BeNullOrWhiteSpace();
         }
-
-        [BreakdanceManifestGenerator]
-        public void WritePublicApiManifest(string path)
-        {
-            var report = PublicApiHelpers.GetPublicApiSurfaceReport("CloudNimble.Breakdance.Assemblies.dll");
-            var fullPath = Path.Combine(path, "Baselines//CloudNimble.Breakdance.Assemblies.txt");
-            if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            }
-            File.WriteAllText(fullPath, report);
-        }
-
-
 
     }
 

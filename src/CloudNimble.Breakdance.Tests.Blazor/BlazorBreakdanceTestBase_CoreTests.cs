@@ -141,7 +141,7 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
         //[DataRow(projectPath)]
         //[TestMethod]
-        [BreakdanceManifestGenerator]
+        [BreakdanceBaseline(PerTfm = true)]
         public void WriteHostBuilderOutputLog(string projectPath)
         {
             TestHostBuilder.ConfigureServices((context, services) => services.AddSingleton<TestJavaScriptService>());

@@ -24,12 +24,14 @@
                             <Pages>
 								index;
 								why-breakdance;
-								quickstart
+								quickstart;
+								breakdance-diagnostics
 							</Pages>
                         </Group>
                         <Group Name="Guides" Icon="dog-leashed">
                             <Pages>
 								guides/index;
+								guides/baselines;
 								guides/testing-azure-storage
 							</Pages>
                             <Groups>

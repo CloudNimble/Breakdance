@@ -1,6 +1,6 @@
 ---
 title: BreakdanceTestAssemblyAttribute
-description: "Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs."
+description: "Marks an assembly as a Breakdance test assembly."
 icon: lock
 sidebarTitle: BreakdanceTestAssemblyAttribute
 tag: "SEALED"
@@ -23,7 +23,21 @@ CloudNimble.Breakdance.Assemblies.BreakdanceTestAssemblyAttribute
 
 ## Summary
 
-Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs.
+Marks an assembly as a Breakdance test assembly.
+
+## Remarks
+
+Baseline generation does not need it: the Breakdance source generator finds [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute)
+methods by their own attribute.
+
+## Examples
+
+Add the attribute through MSBuild in the test project's .csproj file:
+```csharp
+&lt;ItemGroup&gt;
+    &lt;AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" /&gt;
+&lt;/ItemGroup&gt;
+```
 
 ## Constructors
 

@@ -1,0 +1,23 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.Blazor.dll
+------------------------------------------------------------
+
+public class CloudNimble.Breakdance.Blazor.BlazorBreakdanceTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase, IAsyncDisposable, IDisposable
+{
+
+	public BlazorBreakdanceTestBase()
+
+	Bunit.BunitContext BUnitTestContext { public get; public set; }
+
+	public virtual T GetService()
+
+	public virtual System.Collections.Generic.IEnumerable`1<T> GetServices()
+
+	public virtual void TestSetup()
+
+	public void TestSetup(Bunit.JSRuntimeMode jSRuntimeMode)
+
+	public virtual void TestTearDown()
+
+}
+

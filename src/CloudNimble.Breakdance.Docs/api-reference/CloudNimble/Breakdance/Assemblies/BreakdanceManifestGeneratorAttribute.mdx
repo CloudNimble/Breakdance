@@ -25,6 +25,12 @@ CloudNimble.Breakdance.Assemblies.BreakdanceManifestGeneratorAttribute
 
 Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs.
 
+## Remarks
+
+Replaced by [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute). Methods marked with this attribute still run, as if marked
+`[BreakdanceBaseline]` with [BreakdanceBaselineAttribute.PerTfm](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute#pertfm) set to [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+A use is reported as BREAK7000 on every target framework, and a code fix replaces it with `[BreakdanceBaseline]`.
+
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor

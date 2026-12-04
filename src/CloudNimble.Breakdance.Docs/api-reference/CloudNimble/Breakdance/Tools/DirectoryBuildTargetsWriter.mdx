@@ -1,0 +1,114 @@
+---
+title: DirectoryBuildTargetsWriter
+description: "Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated with `-p:BreakdanceGenerate=true`, as ..."
+icon: bolt
+tag: "STATIC"
+keywords: ['DirectoryBuildTargetsWriter', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsWriter', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.DirectoryBuildTargetsWriter
+```
+
+## Summary
+
+Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated
+with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate` does in VSTest mode, the block keeps test
+projects that do not use Breakdance from running their tests. VSTest mode still builds them.
+
+## Remarks
+
+A NuGet package's files load only into projects that reference it, so the block has to live in a file every project loads.
+It recognizes Breakdance projects by `BreakdanceImported`, which Breakdance.Assemblies' targets set. Package targets
+load before `Directory.Build.targets`, so the property is known when the block is evaluated.
+
+The block is the `PropertyGroup` labeled [DirectoryBuildTargetsWriter.BlockLabel](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#blocklabel); the rest of the file is left as it is. A project
+with a closer `Directory.Build.targets` of its own that does not import this one does not get the block.
+
+The block is needed only in VSTest mode, so `dotnet breakdance generate` removes it in Microsoft.Testing.Platform
+mode (user decision).
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Remove
+
+Removes the Breakdance block from the `Directory.Build.targets` in a folder, and deletes the file when nothing else
+is left in it.
+
+#### Syntax
+
+```csharp
+public static CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange Remove(string folder)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `folder` | `string` | The folder, normally the solution's. |
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange`
+What was done to the file; [DirectoryBuildTargetsChange.Unchanged](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange#unchanged) when there was no block.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DirectoryNotFoundException` | The folder does not exist. |
+| `XmlException` | The existing file is not well-formed XML. |
+| `InvalidOperationException` | The existing file's root element is not `Project`. |
+
+#### Examples
+
+```csharp
+var change = DirectoryBuildTargetsWriter.Remove(Path.GetDirectoryName(solutionPath));
+```
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Write
+
+Adds the Breakdance block to the `Directory.Build.targets` in a folder, creating the file when needed, or replaces
+an older block.
+
+#### Syntax
+
+```csharp
+public static CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange Write(string folder)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `folder` | `string` | The folder, normally the solution's. |
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange`
+What was done to the file.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DirectoryNotFoundException` | The folder does not exist. |
+| `XmlException` | The existing file is not well-formed XML. |
+| `InvalidOperationException` | The existing file's root element is not `Project`. |
+
+#### Examples
+
+```csharp
+var change = DirectoryBuildTargetsWriter.Write(Path.GetDirectoryName(solutionPath));
+```
+

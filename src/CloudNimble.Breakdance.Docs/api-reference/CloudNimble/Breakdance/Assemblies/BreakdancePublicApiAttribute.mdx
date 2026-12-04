@@ -1,0 +1,79 @@
+---
+title: BreakdancePublicApiAttribute
+description: "Marks the assembly that declares *T* for a generated Public API baseline and verification test."
+icon: code-branch
+tag: "SEALED"
+keywords: ['BreakdancePublicApiAttribute', 'CloudNimble.Breakdance.Assemblies.BreakdancePublicApiAttribute<T>', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Attribute']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Assemblies.dll
+
+**Namespace:** CloudNimble.Breakdance.Assemblies
+
+**Inheritance:** System.Attribute
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Assemblies.BreakdancePublicApiAttribute<T>
+```
+
+## Summary
+
+Marks the assembly that declares *T* for a generated Public API baseline and verification test.
+
+## Remarks
+
+Breakdance writes the assembly's baseline to `Baselines/&lt;tfm&gt;/&lt;assembly name&gt;.txt` when baselines are
+generated, and generates a test that fails when the assembly's public API no longer matches it. It has the same effect
+as `BreakdancePublicApi` metadata on the assembly's `ProjectReference`.
+
+.NET Framework test projects must use [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) instead: with a generic attribute on a
+test class, MSTest discovers no tests in the assembly on .NET Framework 4.8. Breakdance reports BREAK3100 when a project
+that targets .NET Framework uses this attribute.
+
+## Type Parameters
+
+- `T` - Any type declared in the assembly whose public API is verified.
+
+## Examples
+
+```csharp
+[TestClass]
+[BreakdancePublicApi&lt;Widget&gt;]
+[BreakdancePublicApi&lt;OtherLibraryType&gt;(Filter = "OtherLibrary.Models.*")]
+public class PublicApiTests
+{
+}
+```
+Write the baselines with `dotnet test -p:BreakdanceGenerate=true`.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public BreakdancePublicApiAttribute()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Filter
+
+Gets or sets which public types the baseline covers: `Assembly` (the default) for every public type, or
+comma-separated full type names in which `*` matches any characters, such as `MyLib.Models.*,MyLib.Widget`.
+
+#### Syntax
+
+```csharp
+public string Filter { get; set; }
+```
+
+#### Property Value
+
+Type: `string`
+

@@ -226,8 +226,8 @@ namespace CloudNimble.Breakdance.Tests.DotHttp
             result.Requests[0].Method.Should().Be("CUSTOM");
             result.Diagnostics.Should().HaveCount(1);
             result.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Warning);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP005");
-            result.Diagnostics[0].GetMessage().Should().Contain("Unknown HTTP method");
+            result.Diagnostics[0].Id.Should().Be("BREAK4001");
+            result.Diagnostics[0].GetMessage().Should().Be("The HTTP method 'CUSTOM' is not a standard method. Use one of OPTIONS, GET, HEAD, POST, PUT, PATCH, DELETE, TRACE, CONNECT.");
         }
 
         #endregion
@@ -299,8 +299,8 @@ GET https://api.example.com/users";
 
             // Assert
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP003");
-            result.Diagnostics[0].GetMessage().Should().Contain("Invalid variable definition");
+            result.Diagnostics[0].Id.Should().Be("BREAK4200");
+            result.Diagnostics[0].GetMessage().Should().Be("The variable definition '@invalidVariable' is not valid: there is no '=' after the name. Write it as '@name=value', with no spaces in the name.");
         }
 
         [TestMethod]
@@ -316,8 +316,8 @@ GET https://api.example.com/users";
 
             // Assert
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP003");
-            result.Diagnostics[0].GetMessage().Should().Contain("spaces are not allowed");
+            result.Diagnostics[0].Id.Should().Be("BREAK4200");
+            result.Diagnostics[0].GetMessage().Should().StartWith("The variable definition '@base url = https://api.example.com' is not valid: the name 'base url' contains a space.");
         }
 
         [TestMethod]
@@ -333,8 +333,8 @@ GET https://api.example.com/users";
 
             // Assert
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP003");
-            result.Diagnostics[0].GetMessage().Should().Contain("empty variable name");
+            result.Diagnostics[0].Id.Should().Be("BREAK4200");
+            result.Diagnostics[0].GetMessage().Should().StartWith("The variable definition '@ = value' is not valid: the name is empty.");
         }
 
         [TestMethod]
@@ -431,8 +431,8 @@ InvalidHeader";
 
             // Assert
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP002");
-            result.Diagnostics[0].GetMessage().Should().Contain("Invalid header format");
+            result.Diagnostics[0].Id.Should().Be("BREAK4100");
+            result.Diagnostics[0].GetMessage().Should().Be("The header 'InvalidHeader' is not valid: there is no name before a colon. Write it as 'Name: Value'.");
         }
 
         [TestMethod]
@@ -516,8 +516,9 @@ extra content";
             // Assert
             result.Requests[0].BodyFilePath.Should().Be("./path/to/file.bin");
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP004");
+            result.Diagnostics[0].Id.Should().Be("BREAK4101");
             result.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Warning);
+            result.Diagnostics[0].GetMessage().Should().Be("The request body is read from './path/to/file.bin', so the lines after the file reference are ignored. Move them into './path/to/file.bin'.");
         }
 
         [TestMethod]
@@ -977,8 +978,8 @@ POST https://api.example.com/users";
 
             // Assert
             result.Diagnostics.Should().HaveCount(1);
-            result.Diagnostics[0].Id.Should().Be("DOTHTTP001");
-            result.Diagnostics[0].GetMessage().Should().Contain("Malformed request line");
+            result.Diagnostics[0].Id.Should().Be("BREAK4000");
+            result.Diagnostics[0].GetMessage().Should().Be("The request line 'GET' is not valid. Write it as 'METHOD URL', optionally followed by the HTTP version.");
         }
 
         [TestMethod]
@@ -1167,12 +1168,12 @@ Content-Type: application/json
             var context = CreateContext(file, lines);
             context.LineIndex = 1;
 
-            DotHttpFileParser.AddDiagnostic(context, DotHttpFileParser.RequestLineErrorDescriptor, "Test error message");
+            DotHttpFileParser.AddDiagnostic(context, DotHttpFileParser.HeaderErrorDescriptor, "Accept", "there is no name before a colon");
 
             file.Diagnostics.Should().HaveCount(1);
-            file.Diagnostics[0].Id.Should().Be("DOTHTTP001");
+            file.Diagnostics[0].Id.Should().Be("BREAK4100");
             file.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
-            file.Diagnostics[0].GetMessage().Should().Be("Test error message");
+            file.Diagnostics[0].GetMessage().Should().Be("The header 'Accept' is not valid: there is no name before a colon. Write it as 'Name: Value'.");
         }
 
         [TestMethod]
@@ -1219,20 +1220,6 @@ Content-Type: application/json
             var diagnostic = file.Diagnostics[0];
             var location = diagnostic.Location;
             location.GetLineSpan().StartLinePosition.Line.Should().Be(1);
-        }
-
-        [TestMethod]
-        public void AddDiagnostic_WithColumn_HasCorrectColumn()
-        {
-            var file = new DotHttpFile { FilePath = "test.http" };
-            var lines = new[] { "line with error" };
-            var context = CreateContext(file, lines);
-
-            DotHttpFileParser.AddDiagnostic(context, DotHttpFileParser.RequestLineErrorDescriptor, "Error at column 5", column: 5);
-
-            var diagnostic = file.Diagnostics[0];
-            var location = diagnostic.Location;
-            location.GetLineSpan().StartLinePosition.Character.Should().Be(4); // 0-based, so 5 -> 4
         }
 
         #endregion
@@ -1481,7 +1468,7 @@ Content-Type: application/json
             DotHttpFileParser.ProcessHeaderState(context, line, line.Trim(), request, ref state);
 
             file.Diagnostics.Should().HaveCount(1);
-            file.Diagnostics[0].Id.Should().Be("DOTHTTP002");
+            file.Diagnostics[0].Id.Should().Be("BREAK4100");
         }
 
         [TestMethod]
@@ -1744,7 +1731,7 @@ Content-Type: application/json
                 isFirstRequest: true);
 
             file.Diagnostics.Should().HaveCount(1);
-            file.Diagnostics[0].Id.Should().Be("DOTHTTP001");
+            file.Diagnostics[0].Id.Should().Be("BREAK4000");
         }
 
         [TestMethod]
@@ -1774,7 +1761,7 @@ Content-Type: application/json
                 isFirstRequest: true);
 
             file.Diagnostics.Should().HaveCount(1);
-            file.Diagnostics[0].Id.Should().Be("DOTHTTP005");
+            file.Diagnostics[0].Id.Should().Be("BREAK4001");
             file.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Warning);
         }
 

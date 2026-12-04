@@ -1,0 +1,37 @@
+---
+title: DirectoryBuildTargetsChange
+description: "What `String)` or `String)` did to the `Directory.Build.targets` file."
+icon: list-ol
+tag: "ENUM"
+keywords: ['DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools', 'class', 'System.Enum']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Enum
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange
+```
+
+## Summary
+
+What `String)` or `String)` did to
+the `Directory.Build.targets` file.
+
+## Values
+
+| Name | Value | Description |
+|------|-------|-------------|
+| `Created` | 0 | The file did not exist and was created with the Breakdance block. |
+| `Updated` | 1 | The file existed and the Breakdance block was added or replaced. |
+| `Unchanged` | 2 | The file already had the current Breakdance block, or, when removing, had no Breakdance block. |
+| `Removed` | 3 | The Breakdance block was removed and the rest of the file was kept. |
+| `Deleted` | 4 | The Breakdance block was removed and the file, which held nothing else, was deleted. |
+

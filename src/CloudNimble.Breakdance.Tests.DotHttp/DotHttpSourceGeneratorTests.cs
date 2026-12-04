@@ -2505,7 +2505,7 @@ Accept: application/json
         [TestMethod]
         public void ReportDiagnostics_WithValidFile_ProducesNoDiagnostics()
         {
-            var generatorDiagnostics = _diagnostics.Where(d => d.Id.StartsWith("DOTHTTP")).ToList();
+            var generatorDiagnostics = _diagnostics.Where(d => d.Id.StartsWith("BREAK4")).ToList();
 
             generatorDiagnostics.Should().BeEmpty("valid HTTP file should not produce diagnostics");
         }
@@ -2521,7 +2521,7 @@ Accept: application/json
 ";
 
             var (_, _, diagnostics) = RunGenerator(httpFileContent, "invalid.http");
-            var generatorDiagnostics = diagnostics.Where(d => d.Id.StartsWith("DOTHTTP")).ToList();
+            var generatorDiagnostics = diagnostics.Where(d => d.Id.StartsWith("BREAK4")).ToList();
 
             // The parser should detect the missing URL and report a diagnostic
             // Note: Whether this produces a diagnostic depends on how the parser handles malformed input
@@ -2545,7 +2545,7 @@ GET https://api.example.com/second
             var (_, _, diagnostics) = RunGenerator(httpFileContent, "warning.http");
 
             // Even if no warning is produced, the generator should run successfully
-            diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("DOTHTTP")).Should().BeEmpty();
+            diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("BREAK4")).Should().BeEmpty();
         }
 
         #endregion

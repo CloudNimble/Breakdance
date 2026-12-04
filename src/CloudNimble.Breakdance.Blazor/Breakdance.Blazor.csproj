@@ -4,7 +4,6 @@
 		<RootNamespace>CloudNimble.Breakdance.Blazor</RootNamespace>
 		<AssemblyName>CloudNimble.Breakdance.Blazor</AssemblyName>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
-		<DocumentationFile>$(DocumentationFile)\$(AssemblyName).xml</DocumentationFile>
 	</PropertyGroup>
 
 	<PropertyGroup>

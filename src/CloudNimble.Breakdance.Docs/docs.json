@@ -14,7 +14,7 @@
           "index",
           "why-breakdance",
           "quickstart",
-          "analyzer-diagnostics"
+          "breakdance-diagnostics"
         ]
       },
       {
@@ -22,6 +22,7 @@
         "icon": "dog-leashed",
         "pages": [
           "guides/index",
+          "guides/baselines",
           "guides/testing-azure-storage",
           {
             "group": "Web",
@@ -48,6 +49,20 @@
         "icon": "code",
         "pages": [
           {
+            "group": "Breakdance",
+            "icon": "folder-tree",
+            "pages": [
+              {
+                "group": "Roslyn",
+                "icon": "folder-tree",
+                "pages": [
+                  "api-reference/Breakdance/Roslyn/index",
+                  "api-reference/Breakdance/Roslyn/BreakdanceRoslynTestBase"
+                ]
+              }
+            ]
+          },
+          {
             "group": "CloudNimble",
             "icon": "folder-tree",
             "pages": [
@@ -73,7 +88,10 @@
                     "pages": [
                       "api-reference/CloudNimble/Breakdance/Assemblies/index",
                       "api-reference/CloudNimble/Breakdance/Assemblies/AssemblyConstants",
+                      "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceManifestGeneratorAttribute",
+                      "api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute",
+                      "api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase",
                       "api-reference/CloudNimble/Breakdance/Assemblies/MemberComparer",
@@ -81,6 +99,7 @@
                       "api-reference/CloudNimble/Breakdance/Assemblies/ObjectTypeComparer",
                       "api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject",
                       "api-reference/CloudNimble/Breakdance/Assemblies/PrivateType",
+                      "api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers",
                       "api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers",
                       "api-reference/CloudNimble/Breakdance/Assemblies/TypeComparer",
                       "api-reference/CloudNimble/Breakdance/Assemblies/TypeDefinition",
@@ -170,7 +189,13 @@
                     "icon": "folder-tree",
                     "pages": [
                       "api-reference/CloudNimble/Breakdance/Tools/index",
-                      "api-reference/CloudNimble/Breakdance/Tools/ColorConsole"
+                      "api-reference/CloudNimble/Breakdance/Tools/BaselineGenerationRunner",
+                      "api-reference/CloudNimble/Breakdance/Tools/ColorConsole",
+                      "api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange",
+                      "api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter",
+                      "api-reference/CloudNimble/Breakdance/Tools/Program",
+                      "api-reference/CloudNimble/Breakdance/Tools/SolutionLocator",
+                      "api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector"
                     ]
                   },
                   {
@@ -209,6 +234,26 @@
                     "pages": [
                       "api-reference/Microsoft/Extensions/Hosting/index",
                       "api-reference/Microsoft/Extensions/Hosting/IHostBuilder"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Testing",
+                "icon": "folder-tree",
+                "pages": [
+                  {
+                    "group": "Platform",
+                    "icon": "folder-tree",
+                    "pages": [
+                      {
+                        "group": "Builder",
+                        "icon": "folder-tree",
+                        "pages": [
+                          "api-reference/Microsoft/Testing/Platform/Builder/index",
+                          "api-reference/Microsoft/Testing/Platform/Builder/ITestApplicationBuilder"
+                        ]
+                      }
                     ]
                   }
                 ]

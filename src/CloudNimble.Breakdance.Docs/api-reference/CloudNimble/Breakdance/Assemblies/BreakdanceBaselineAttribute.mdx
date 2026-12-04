@@ -1,0 +1,84 @@
+---
+title: BreakdanceBaselineAttribute
+description: "Marks a method that writes baseline files for tests to compare against."
+icon: lock
+tag: "SEALED"
+keywords: ['BreakdanceBaselineAttribute', 'CloudNimble.Breakdance.Assemblies.BreakdanceBaselineAttribute', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Attribute']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Assemblies.dll
+
+**Namespace:** CloudNimble.Breakdance.Assemblies
+
+**Inheritance:** System.Attribute
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Assemblies.BreakdanceBaselineAttribute
+```
+
+## Summary
+
+Marks a method that writes baseline files for tests to compare against.
+
+## Remarks
+
+The method runs in the test project's own process, on the runtime of the target framework being generated for. It may
+be static or an instance method on a type with a public parameterless constructor, and may return `void`,
+`Task`, or `ValueTask`. Breakdance supplies up to two `string` parameters by name, in any order:
+
+
+
+
+## Examples
+
+```csharp
+[BreakdanceBaseline]
+public void WriteSharedBaseline(string projectPath)
+{
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "Shared.txt"), CreateReport());
+}
+
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteRuntimeBaseline(string projectPath, string tfm)
+{
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "Runtime.txt"), CreateReport());
+}
+```
+Generate the baselines with `dotnet test -p:BreakdanceGenerate=true`.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public BreakdanceBaselineAttribute()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> PerTfm
+
+Gets or sets whether the method runs once for every target framework the test project builds.
+
+#### Syntax
+
+```csharp
+public bool PerTfm { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+#### Remarks
+
+When [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) (the default), the method runs only for the default target framework: the one matching
+the .NET SDK that builds the project, or the project's highest target framework when it does not target that one.
+Set `&lt;BreakdanceDefaultTargetFramework&gt;` in the project file to choose it explicitly.
+

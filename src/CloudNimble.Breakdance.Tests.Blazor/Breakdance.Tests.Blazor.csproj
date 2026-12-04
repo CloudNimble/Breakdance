@@ -4,10 +4,11 @@
 		<AssemblyName>CloudNimble.Breakdance.Tests.Blazor</AssemblyName>
 		<RootNamespace>CloudNimble.Breakdance.Tests.Blazor</RootNamespace>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CloudNimble.Breakdance.Blazor\Breakdance.Blazor.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Blazor\Breakdance.Blazor.csproj" BreakdancePublicApi="Assembly" />
 		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
 	</ItemGroup>
 
