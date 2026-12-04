@@ -59,6 +59,16 @@ namespace CloudNimble.Breakdance.Tools
                     cancellationToken));
             });
 
+            app.Command("upgrade", command =>
+            {
+                command.Description = $"Moves classes off BreakdanceMSTestBase, then replaces {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}, " +
+                    "which generates CurrentTestContext and LogAndReturnMessageContentAsync in every test project.";
+                var path = command.Option("-path <path>", "The solution file, or the folder that contains it. Defaults to the current directory.", CommandOptionType.SingleValue);
+
+                command.HelpOption(HelpOptionTemplate);
+                command.OnExecuteAsync(cancellationToken => UpgradeAsync(path.HasValue() ? path.Value() : Directory.GetCurrentDirectory(), cancellationToken));
+            });
+
             return await app.ExecuteAsync(args).ConfigureAwait(false);
         }
 
@@ -141,6 +151,42 @@ namespace CloudNimble.Breakdance.Tools
 
             ColorConsole.WriteSuccess($"Breakdance baseline generation has completed for {succeeded.Count} test application(s).");
             return 0;
+        }
+
+        /// <summary>
+        /// Moves the solution off the packages Breakdance replaced with generated code.
+        /// </summary>
+        /// <param name="path">The solution file, or the folder that contains it.</param>
+        /// <param name="cancellationToken">Stops the run.</param>
+        /// <returns>0 when the upgrade succeeded or there was nothing to upgrade; otherwise 1.</returns>
+        private static async Task<int> UpgradeAsync(string path, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var solution = SolutionLocator.Find(path);
+                ColorConsole.WriteEmbeddedColorLine($"Upgrading [cyan]{solution}[/cyan]...", ConsoleColor.Yellow);
+                var upgraded = await PackageUpgrader.UpgradeAsync(solution, cancellationToken).ConfigureAwait(false);
+                foreach (var project in upgraded)
+                {
+                    ColorConsole.WriteSuccess($"Replaced {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId} in {project}");
+                }
+
+                if (upgraded.Count == 0)
+                {
+                    ColorConsole.WriteSuccess($"No project references {PackageUpgrader.LegacyPackageId}. Nothing to upgrade.");
+                }
+                else
+                {
+                    ColorConsole.WriteSuccess("Upgrade complete.");
+                }
+
+                return 0;
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or XmlException)
+            {
+                ColorConsole.WriteError(ex.Message);
+                return 1;
+            }
         }
 
         /// <summary>

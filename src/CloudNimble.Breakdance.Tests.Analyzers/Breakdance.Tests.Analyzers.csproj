@@ -18,6 +18,7 @@
     <ItemGroup>
         <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" />        <ProjectReference Include="..\CloudNimble.Breakdance.DotHttp\Breakdance.DotHttp.csproj" />
         <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+        <ProjectReference Include="..\CloudNimble.Breakdance.Extensions.MSTest2\Breakdance.Extensions.MSTest2.csproj" />
         <ProjectReference Include="..\CloudNimble.Breakdance.Tools\Breakdance.Tools.csproj" />
     </ItemGroup>
 

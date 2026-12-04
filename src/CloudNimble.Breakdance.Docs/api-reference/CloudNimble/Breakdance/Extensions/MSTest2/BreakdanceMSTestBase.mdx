@@ -23,6 +23,13 @@ CloudNimble.Breakdance.Extensions.MSTest2.BreakdanceMSTestBase
 
 A base class for testing that provides an MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext).
 
+## Remarks
+
+Obsolete (BREAK7001, reported by Breakdance's analyzer): Breakdance generates `CurrentTestContext` in every test
+project, typed to its test framework, so any class can reach the current test's context without this base class. The
+code fix derives the class from [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) and replaces uses of [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext) with
+`CurrentTestContext`; `dotnet breakdance upgrade` applies it to a whole solution.
+
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor

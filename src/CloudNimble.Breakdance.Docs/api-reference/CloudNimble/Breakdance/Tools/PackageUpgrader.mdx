@@ -1,0 +1,62 @@
+---
+title: PackageUpgrader
+description: "Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code."
+icon: bolt
+tag: "STATIC"
+keywords: ['PackageUpgrader', 'CloudNimble.Breakdance.Tools.PackageUpgrader', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** Breakdance.Tools.dll
+
+**Namespace:** CloudNimble.Breakdance.Tools
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Tools.PackageUpgrader
+```
+
+## Summary
+
+Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code.
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UpgradeAsync
+
+Applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
+[PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), at the same version, in every project file under the solution's folder.
+
+#### Syntax
+
+```csharp
+public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> UpgradeAsync(string solutionPath, System.Threading.CancellationToken cancellationToken = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `solutionPath` | `string` | The solution file. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Stops the upgrade. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
+The project files that were upgraded.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | A `dotnet` command failed. |
+
+#### Remarks
+
+The code fix runs first, because a class still deriving from `BreakdanceMSTestBase` stops compiling once the package
+is gone. A reference in an imported file, such as `Directory.Build.props`, is not changed.
+

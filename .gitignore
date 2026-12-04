@@ -304,3 +304,4 @@ $RECYCLE.BIN/
 /.claude/settings.local.json
 /.playwright-mcp
 /src/.claude/settings.local.json
+/prototypes

@@ -51,4 +51,6 @@ Type: `System.Threading.Tasks.Task<string>`
 
 This exists in order to safely allow the tests to continue in the absence of correct content. This is because the tests should log 
 the response content BEFORE failing the test for an incorrect [StatusCode](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.statuscode).
+Obsolete: Breakdance generates this method, with the same signature, in every test project. Calls compile unchanged once
+this package is removed, which `dotnet breakdance upgrade` does.
 

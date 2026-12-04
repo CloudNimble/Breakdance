@@ -26,7 +26,7 @@
   <ItemGroup Condition="'$(IsTestingPlatformApplication)' == 'true'">
     <TestingPlatformBuilderHook Include="B2EAD3A0-0C4B-4E8E-9F51-5B1D2C7A9E10">
       <DisplayName>Breakdance</DisplayName>
-      <TypeFullName>Breakdance.Generated.BreakdanceTestingPlatformBuilderHook</TypeFullName>
+      <TypeFullName>CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook</TypeFullName>
     </TestingPlatformBuilderHook>
   </ItemGroup>
 
@@ -49,9 +49,9 @@
 
     <PropertyGroup Condition="'$(BreakdanceEnabled)' == 'true'">
       <!-- Remember the project's own choice so the generated Main forwards to it. Skipped once already taken over. -->
-      <BreakdanceOriginalStartupObject Condition="'$(StartupObject)' != 'Breakdance.Generated.BreakdanceEntryPoint'">$(StartupObject)</BreakdanceOriginalStartupObject>
+      <BreakdanceOriginalStartupObject Condition="'$(StartupObject)' != 'CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint'">$(StartupObject)</BreakdanceOriginalStartupObject>
       <OutputType>Exe</OutputType>
-      <StartupObject>Breakdance.Generated.BreakdanceEntryPoint</StartupObject>
+      <StartupObject>CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint</StartupObject>
     </PropertyGroup>
   </Target>
 

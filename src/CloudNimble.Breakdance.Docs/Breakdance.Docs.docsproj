@@ -32,6 +32,7 @@
                             <Pages>
 								guides/index;
 								guides/baselines;
+								guides/test-context;
 								guides/testing-azure-storage
 							</Pages>
                             <Groups>

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>CloudNimble.Breakdance.Tests.TUnit</AssemblyName>
+        <RootNamespace>CloudNimble.Breakdance.Tests.TUnit</RootNamespace>
+        <TargetFrameworks>$(StandardTestTfms);net48</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+        <!-- Directory.Build.props makes every test project an MSTest project; this one runs on TUnit instead. -->
+        <EnableMSTestRunner>false</EnableMSTestRunner>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit" Version="1.*" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+    </ItemGroup>
+
+    <!-- Remove the MSTest package and attribute Directory.Build.props adds: with two frameworks, Breakdance generates no
+         CurrentTestContext. -->
+    <ItemGroup>
+        <PackageReference Remove="MSTest" />
+        <AssemblyAttribute Remove="Microsoft.VisualStudio.TestTools.UnitTesting.Parallelize" />
+    </ItemGroup>
+
+</Project>

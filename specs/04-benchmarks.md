@@ -88,4 +88,4 @@ Both analyzers are within the floor's noise: their own work does not show up bes
 
 ---
 
-[Index](02-baseline-generation.md) · [Previous: Diagnostic IDs](03-diagnostic-ids.md)
+[Index](02-baseline-generation.md) · [Previous: Diagnostic IDs](03-diagnostic-ids.md) · [Next: CurrentTestContext](05-current-test-context.md)

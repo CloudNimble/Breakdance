@@ -3,7 +3,7 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Tools Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunner', 'ColorConsole', 'DirectoryBuildTargetsChange', 'DirectoryBuildTargetsWriter', 'Program', 'SolutionLocator', 'TestRunnerDetector']
+keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunner', 'ColorConsole', 'DirectoryBuildTargetsChange', 'DirectoryBuildTargetsWriter', 'PackageUpgrader', 'Program', 'SolutionLocator', 'TestRunnerDetector']
 ---
 
 ## Types
@@ -16,6 +16,7 @@ keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunne
 | [ColorConsole](/api-reference/CloudNimble/Breakdance/Tools/ColorConsole) | Console Color Helper class that provides coloring to individual commands |
 | [DirectoryBuildTargetsChange](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) | What `String)` or `String)` did to  the `Directory.Build.targets` file. |
 | [DirectoryBuildTargetsWriter](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter) | Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated  with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate` does in VSTest mode, the block keeps test  projects that do not use Breakdance from running their tests. VSTest mode still builds them. |
+| [PackageUpgrader](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader) | Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code. |
 | [Program](/api-reference/CloudNimble/Breakdance/Tools/Program) | The `dotnet breakdance` command-line tool. |
 | [SolutionLocator](/api-reference/CloudNimble/Breakdance/Tools/SolutionLocator) | Finds the solution that `dotnet breakdance generate` runs `dotnet test` on. |
 | [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector) | Finds out whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does. |

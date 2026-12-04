@@ -37,6 +37,26 @@ namespace CloudNimble.Breakdance.Analyzers
             isEnabledByDefault: true);
 
         /// <summary>
+        /// BREAK7001: a class derives from <c>BreakdanceMSTestBase</c>, which Breakdance replaced with the generated <c>CurrentTestContext</c>.
+        /// </summary>
+        /// <remarks>
+        /// Reported by an analyzer rather than an <c>[Obsolete]</c> id, so <c>dotnet format analyzers</c>, and with it
+        /// <c>dotnet breakdance upgrade</c>, can apply the code fix to a whole solution.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor LegacyMSTestBase = new(
+            "BREAK7001",
+            "BreakdanceMSTestBase is obsolete",
+            "The class '{0}' derives from BreakdanceMSTestBase, which Breakdance no longer needs. Derive from BreakdanceTestBase and use CurrentTestContext, which Breakdance generates in every test project.",
+            LifecycleCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// The category of the API lifecycle band, <c>BREAK7000</c> to <c>BREAK7999</c>.
+        /// </summary>
+        public const string LifecycleCategory = "Breakdance.Lifecycle";
+
+        /// <summary>
         /// BREAK0100: a Microsoft.Testing.Platform test project references a Microsoft.Testing.* assembly older than 2.0.
         /// </summary>
         public static readonly DiagnosticDescriptor MtpV1NotSupported = new(
@@ -142,7 +162,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <summary>
         /// BREAK1000: a baseline generator method has parameters Breakdance cannot supply, so it is never called.
         /// </summary>
-        /// <remarks>The rule is <see cref="BaselineMethodParameters"/>.</remarks>
+        /// <remarks>
+        /// The rule is <see cref="BaselineMethodParameters"/>.
+        /// </remarks>
         public static readonly DiagnosticDescriptor UnsupportedBaselineParameters = new(
             "BREAK1000",
             "Unsupported baseline method parameters",

@@ -203,7 +203,7 @@ It has no members. An `EnableGenerators` property was prototyped to gate the tak
 
 The rule "MTP = `IsTestingPlatformApplication == true`" holds as long as Breakdance does not pass the MTP package's `buildTransitive` assets to consumers. Excluding them on Breakdance's dependency keeps the value empty in xUnit v2 VSTest projects and leaves MTP projects unchanged (Verified, INV §15).
 
-### Output: `Breakdance.Generated.BreakdanceBaselines` (always)
+### Output: `CloudNimble.Breakdance.Assemblies.BreakdanceBaselines` (always)
 
 | Member | Content | Status |
 |---|---|---|
@@ -214,11 +214,11 @@ The rule "MTP = `IsTestingPlatformApplication == true`" holds as long as Breakda
 
 ### Output: MTP projects
 
-`Breakdance.Generated.BreakdanceTestingPlatformBuilderHook.AddExtensions(ITestApplicationBuilder, string[])`, which registers the MTP extension with `BreakdanceBaselines.GenerateBaselinesAsync`. The `.targets` points a `TestingPlatformBuilderHook` item at it. No entry point changes. Verified (INV §5, §12).
+`CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook.AddExtensions(ITestApplicationBuilder, string[])`, which registers the MTP extension with `BreakdanceBaselines.GenerateBaselinesAsync`. The `.targets` points a `TestingPlatformBuilderHook` item at it. No entry point changes. Verified (INV §5, §12).
 
 ### Output: VSTest projects
 
-`Breakdance.Generated.BreakdanceEntryPoint.Main(string[] args)`:
+`CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint.Main(string[] args)`:
 
 | `args` | Behavior | Status |
 |---|---|---|
@@ -267,7 +267,7 @@ An empty value, an empty entry, or an entry with a character that cannot appear 
 
 ### Generated test per marked assembly
 
-`Breakdance.Generated.<Assembly>PublicApiTests.PublicApi_MatchesBaseline`:
+`CloudNimble.Breakdance.Assemblies.<Assembly>PublicApiTests.PublicApi_MatchesBaseline`:
 
 | Step | Code |
 |---|---|
@@ -344,11 +344,11 @@ These replace the hand-written `WritePublicApiManifest`, which passed a bare fil
 | `None Update="Baselines\**\*"` | always | `CopyToOutputDirectory = PreserveNewest`, so tests read baselines next to the test assembly on any machine (§9) | Built and Verified (`Tests.Analyzers`) |
 | `BreakdanceImported` | always | `true`. Read by the block `dotnet breakdance generate` writes to `Directory.Build.targets` (§12), which loads after package targets (`Microsoft.Common.targets` lines 42 and 60, SDK 11.0.100). Added at the user's request | Built and Verified (`BreakdanceToolTests`) |
 | `BreakdanceDefaultTargetFramework` | not already set | `net$(BundledNETCoreAppTargetFrameworkVersion)` | Verified (INV §21) |
-| `BreakdanceOriginalStartupObject` | VSTest test project, and `StartupObject` is not already `Breakdance.Generated.BreakdanceEntryPoint` | The project's `StartupObject`, captured in the same target, before it is replaced | Verified (INV §10) |
-| `TestingPlatformBuilderHook` | MTP | `TypeFullName = Breakdance.Generated.BreakdanceTestingPlatformBuilderHook` | Verified |
+| `BreakdanceOriginalStartupObject` | VSTest test project, and `StartupObject` is not already `CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint` | The project's `StartupObject`, captured in the same target, before it is replaced | Verified (INV §10) |
+| `TestingPlatformBuilderHook` | MTP | `TypeFullName = CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook` | Verified |
 | `TestingPlatformCommandLineArguments` | MTP and `BreakdanceGenerate == true` | Append `--breakdance-generate`, and `--ignore-exit-code 8` only when no `--ignore-exit-code` is present (MTP rejects a second one with exit 5) | Verified (INV §6, §21) |
 | Target `BreakdanceResolveEnabled` (`BeforeTargets="PrepareForBuild"`) | always | Sets `BreakdanceEnabled = true` when `BreakdanceEntryPoint != false`, `IsTestProject == true`, and `IsTestingPlatformApplication != true`; then, when enabled, captures `BreakdanceOriginalStartupObject` and sets the two properties below | Verified (INV §18) |
-| `OutputType = Exe`, `StartupObject = Breakdance.Generated.BreakdanceEntryPoint` | `BreakdanceEnabled` (inside the target) | Set in the target so `TargetExt`, computed at evaluation, stays `.dll`; renaming net48 output to `.exe` breaks `dotnet test`. On net10/net11 Microsoft.NET.Test.Sdk already sets `OutputType=Exe` | Verified (INV §4b, §18) |
+| `OutputType = Exe`, `StartupObject = CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint` | `BreakdanceEnabled` (inside the target) | Set in the target so `TargetExt`, computed at evaluation, stays `.dll`; renaming net48 output to `.exe` breaks `dotnet test`. On net10/net11 Microsoft.NET.Test.Sdk already sets `OutputType=Exe` | Verified (INV §4b, §18) |
 | Target `BreakdanceGenerateBaselines` (`BeforeTargets="VSTest"`) | VSTest, inner build, triggered | First calls VSTest's own `BuildProject` target (unless `VSTestNoBuild`), then runs `"$(TargetPath)" --breakdance-generate` on .NET Framework and `"$(DOTNET_HOST_PATH)" "$(TargetPath)" --breakdance-generate` otherwise | Verified (INV §6). The `BuildProject` call is Built and Verified (`BreakdanceToolTests`) |
 
 `BuildProject` matters because VSTest builds the project inside its own target, which runs after `BeforeTargets="VSTest"` hooks (SDK 11.0.100, `Microsoft.TestPlatform.targets`). Without it, `dotnet test -p:BreakdanceGenerate=true` on a project that was never built failed with "Consumer.dll does not exist", and a changed project would generate from its previous build. MSBuild runs a target once per project, so VSTest's own `BuildProject` call is then skipped.

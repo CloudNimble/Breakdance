@@ -140,7 +140,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var project = LoadProject($"<IsTestingPlatformApplication>true</IsTestingPlatformApplication>{propertyXml}");
 
             project.GetItems("TestingPlatformBuilderHook").Should().ContainSingle()
-                .Which.GetMetadataValue("TypeFullName").Should().Be("Breakdance.Generated.BreakdanceTestingPlatformBuilderHook");
+                .Which.GetMetadataValue("TypeFullName").Should().Be("CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook");
 
             var arguments = project.GetPropertyValue("TestingPlatformCommandLineArguments");
             if (generate)
@@ -188,7 +188,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             project.GetPropertyValue("BreakdanceEnabled").Should().Be(expected ? "true" : string.Empty);
             project.GetPropertyValue("OutputType").Should().Be(expected ? "Exe" : "Library");
-            project.GetPropertyValue("StartupObject").Should().Be(expected ? "Breakdance.Generated.BreakdanceEntryPoint" : string.Empty);
+            project.GetPropertyValue("StartupObject").Should().Be(expected ? "CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint" : string.Empty);
         }
 
         [TestMethod]
@@ -199,7 +199,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             project.Build("BreakdanceResolveEnabled", null).Should().BeTrue();
 
             project.GetPropertyValue("BreakdanceOriginalStartupObject").Should().Be("MyTests.Program");
-            project.GetPropertyValue("StartupObject").Should().Be("Breakdance.Generated.BreakdanceEntryPoint");
+            project.GetPropertyValue("StartupObject").Should().Be("CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint");
         }
 
         [TestMethod]

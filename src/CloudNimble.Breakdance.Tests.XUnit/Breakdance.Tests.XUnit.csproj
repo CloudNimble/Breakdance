@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>CloudNimble.Breakdance.Tests.XUnit</AssemblyName>
+        <RootNamespace>CloudNimble.Breakdance.Tests.XUnit</RootNamespace>
+        <TargetFrameworks>$(StandardTestTfms);net48</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+        <!-- Directory.Build.props makes every test project an MSTest project; this one runs on xUnit v3 instead. -->
+        <EnableMSTestRunner>false</EnableMSTestRunner>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="xunit.v3.mtp-v2" Version="3.*" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+    </ItemGroup>
+
+    <!-- Remove the MSTest package and attribute Directory.Build.props adds: with two frameworks, Breakdance generates no
+         CurrentTestContext. -->
+    <ItemGroup>
+        <PackageReference Remove="MSTest" />
+        <AssemblyAttribute Remove="Microsoft.VisualStudio.TestTools.UnitTesting.Parallelize" />
+    </ItemGroup>
+
+</Project>

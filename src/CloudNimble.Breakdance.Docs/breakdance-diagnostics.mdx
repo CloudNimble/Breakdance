@@ -333,6 +333,7 @@ Before Breakdance 10, these rules had their own ids. Replace the old ids in `<No
 | Rule ID | Title | Severity |
 |---------|-------|----------|
 | [BREAK7000](#break7000) | `[BreakdanceManifestGenerator]` is obsolete | Warning |
+| [BREAK7001](#break7001) | `BreakdanceMSTestBase` is obsolete | Warning |
 
 #### BREAK7000
 
@@ -352,3 +353,34 @@ public static void WriteLog(string projectPath) { }
 public static void WriteLog(string projectPath) { }
 ```
 </CodeGroup>
+
+#### BREAK7001
+
+A class derives from `BreakdanceMSTestBase`, whose only purpose was a `TestContext` property. Breakdance now generates
+[`CurrentTestContext`](/guides/test-context) in every test project, so any class reaches the current test's context
+without a special base class.
+
+**Fix:** use the code fix **Use BreakdanceTestBase and CurrentTestContext**, or run `dotnet breakdance upgrade`, which applies
+it to the whole solution and then replaces the `Breakdance.Extensions.MSTest2` package with `Breakdance.Assemblies`. The fix
+changes the base class and rewrites reads of the inherited property anywhere in the project:
+
+<CodeGroup>
+```csharp Correct
+public class OrdersTests : BreakdanceTestBase
+{
+    [TestMethod]
+    public void GetOrder() => CurrentTestContext.WriteLine(CurrentTestContext.TestName);
+}
+```
+
+```csharp Incorrect
+public class OrdersTests : BreakdanceMSTestBase
+{
+    [TestMethod]
+    public void GetOrder() => TestContext.WriteLine(TestContext.TestName);
+}
+```
+</CodeGroup>
+
+`Breakdance.Extensions.MSTest2`'s `LogAndReturnMessageContentAsync` is obsolete too, reported as `CS0618`. Breakdance
+generates the same method, with the same signature, once the package is removed, so its calls compile unchanged.

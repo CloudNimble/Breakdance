@@ -15,3 +15,4 @@ BREAK2001 | Breakdance.EntryPoint | Error | BreakdanceDiagnostics
 BREAK3000 | Breakdance.PublicApi | Error | BreakdanceDiagnostics
 BREAK3100 | Breakdance.PublicApi | Warning | BreakdanceDiagnostics
 BREAK3101 | Breakdance.PublicApi | Warning | BreakdanceDiagnostics
+BREAK7001 | Breakdance.Lifecycle | Warning | BreakdanceDiagnostics

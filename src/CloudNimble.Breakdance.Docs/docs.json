@@ -23,6 +23,7 @@
         "pages": [
           "guides/index",
           "guides/baselines",
+          "guides/test-context",
           "guides/testing-azure-storage",
           {
             "group": "Web",
@@ -193,6 +194,7 @@
                       "api-reference/CloudNimble/Breakdance/Tools/ColorConsole",
                       "api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange",
                       "api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter",
+                      "api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader",
                       "api-reference/CloudNimble/Breakdance/Tools/Program",
                       "api-reference/CloudNimble/Breakdance/Tools/SolutionLocator",
                       "api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector"

@@ -9,12 +9,28 @@ Breakdance's source generators, analyzers and code fixes, in one `netstandard2.0
 - The command-line compiler (`csc`, so `dotnet build` and CI) does not load Workspaces. A command-line build still loads the generators because the compiler only loads the types it runs; this was checked with a prototype consumer.
 - **Rule:** generator and analyzer code must never use a Workspaces type (`Document`, `Workspace`, `Simplifier`, `CodeAction` and the like), directly or through a shared helper. Only code under `CodeFixes/`, which only the IDE runs, may.
 - Test a code fix in `CloudNimble.Breakdance.Tests.Analyzers` with an `AdhocWorkspace`, as `BreakdanceManifestGeneratorCodeFixProviderTests` does. Cover each way the code can be written (alias, qualified name, `Attribute` suffix) and the uses the fix must leave alone.
+- A code fix that `dotnet breakdance upgrade` (or any command-line migration) must apply needs an analyzer diagnostic: `dotnet format analyzers` does not apply fixes for compiler-reported ids such as `[Obsolete(DiagnosticId = ...)]`.
+- Write code fixes that work in every host: add `using` directives and remove dead ones yourself. `dotnet format` does not honor `Simplifier.AddImportsAnnotation`.
+
+## CurrentTestContext
+
+- `BreakdanceTestContextGenerator` emits `CurrentTestContext` (imported with `global using static`) and `LogAndReturnMessageContentAsync` for the project's single test framework: MSTest 3.10+, NUnit, xUnit v3, TUnit. It emits nothing for none, several, or xUnit v2.
+- MSTest has no current-test API, so the generator also emits a `[GlobalTestInitialize]` hook. It must stay a public static method of a public static `[TestClass]` in the test assembly: MSTest ignores it in a referenced library, without `[TestClass]`, or when `internal`.
+- Do not rename `CurrentTestContext` to `Context`, `TestContext`, `Test` or `TestRun`: each collides with a type a supported framework imports.
+- Test framework-specific behavior in `CloudNimble.Breakdance.Tests.MSTest`, `.NUnit`, `.XUnit` and `.TUnit`, which use `UseBreakdanceBuildTransitive`. Build a temporary consumer project in `Tests.Analyzers` only for what those cannot run: VSTest, builds that must fail or warn, more than one framework, xUnit v2, and real packages. The non-MSTest projects must keep removing the `MSTest` package and `[Parallelize]` attribute that `Directory.Build.props` adds.
+- The logging extension is `Assemblies_TestContextExtensions` in the framework context type's namespace, following the extension rule in the root `CLAUDE.md`. It is left out while `Breakdance.Extensions.MSTest2` is referenced, because the two would make every call ambiguous.
 
 ## Language version
 
 - Consumers compile with at least C# `BreakdanceLanguageVersionAnalyzer.MinimumLanguageVersion` (14). Older projects get BREAK0400 and a code fix that sets `LangVersion`.
 - Generated code and helpers may use any feature up to that version. Do not write fallbacks for older versions, and do not raise C# 7.3 or .NET Framework language defaults as a concern.
 - To raise the minimum, change that one constant; the analyzer, code fix, message and tests follow it. Update the version named in `breakdance-diagnostics.mdx` too.
+
+## Generated code
+
+- Every type a generator emits goes in `CloudNimble.Breakdance.Assemblies` (`BreakdanceNames.AssembliesNamespace`), so anything that imports that namespace sees it alongside the package's own types.
+- A generated extension class is the exception: it goes in the namespace of the type it extends, named by the extension rule in the root `CLAUDE.md` (`Assemblies_[ClassExtending]Extensions`).
+- `Breakdance.Assemblies.targets` names two generated types, `BreakdanceEntryPoint` (as `StartupObject`) and `BreakdanceTestingPlatformBuilderHook`; keep them in step with the generators.
 
 ## Names
 

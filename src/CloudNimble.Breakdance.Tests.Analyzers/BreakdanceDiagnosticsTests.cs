@@ -89,7 +89,8 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK4001 Breakdance.Http, Requests",
                 "BREAK4100 Breakdance.Http, Headers and bodies",
                 "BREAK4101 Breakdance.Http, Headers and bodies",
-                "BREAK4200 Breakdance.Http, Variables");
+                "BREAK4200 Breakdance.Http, Variables",
+                "BREAK7001 Breakdance.Lifecycle, Obsolete members");
         }
 
         [TestMethod]

@@ -14,14 +14,14 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Fields
 
         /// <summary>
-        /// The namespace of the attributes and runtime helpers in <c>Breakdance.Assemblies</c>.
+        /// The namespace of the attributes and runtime helpers in <c>Breakdance.Assemblies</c>, and of every type the generators
+        /// emit, so anything that imports the namespace sees the generated types too.
         /// </summary>
+        /// <remarks>
+        /// Generated extension methods are the exception: they go in the namespace of the type they extend, as the extension rule in
+        /// <c>CLAUDE.md</c> requires.
+        /// </remarks>
         public const string AssembliesNamespace = "CloudNimble.Breakdance.Assemblies";
-
-        /// <summary>
-        /// The namespace of every type the generators emit.
-        /// </summary>
-        public const string GeneratedNamespace = "Breakdance.Generated";
 
         /// <summary>
         /// The fully qualified name of the runtime helper that writes and reads Public API baselines.

@@ -35,7 +35,11 @@
     <Project Path="CloudNimble.Breakdance.Tests.Azurite/Breakdance.Tests.Azurite.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Blazor/Breakdance.Tests.Blazor.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.DotHttp/Breakdance.Tests.DotHttp.csproj" />
+    <Project Path="CloudNimble.Breakdance.Tests.MSTest/Breakdance.Tests.MSTest.csproj" />
+    <Project Path="CloudNimble.Breakdance.Tests.NUnit/Breakdance.Tests.NUnit.csproj" />
+    <Project Path="CloudNimble.Breakdance.Tests.TUnit/Breakdance.Tests.TUnit.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.WebApi/Breakdance.Tests.WebApi.csproj" />
+    <Project Path="CloudNimble.Breakdance.Tests.XUnit/Breakdance.Tests.XUnit.csproj" />
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="CloudNimble.Breakdance.Tools/Breakdance.Tools.csproj" />

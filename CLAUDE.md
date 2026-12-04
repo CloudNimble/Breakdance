@@ -33,6 +33,7 @@ If you create any temporary new files, scripts, or helper files for iteration, c
 * Fields, properties, and methods should be ordered alphabetically within their visibility group.
 * Use pattern matching, switch expressions, range expressions, and collection initializers wherever possible.
 * Use `nameof` instead of string literals when referring to member names.
+* A class of extension methods is named `[LastNamespace]_[ClassExtending]Extensions` and is declared in the namespace of the type it extends, in a file named `Extensions/[ClassExtending]Extensions.cs`. The `TestContext` extension Breakdance generates from `CloudNimble.Breakdance.Assemblies` is `Assemblies_TestContextExtensions` in `namespace Microsoft.VisualStudio.TestTools.UnitTesting`. The class name is often all a reader of decompiled code has, so it says where the methods came from.
 * Ensure that extensive XML doc comments are created for any APIs. 
   * When applicable, include <example> and <code> documentation in the comments. 
   * Only <param> tags should be on the same line as content.
