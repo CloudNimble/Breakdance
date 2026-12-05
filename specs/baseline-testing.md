@@ -60,7 +60,7 @@ Breakdance supplies arguments by parameter name, in any order:
 | `string tfm` | The target framework being generated, such as `net10.0` |
 | Any other `string` parameter | The test project's folder |
 
-`M()`, `M(string projectPath)`, `M(string tfm)` and `M(string projectPath, string tfm)` all work. Anything else fails the build with BREAK1000. Methods can be static or instance (public parameterless constructor), returning `void`, `Task` or `ValueTask`.
+`M()`, `M(string projectPath)`, `M(string tfm)` and `M(string projectPath, string tfm)` all work. Anything else fails the build with BREAK1000. Methods can be static or instance (public parameterless constructor), public or internal, returning `void`, `Task` or `ValueTask`. A method Breakdance cannot call fails the build with BREAK1100 or BREAK1101; one that returns a value warns with BREAK1001.
 
 ### Once, or per target framework
 
@@ -142,7 +142,11 @@ The tool lists each test application as `Generated: <Assembly> (<tfm>)` or `FAIL
 
 `dotnet test -c Debug -p:BreakdanceGenerate=true` works in both modes, on a project or a solution. On a solution in VSTest mode without the `Directory.Build.targets` block, it also runs the tests of every project that does not use Breakdance.
 
-VSTest projects get a Breakdance entry point that handles generation and forwards to the project's own `StartupObject` otherwise. `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` opts a project out; it then does not generate.
+VSTest projects get a Breakdance entry point that handles generation and forwards to the project's own `StartupObject` otherwise. `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` opts a project out; it then does not generate, and a generate request warns with BREAK2002.
+
+Microsoft.Testing.Platform projects keep their entry point; Breakdance registers itself through `AddSelfRegisteredExtensions`, which the generated entry points call. A hand-written `Main` that does not call it registers Breakdance with `BreakdanceForMtp.AddExtensions(builder, args)`; without either, the build warns with BREAK2100.
+
+`BreakdanceDefaultTargetFramework` picks the target framework for methods that are not `PerTfm`; it defaults to the .NET SDK's. When the project does not build that target framework, those methods run on its highest one instead; that is silent for the SDK default and warns with BREAK0300 for a value you set.
 
 ## Best Practices
 
@@ -177,7 +181,9 @@ If tests that read baselines fail right after regenerating, the generator is wro
 |---|---|
 | A generator does not run | It is `[BreakdanceBaseline]` without `PerTfm = true`, so it runs only on the default target framework; the output shows `[Breakdance] SKIP <method> (runs on <tfm>)` elsewhere |
 | BREAK1000 | The method has a parameter Breakdance cannot supply (see Parameters) |
-| `No test application generated baselines` | Check the output for build errors, and that the test projects reference Breakdance. A VSTest project with `BreakdanceEntryPoint=false` does not generate |
+| BREAK1100, BREAK1101 | Breakdance cannot call the method: it or its class is hidden, generic, or cannot be created. Make it a public static method of a non-generic class |
+| BREAK2100 | The MTP project's own `Main` never registers Breakdance; call `BreakdanceForMtp.AddExtensions(builder, args)` in it |
+| `No test application generated baselines` | Check the output for build errors, and that the test projects reference Breakdance. A VSTest project with `BreakdanceEntryPoint=false` does not generate, and warns with BREAK2002 |
 | Tests cannot find a baseline | Read it from `AppContext.BaseDirectory`, and make sure the file is under `Baselines/` |
 | Baselines change without code changes | The output is not deterministic (see Best Practices) |
 

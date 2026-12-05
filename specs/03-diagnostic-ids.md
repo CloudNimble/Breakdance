@@ -100,16 +100,16 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK0200` | Test frameworks | A reference is marked for Public API tests but no supported test framework is referenced | Warning | `BREAK0110` | Built |
 | `BREAK0201` | Test frameworks | A reference is marked for Public API tests and more than one test framework is referenced | Warning | `BREAK0111` | Built |
 | `BREAK0202` | Test frameworks | A TUnit project marks assemblies only with the attribute and `BREAKDANCE_PUBLICAPI_TUNIT` is not defined | Warning | `BREAK0115` | Built |
-| `BREAK0300` | Target frameworks | `BreakdanceDefaultTargetFramework` is not one of the project's target frameworks, so once-only generators never run | Warning | `BREAK0102` | Proposed |
+| `BREAK0300` | Target frameworks | The developer set `BreakdanceDefaultTargetFramework` to a target framework the project does not build, so once-only generators run on the highest one instead. The SDK's own default is not reported (§16 #2) | Warning | `BREAK0102` | Built |
 | `BREAK0400` | Language version | The project compiles with a C# version older than `BreakdanceLanguageVersionAnalyzer.MinimumLanguageVersion` (14); the code fix sets `LangVersion` | Warning | (new) | Built |
 | `BREAK1000` | Signatures | A generator method has parameters Breakdance cannot supply | Error | `BREAK0001` | Built |
-| `BREAK1001` | Signatures | A generator method returns something other than `void`, `Task` or `ValueTask` | Warning | `BREAK0005` | Proposed |
-| `BREAK1100` | Declaring types and accessibility | A generator method is not public | Error | `BREAK0002` | Proposed |
-| `BREAK1101` | Declaring types and accessibility | An instance generator's type has no public parameterless constructor, or is abstract or generic | Error | `BREAK0003` | Proposed |
-| `BREAK2000` | VSTest takeover | The project sets its own `StartupObject`; Breakdance forwards to it | Info | `BREAK0121` | Proposed |
+| `BREAK1001` | Signatures | A generator method returns something other than `void`, `Task` or `ValueTask` | Warning | `BREAK0005` | Built |
+| `BREAK1100` | Declaring types and accessibility | A generator method, or a type it is nested in, is `private`, `protected` or `private protected`, or a type is file-local (internal is enough) | Error | `BREAK0002` | Built |
+| `BREAK1101` | Declaring types and accessibility | A generator method is generic or in a generic type, or an instance generator's type is abstract, an interface, or has no parameterless constructor | Error | `BREAK0003` | Built |
+| `BREAK2000` | VSTest takeover | The project sets its own `StartupObject`; Breakdance forwards to it | Info | `BREAK0121` | Withdrawn: forwarding works, so nothing needs fixing. Never released, so the id may be reused (rule 5) |
 | `BREAK2001` | VSTest takeover | The project's `StartupObject` names a missing type or one with no suitable `Main` | Error | `BREAK0122` | Built |
-| `BREAK2002` | VSTest takeover | Baselines were requested but `BreakdanceEntryPoint` is `false`, so nothing is generated (§16 #9, if a diagnostic is chosen) | Warning | None | Proposed |
-| `BREAK2100` | Microsoft.Testing.Platform entry points | `GenerateTestingPlatformEntryPoint=false` and the custom `Main` does not call `AddSelfRegisteredExtensions` | Warning | `BREAK0120` | Proposed |
+| `BREAK2002` | VSTest takeover | Baselines were requested but `BreakdanceEntryPoint` is `false`, so nothing is generated (§16 #9) | Warning | None | Built |
+| `BREAK2100` | Microsoft.Testing.Platform entry points | No code in an MTP project calls, or makes a delegate from, `AddSelfRegisteredExtensions` or `BreakdanceForMtp.AddExtensions`, so `Main` never registers Breakdance | Warning | `BREAK0120` | Built |
 | `BREAK3000` | Opt-in values | A `BreakdancePublicApi` value or `Filter` is empty, has an empty entry, or has a character no type name can have | Error | `BREAK0112` | Built |
 | `BREAK3001` | Opt-in values | An assembly marked with `BreakdancePublicApi` is not one of the project's references, so its report cannot be written at compile time | Warning | (new) | Built |
 | `BREAK3100` | Attribute forms | The generic attribute in a project with a .NET Framework target | Warning | `BREAK0113` | Built |
@@ -122,6 +122,10 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK7000` | Obsolete members | `[BreakdanceManifestGenerator]` is used; a code fix replaces it with `[BreakdanceBaseline]` | Warning | `CS0618` (and the proposed `BREAK0010`) | Built |
 | `BREAK7001` | Obsolete members | A class derives from `BreakdanceMSTestBase`; a code fix moves it to `BreakdanceTestBase` and the generated `CurrentTestContext` | Warning | (new) | Built |
 `BREAK7000` is the attribute's own `[Obsolete(DiagnosticId = "BREAK7000")]`, reported by the compiler, so it has no descriptor and no `AnalyzerReleases` entry. `DiagnosticId` exists only on .NET 5 and later, so `Breakdance.Assemblies` compiles `Polyfills/ObsoleteAttribute.cs` for net48 and netstandard2.0: the compiler recognizes an obsolete attribute by its full name and reads `DiagnosticId` from it, so consumers on .NET Framework get `BREAK7000` too (verified by a net48 consumer build). The polyfill shadows mscorlib's attribute inside that assembly, so those two builds suppress `CS0436`; the assembly's other `[Obsolete]` members still report `CS0618` because they set no id. The code fix is `CodeFixes/BreakdanceManifestGeneratorCodeFixProvider` in `CloudNimble.Breakdance.Analyzers`. Code fixes need `Microsoft.CodeAnalysis.Workspaces`, which the command-line compiler does not load, so Roslyn's `RS1038` warns against referencing it from an assembly with generators or analyzers. The project suppresses `RS1038` deliberately: a prototype showed a command-line build of a consumer still loads and runs the generators, because the compiler only loads the types it runs. The rule that keeps this safe is that no generator or analyzer code touches a Workspaces type.
+
+`BREAK0300` is raised the same way, by the `BreakdanceCheckDefaultTargetFramework` target, because only MSBuild can tell a value the developer set from the SDK's default.
+
+`BREAK2002` is raised by the `BreakdanceGenerateBaselines` target in `buildTransitive/Breakdance.Assemblies.targets` with MSBuild's `Warning` task, because only MSBuild knows that generation was requested. Like `BREAK7000` it has no descriptor and no `AnalyzerReleases` entry; its message follows the message rule, and `BuildTransitiveTargetsTests` checks it.
 
 `BREAK7001` is reported by `BreakdanceMSTestBaseAnalyzer` rather than by an `[Obsolete]` id: `dotnet format analyzers` applies code fixes only to analyzer diagnostics (verified: it ignored the same fix for the compiler-reported id), and `dotnet breakdance upgrade` relies on it to move every class off `BreakdanceMSTestBase` before it removes the package. `Breakdance.Extensions.MSTest2`'s `LogAndReturnMessageContentAsync` has a plain `[Obsolete]` (`CS0618`), so that package needs no `ObsoleteAttribute` polyfill; no source change is needed for it, because the generated method has the same signature and is generated only once the package is gone.
 
@@ -136,7 +140,7 @@ The next id in each sub-band:
 | Baseline generators | Signatures | `BREAK1002` |
 | | Declaring types and accessibility | `BREAK1102` |
 | | Scheduling | `BREAK1200` |
-| Entry points | VSTest takeover | `BREAK2003` |
+| Entry points | VSTest takeover | `BREAK2003` (`BREAK2000` is withdrawn and free) |
 | | Microsoft.Testing.Platform entry points | `BREAK2101` |
 | Public API baselines | Opt-in values | `BREAK3002` |
 | | Attribute forms | `BREAK3102` |

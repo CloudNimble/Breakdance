@@ -7,11 +7,11 @@ namespace CloudNimble.Breakdance.Analyzers
 {
 
     /// <summary>
-    /// Reports baseline generator methods that Breakdance cannot call.
+    /// Reports baseline generator methods that Breakdance cannot call, and those whose return value it throws away.
     /// </summary>
     /// <remarks>
-    /// The source generator leaves such methods out of the generated code, so without this analyzer they would never run and
-    /// nothing would say why. The rule is <see cref="BaselineMethodParameters"/>.
+    /// The source generator leaves the methods it cannot call out of the generated code, so without this analyzer they would
+    /// never run and nothing would say why. The rules are <see cref="BaselineMethodParameters"/> and <see cref="BaselineMethodTarget"/>.
     /// </remarks>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class BreakdanceBaselineAnalyzer : DiagnosticAnalyzer
@@ -20,7 +20,11 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Properties
 
         /// <inheritdoc />
-        public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(BreakdanceDiagnostics.UnsupportedBaselineParameters);
+        public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(
+            BreakdanceDiagnostics.BaselineMethodInaccessible,
+            BreakdanceDiagnostics.BaselineMethodReturnsValue,
+            BreakdanceDiagnostics.BaselineMethodTypeNotCreatable,
+            BreakdanceDiagnostics.UnsupportedBaselineParameters);
 
         #endregion
 
@@ -54,7 +58,8 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Private Methods
 
         /// <summary>
-        /// Reports BREAK1000 when a method marked with a baseline attribute has parameters Breakdance cannot supply.
+        /// Reports what keeps the generated code from calling a method marked with a baseline attribute (BREAK1000, BREAK1100,
+        /// BREAK1101), and a return value it would throw away (BREAK1001).
         /// </summary>
         /// <param name="context">The symbol analysis context for one method.</param>
         /// <param name="attributes">The baseline attribute types present in the compilation.</param>
@@ -62,16 +67,28 @@ namespace CloudNimble.Breakdance.Analyzers
         {
             // Runs for every method in the compilation, so the attribute check avoids LINQ and its closure.
             var method = (IMethodSymbol)context.Symbol;
-            if (!HasBaselineAttribute(method, attributes) || BaselineMethodParameters.TryGetArguments(method, out _, out var problem))
+            if (!HasBaselineAttribute(method, attributes))
             {
                 return;
             }
 
-            context.ReportDiagnostic(Diagnostic.Create(
-                BreakdanceDiagnostics.UnsupportedBaselineParameters,
-                method.Locations.FirstOrDefault(),
-                $"{method.ContainingType.Name}.{method.Name}",
-                problem));
+            var name = $"{method.ContainingType.Name}.{method.Name}";
+            var location = method.Locations.FirstOrDefault();
+
+            if (!BaselineMethodParameters.TryGetArguments(method, out _, out var problem))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.UnsupportedBaselineParameters, location, name, problem));
+            }
+
+            if (!BaselineMethodTarget.CanCall(method, out var descriptor, out var arguments))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(descriptor!, location, [name, .. arguments]));
+            }
+
+            if (BaselineMethodTarget.ReturnsUnusedValue(method, out var returnType, out var fix))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.BaselineMethodReturnsValue, location, name, returnType, fix));
+            }
         }
 
         /// <summary>

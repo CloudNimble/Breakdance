@@ -16,6 +16,48 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Fields
 
         /// <summary>
+        /// BREAK1100: a baseline generator method, or a type that contains it, is private or protected, so the generated code cannot call it.
+        /// </summary>
+        /// <remarks>
+        /// The rule is <see cref="BaselineMethodTarget"/>. Internal is enough: the generated code is compiled into the same assembly.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor BaselineMethodInaccessible = new(
+            "BREAK1100",
+            "Inaccessible baseline method",
+            "The baseline method '{0}' cannot be called, because {1} is {2}. Make {1} public.",
+            GeneratorsCategory,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK1001: a baseline generator method returns a value Breakdance does not use.
+        /// </summary>
+        /// <remarks>
+        /// The method still runs. The fix names <c>Task</c> for an awaitable return type and <c>void</c> otherwise.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor BaselineMethodReturnsValue = new(
+            "BREAK1001",
+            "Baseline method returns a value",
+            "The baseline method '{0}' returns {1}, which Breakdance does not use. Change the return type to {2}.",
+            GeneratorsCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK1101: Breakdance cannot call a baseline generator method, because it cannot create its type or supply its type arguments.
+        /// </summary>
+        /// <remarks>
+        /// The rule is <see cref="BaselineMethodTarget"/>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor BaselineMethodTypeNotCreatable = new(
+            "BREAK1101",
+            "Baseline method Breakdance cannot call",
+            "The baseline method '{0}' cannot be called, because {1}. Make it a non-generic static method of a non-generic class.",
+            GeneratorsCategory,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// The category of the entry points band, <c>BREAK2000</c> to <c>BREAK2999</c>.
         /// </summary>
         public const string EntryPointCategory = "Breakdance.EntryPoint";
@@ -55,6 +97,21 @@ namespace CloudNimble.Breakdance.Analyzers
         /// The category of the API lifecycle band, <c>BREAK7000</c> to <c>BREAK7999</c>.
         /// </summary>
         public const string LifecycleCategory = "Breakdance.Lifecycle";
+
+        /// <summary>
+        /// BREAK2100: a Microsoft.Testing.Platform project's Main never registers Breakdance, so <c>--breakdance-generate</c> is rejected.
+        /// </summary>
+        /// <remarks>
+        /// Reported at the end of the compilation, by <see cref="BreakdanceTestingPlatformEntryPointAnalyzer"/>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor MtpMainDoesNotRegisterBreakdance = new(
+            "BREAK2100",
+            "Main does not register Breakdance",
+            "The Main in '{0}' does not register Breakdance with Microsoft.Testing.Platform, so baselines cannot be generated. Call BreakdanceForMtp.AddExtensions(builder, args) in Main.",
+            EntryPointCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
 
         /// <summary>
         /// BREAK0100: a Microsoft.Testing.Platform test project references a Microsoft.Testing.* assembly older than 2.0.

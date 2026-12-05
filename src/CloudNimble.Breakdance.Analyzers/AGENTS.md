@@ -37,7 +37,9 @@ Breakdance's source generators, analyzers and code fixes, in one `netstandard2.0
 
 - Every type a generator emits goes in `CloudNimble.Breakdance.Assemblies` (`BreakdanceNames.AssembliesNamespace`), so anything that imports that namespace sees it alongside the package's own types.
 - A generated extension class is the exception: it goes in the namespace of the type it extends, named by the extension rule in the root `CLAUDE.md` (`Assemblies_[ClassExtending]Extensions`).
-- `Breakdance.Assemblies.targets` names two generated types, `BreakdanceEntryPoint` (as `StartupObject`) and `BreakdanceTestingPlatformBuilderHook`; keep them in step with the generators.
+- `Breakdance.Assemblies.targets` names two generated types, `BreakdanceEntryPoint` (as `StartupObject`) and `BreakdanceForMtp` (as a `TestingPlatformBuilderHook`); keep them in step with the generators. `BreakdanceForMtp.AddExtensions` is public API too: a hand-written MTP `Main` calls it (BREAK2100). Its name is fixed by Microsoft.Testing.Platform, which calls every hook's `AddExtensions`.
+- A generator must leave out every method an analyzer reports as uncallable (`BaselineMethodParameters`, `BaselineMethodTarget`), or the user gets the diagnostic and a compile error in generated code.
+- An analyzer that has to see entry points written by MSBuild tasks or other packages (`BreakdanceTestingPlatformEntryPointAnalyzer`) uses `GeneratedCodeAnalysisFlags.Analyze`; those files are marked auto-generated.
 
 ## Names
 

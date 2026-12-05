@@ -85,6 +85,22 @@ in the project file. No Public API test is generated.
 </PropertyGroup>
 ```
 
+### Target frameworks
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK0300](#break0300) | Default target framework the project does not build | Warning |
+
+#### BREAK0300
+
+You set `BreakdanceDefaultTargetFramework`, but the project does not build that target framework. Baseline methods that
+are not `PerTfm` still run, on the project's highest target framework, which may not be the one you meant. Without the
+property, the default is the target framework of the .NET SDK doing the build, and falling back from it is not reported.
+The build reports this warning once for each target framework.
+
+**Fix:** set `BreakdanceDefaultTargetFramework` to one of the project's target frameworks, which the message lists.
+Removing the property also works.
+
 ### Language version
 
 | Rule ID | Title | Severity |
@@ -116,6 +132,7 @@ The diagnostic is reported once per project, on the first source file.
 | Rule ID | Title | Severity |
 |---------|-------|----------|
 | [BREAK1000](#break1000) | Unsupported baseline method parameters | Error |
+| [BREAK1001](#break1001) | Baseline method returns a value | Warning |
 
 #### BREAK1000
 
@@ -135,6 +152,59 @@ public static void WriteLog(string projectPath, int retries) { } // BREAK1000: r
 ```
 </CodeGroup>
 
+#### BREAK1001
+
+A baseline method returns a value. Breakdance runs the method and throws the value away, so whatever it returns never
+reaches a baseline. A `Task<T>` or `ValueTask<T>` is still awaited. Any other awaitable type is not awaited, so the method
+may not finish before Breakdance moves on.
+
+**Fix:** return `void`, or `Task` for an asynchronous method, and write what the method produces to the baseline file.
+
+<CodeGroup>
+```csharp Correct
+[BreakdanceBaseline]
+public static async Task WriteLogAsync(string projectPath) =>
+    await File.WriteAllTextAsync(Path.Combine(projectPath, "Baselines", "log.txt"), await ReadLogAsync());
+```
+
+```csharp Incorrect
+[BreakdanceBaseline]
+public static async Task<string> WriteLogAsync(string projectPath) => await ReadLogAsync(); // BREAK1001: the string is lost
+```
+</CodeGroup>
+
+### Declaring types and accessibility
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK1100](#break1100) | Inaccessible baseline method | Error |
+| [BREAK1101](#break1101) | Baseline method Breakdance cannot call | Error |
+
+Breakdance calls baseline methods from code it generates in your test assembly: `YourClass.Method()` for a static method
+and `new YourClass().Method()` for an instance method. A method that code cannot call is left out, and one of these errors
+says why.
+
+#### BREAK1100
+
+The baseline method, or a class it is nested in, is `private`, `protected`, or `private protected`, or the class is
+declared with `file`, so the generated code cannot see it. `internal` is enough, because the generated code is compiled into the same assembly. The message names the
+outermost declaration that has to change.
+
+**Fix:** make the method, or the class the message names, `public`.
+
+#### BREAK1101
+
+Breakdance cannot create the object an instance method needs, or cannot name the method without type arguments. The
+message gives the reason:
+
+- The method is generic.
+- A class it is in is generic.
+- An instance method's class is abstract, is an interface, or has no parameterless constructor that is `public` or
+  `internal`. A constructor whose parameters are all optional counts as parameterless.
+
+**Fix:** make it a non-generic `static` method of a non-generic class. For an instance method, adding a parameterless
+constructor or removing `abstract` also works.
+
 ---
 
 ## Entry points
@@ -144,6 +214,7 @@ public static void WriteLog(string projectPath, int retries) { } // BREAK1000: r
 | Rule ID | Title | Severity |
 |---------|-------|----------|
 | [BREAK2001](#break2001) | StartupObject without an entry point | Error |
+| [BREAK2002](#break2002) | Baselines requested without the Breakdance entry point | Warning |
 
 #### BREAK2001
 
@@ -154,6 +225,44 @@ compiler's own `CS1555` and `CS1558` errors, which the replacement would otherwi
 **Fix:** point `StartupObject` at a type with a static `Main`. Removing the property also works. To keep Breakdance from
 replacing the entry point, set `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>`; that project then does not generate
 baselines.
+
+#### BREAK2002
+
+Baselines were requested with `dotnet test -p:BreakdanceGenerate=true` (or `dotnet test -- Breakdance.Generate=true`) in
+a VSTest project that sets `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>`. VSTest projects generate baselines
+through the Breakdance entry point, so this project generates nothing; its tests still run. The build reports this warning
+once for each target framework.
+
+**Fix:** remove the `BreakdanceEntryPoint` property. To keep your own entry point, switch the solution to
+Microsoft.Testing.Platform, which generates baselines without replacing it.
+
+### Microsoft.Testing.Platform entry points
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK2100](#break2100) | Main does not register Breakdance | Warning |
+
+#### BREAK2100
+
+On Microsoft.Testing.Platform, Breakdance registers itself through the test application's extensions instead of
+replacing the entry point. The entry points Microsoft.Testing.Platform and xUnit v3 generate register it by calling
+`AddSelfRegisteredExtensions`. Your project has its own `Main` that calls neither that nor Breakdance, so `--breakdance-generate` is rejected as an unknown option and no baseline is written.
+
+**Fix:** register Breakdance in `Main`, before building the application:
+
+```csharp
+var builder = await TestApplication.CreateBuilderAsync(args);
+builder.AddMSTest(() => new[] { typeof(Program).Assembly });
+BreakdanceForMtp.AddExtensions(builder, args);
+
+using var app = await builder.BuildAsync();
+return await app.RunAsync();
+```
+
+`BreakdanceForMtp` is generated in your test project, in the `CloudNimble.Breakdance.Assemblies` namespace. Calling
+`AddSelfRegisteredExtensions` instead also registers Breakdance, together with every other extension your packages
+provide. Don't call it next to `AddMSTest`: MSTest's own extension registers the framework a second time and the
+application throws.
 
 ---
 

@@ -10,11 +10,27 @@
        .NET SDK doing the build. The source generator falls back to the project's highest target framework when the project
        does not build this one. -->
   <PropertyGroup>
+    <!-- Only a value the developer chose can be wrong (BREAK0300); the SDK's own is allowed to fall back. -->
+    <_BreakdanceDefaultTargetFrameworkIsExplicit Condition="'$(BreakdanceDefaultTargetFramework)' != ''">true</_BreakdanceDefaultTargetFrameworkIsExplicit>
     <BreakdanceDefaultTargetFramework Condition="'$(BreakdanceDefaultTargetFramework)' == '' and '$(BundledNETCoreAppTargetFrameworkVersion)' != ''">net$(BundledNETCoreAppTargetFrameworkVersion)</BreakdanceDefaultTargetFramework>
     <!-- The compiler receives properties through a generated .editorconfig, where ';' starts a comment, so TargetFrameworks
          would arrive cut off after its first entry. -->
     <BreakdanceTargetFrameworks>$(TargetFrameworks.Replace(';', ','))</BreakdanceTargetFrameworks>
   </PropertyGroup>
+
+  <!-- BREAK0300: a BreakdanceDefaultTargetFramework the developer set that the project does not build. The source generator
+       still runs the generators that are not per-TFM, on the project's highest target framework, so this is a warning. It runs
+       in each target framework's build, before the compiler. Item includes drop the whitespace a multi-line TargetFrameworks has. -->
+  <Target Name="BreakdanceCheckDefaultTargetFramework" BeforeTargets="PrepareForBuild"
+          Condition="'$(_BreakdanceDefaultTargetFrameworkIsExplicit)' == 'true' and '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_BreakdanceTargetFramework Include="$(TargetFrameworks);$(TargetFramework)" />
+      <_BreakdanceDefaultTargetFrameworkMatch Include="@(_BreakdanceTargetFramework)" Condition="'%(Identity)' == '$(BreakdanceDefaultTargetFramework)'" />
+    </ItemGroup>
+
+    <Warning Condition="'@(_BreakdanceDefaultTargetFrameworkMatch)' == ''" Code="BREAK0300"
+             Text="BreakdanceDefaultTargetFramework is '$(BreakdanceDefaultTargetFramework)', which $(MSBuildProjectName) does not build. Set BreakdanceDefaultTargetFramework to one of its target frameworks: @(_BreakdanceTargetFramework->Distinct(), ', ')." />
+  </Target>
 
   <!-- Baselines are read next to the test assembly, so tests find them wherever the repository is checked out. -->
   <ItemGroup>
@@ -26,7 +42,7 @@
   <ItemGroup Condition="'$(IsTestingPlatformApplication)' == 'true'">
     <TestingPlatformBuilderHook Include="B2EAD3A0-0C4B-4E8E-9F51-5B1D2C7A9E10">
       <DisplayName>Breakdance</DisplayName>
-      <TypeFullName>CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook</TypeFullName>
+      <TypeFullName>CloudNimble.Breakdance.Assemblies.BreakdanceForMtp</TypeFullName>
     </TestingPlatformBuilderHook>
   </ItemGroup>
 
@@ -82,7 +98,9 @@
        The takeover is re-resolved here because a test run without a build skips PrepareForBuild.
        VSTest builds the project inside its own target, after this one, so this target calls VSTest's BuildProject first:
        otherwise a project that was never built has no test application to run, and a changed one runs its old build.
-       MSBuild runs a target once per project, so VSTest's own call to BuildProject is then skipped. -->
+       MSBuild runs a target once per project, so VSTest's own call to BuildProject is then skipped.
+       A request in a project that opted out of the takeover has no entry point to run, so it warns (BREAK2002) instead of
+       running the tests without a word. -->
   <Target Name="BreakdanceGenerateBaselines" BeforeTargets="VSTest" DependsOnTargets="BreakdanceResolveEnabled"
           Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(TargetFramework)' != ''">
     <ItemGroup>
@@ -99,6 +117,8 @@
       <_BreakdanceCommand Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">"$(DOTNET_HOST_PATH)" "$(TargetPath)" --breakdance-generate</_BreakdanceCommand>
     </PropertyGroup>
 
+    <Warning Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' != 'true'" Code="BREAK2002"
+             Text="BreakdanceEntryPoint is false in $(MSBuildProjectName) ($(TargetFramework)), so its baselines were not generated. Remove the BreakdanceEntryPoint property." />
     <CallTarget Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true' and '$(VSTestNoBuild)' != 'true'" Targets="BuildProject" />
     <Exec Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true'" Command="$(_BreakdanceCommand)" />
   </Target>

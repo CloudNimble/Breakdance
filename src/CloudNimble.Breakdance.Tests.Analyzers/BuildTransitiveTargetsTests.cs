@@ -133,6 +133,27 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        [DataRow("<TargetFrameworks>net10.0;net11.0</TargetFrameworks><BreakdanceDefaultTargetFramework>net48</BreakdanceDefaultTargetFramework>", "net48", "net10.0, net11.0")]
+        [DataRow("<TargetFramework>net10.0</TargetFramework><BreakdanceDefaultTargetFramework>net11.0</BreakdanceDefaultTargetFramework>", "net11.0", "net10.0")]
+        [DataRow("<TargetFrameworks>net10.0;net11.0</TargetFrameworks><BreakdanceDefaultTargetFramework>NET11.0</BreakdanceDefaultTargetFramework>", null, null)]
+        [DataRow("<TargetFrameworks>\n  net10.0;\n  net11.0\n</TargetFrameworks><BreakdanceDefaultTargetFramework>net11.0</BreakdanceDefaultTargetFramework>", null, null)]
+        [DataRow("<TargetFrameworks>net10.0;net11.0</TargetFrameworks><BundledNETCoreAppTargetFrameworkVersion>12.0</BundledNETCoreAppTargetFrameworkVersion>", null, null)]
+        public void BreakdanceCheckDefaultTargetFramework_WarnsOnlyForAChosenTargetFrameworkTheProjectDoesNotBuild(string propertyXml, string expectedDefault, string expectedList)
+        {
+            // A real build runs the check in each target framework's build; one is enough here.
+            var project = LoadProject($"{propertyXml}<TargetFramework Condition=\"'$(TargetFramework)' == ''\">net10.0</TargetFramework>");
+            var logger = new WarningCollectingLogger();
+
+            project.Build(["BreakdanceCheckDefaultTargetFramework"], [logger]).Should().BeTrue();
+
+            var expected = expectedDefault is null
+                ? []
+                : new[] { $"BreakdanceDefaultTargetFramework is '{expectedDefault}', which Evaluation does not build. Set BreakdanceDefaultTargetFramework to one of its target frameworks: {expectedList}." };
+            logger.Warnings.Where(warning => warning.Code == "BREAK0300").Select(warning => warning.Message)
+                .Should().BeEquivalentTo(expected, "the SDK's own default may fall back silently; only a value the developer chose is wrong");
+        }
+
+        [TestMethod]
         [DataRow("", false)]
         [DataRow("<BreakdanceGenerate>true</BreakdanceGenerate>", true)]
         public void BuildTransitiveTargets_TestingPlatform_RegistersTheHookAndMapsTheGenerateProperty(string propertyXml, bool generate)
@@ -140,7 +161,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var project = LoadProject($"<IsTestingPlatformApplication>true</IsTestingPlatformApplication>{propertyXml}");
 
             project.GetItems("TestingPlatformBuilderHook").Should().ContainSingle()
-                .Which.GetMetadataValue("TypeFullName").Should().Be("CloudNimble.Breakdance.Assemblies.BreakdanceTestingPlatformBuilderHook");
+                .Which.GetMetadataValue("TypeFullName").Should().Be("CloudNimble.Breakdance.Assemblies.BreakdanceForMtp");
 
             var arguments = project.GetPropertyValue("TestingPlatformCommandLineArguments");
             if (generate)
@@ -218,9 +239,27 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "<IsTestProject>true</IsTestProject><TargetFramework>net10.0</TargetFramework><BreakdanceEntryPoint>false</BreakdanceEntryPoint>" +
                 $"<VSTestCLIRunSettings>{runSettings}</VSTestCLIRunSettings>{propertyXml}");
 
-            project.Build("BreakdanceGenerateBaselines", null).Should().BeTrue();
+            var logger = new WarningCollectingLogger();
+
+            project.Build(["BreakdanceGenerateBaselines"], [logger]).Should().BeTrue();
 
             project.GetPropertyValue("_BreakdanceGenerateRequested").Should().Be(expected ? "true" : string.Empty);
+            logger.Warnings.Select(warning => warning.Code).Should().BeEquivalentTo(expected ? ["BREAK2002"] : new string[0],
+                "a request in a project that opted out of the entry point cannot generate, so it warns");
+        }
+
+        [TestMethod]
+        public void BreakdanceGenerateBaselines_WhenTheEntryPointIsOff_WarnsWithTheProjectAndTargetFramework()
+        {
+            var project = LoadProject(
+                "<IsTestProject>true</IsTestProject><TargetFramework>net10.0</TargetFramework><BreakdanceEntryPoint>false</BreakdanceEntryPoint>" +
+                "<BreakdanceGenerate>true</BreakdanceGenerate>");
+            var logger = new WarningCollectingLogger();
+
+            project.Build(["BreakdanceGenerateBaselines"], [logger]).Should().BeTrue("a warning does not fail the build");
+
+            logger.Warnings.Should().ContainSingle().Which.Message.Should()
+                .Be($"BreakdanceEntryPoint is false in {project.GetPropertyValue("MSBuildProjectName")} (net10.0), so its baselines were not generated. Remove the BreakdanceEntryPoint property.");
         }
 
         #endregion

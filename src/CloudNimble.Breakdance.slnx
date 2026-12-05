@@ -27,6 +27,17 @@
     <File Path="Directory.Build.props" />
     <File Path="global.json" />
   </Folder>
+  <Folder Name="/Solution Items/Specs/">
+    <File Path="../specs/01-investigation.md" />
+    <File Path="../specs/02-baseline-generation.md" />
+    <File Path="../specs/03-diagnostic-ids.md" />
+    <File Path="../specs/04-benchmarks.md" />
+    <File Path="../specs/05-current-test-context.md" />
+    <File Path="../specs/06-roslyn-testing.md" />
+    <File Path="../specs/07-roslyn-versioned-analyzers.md" />
+    <File Path="../specs/08-public-api-report.md" />
+    <File Path="../specs/baseline-testing.md" />
+  </Folder>
   <Folder Name="/Templates/" />
   <Folder Name="/Tests/">
     <Project Path="CloudNimble.Breakdance.Tests.Analyzers/Breakdance.Tests.Analyzers.csproj" />

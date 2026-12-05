@@ -24,6 +24,23 @@ namespace CloudNimble.Breakdance.Analyzers
         public const string AssembliesNamespace = "CloudNimble.Breakdance.Assemblies";
 
         /// <summary>
+        /// The generated class that registers Breakdance with Microsoft.Testing.Platform. <c>Breakdance.Assemblies.targets</c>
+        /// names it in a <c>TestingPlatformBuilderHook</c> item, and a hand-written Main can call it.
+        /// </summary>
+        public const string MtpHookClassName = "BreakdanceForMtp";
+
+        /// <summary>
+        /// The method of <see cref="MtpHookClassName"/> that registers Breakdance. Microsoft.Testing.Platform's generated
+        /// <c>SelfRegisteredExtensions</c> calls every hook by this name, so it cannot change.
+        /// </summary>
+        public const string MtpHookMethodName = "AddExtensions";
+
+        /// <summary>
+        /// The fully qualified metadata name of <see cref="MtpHookClassName"/>.
+        /// </summary>
+        public const string MtpHookTypeName = AssembliesNamespace + "." + MtpHookClassName;
+
+        /// <summary>
         /// The fully qualified name of the runtime helper that writes and reads Public API baselines.
         /// </summary>
         public const string PublicApiBaselineHelpersTypeName = "global::" + AssembliesNamespace + ".PublicApiBaselineHelpers";

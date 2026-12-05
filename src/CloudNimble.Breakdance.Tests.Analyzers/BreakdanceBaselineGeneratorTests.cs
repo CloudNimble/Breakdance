@@ -155,6 +155,225 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        public void Build_WithBaselineMethodsTheGeneratedCodeCannotCall_ReportsBreak1100AndBreak1101_AndLeavesThemOut()
+        {
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework>", """
+                using CloudNimble.Breakdance.Assemblies;
+
+                namespace Consumer
+                {
+                    public class Generators
+                    {
+                        [BreakdanceBaseline]
+                        private static void Hidden() { }
+
+                        [BreakdanceBaseline]
+                        protected void Guarded() { }
+
+                        [BreakdanceBaseline]
+                        public static void Generic<T>() { }
+
+                        [BreakdanceBaseline]
+                        internal static void Internal() { }
+
+                        private class Nested
+                        {
+                            [BreakdanceBaseline]
+                            public static void InNested() { }
+                        }
+                    }
+
+                    public abstract class AbstractGenerators
+                    {
+                        [BreakdanceBaseline]
+                        public void OnAbstract() { }
+
+                        [BreakdanceBaseline]
+                        public static void StaticOnAbstract() { }
+                    }
+
+                    public class NoParameterlessConstructor
+                    {
+                        public NoParameterlessConstructor(int value) { }
+
+                        [BreakdanceBaseline]
+                        public void NeedsConstructor() { }
+                    }
+
+                    public class OptionalConstructor
+                    {
+                        public OptionalConstructor(int value = 0) { }
+
+                        [BreakdanceBaseline]
+                        public void Creatable() { }
+                    }
+
+                    public class GenericGenerators<T>
+                    {
+                        [BreakdanceBaseline]
+                        public static void InGeneric() { }
+                    }
+
+                    file static class FileLocalGenerators
+                    {
+                        [BreakdanceBaseline]
+                        public static void InFile() { }
+                    }
+                }
+                """);
+
+            var (exitCode, output) = _testProject.Build();
+
+            exitCode.Should().NotBe(0, output);
+            output.Should().Contain("error BREAK1100: The baseline method 'Generators.Hidden' cannot be called, because the method is private. Make the method public.")
+                .And.Contain("error BREAK1100: The baseline method 'Generators.Guarded' cannot be called, because the method is protected. Make the method public.")
+                .And.Contain("error BREAK1100: The baseline method 'Nested.InNested' cannot be called, because its class 'Generators.Nested' is private. Make its class 'Generators.Nested' public.")
+                .And.Contain("error BREAK1101: The baseline method 'Generators.Generic' cannot be called, because the method is generic. Make it a non-generic static method of a non-generic class.")
+                .And.Contain("error BREAK1101: The baseline method 'AbstractGenerators.OnAbstract' cannot be called, because its class 'AbstractGenerators' is abstract.")
+                .And.Contain("error BREAK1101: The baseline method 'NoParameterlessConstructor.NeedsConstructor' cannot be called, because its class 'NoParameterlessConstructor' has no public parameterless constructor.")
+                .And.Contain("error BREAK1101: The baseline method 'GenericGenerators.InGeneric' cannot be called, because its class 'GenericGenerators<T>' is generic.")
+                .And.Contain("error BREAK1100: The baseline method 'FileLocalGenerators.InFile' cannot be called, because its class 'FileLocalGenerators' is file-local. Make its class 'FileLocalGenerators' public.");
+            output.Should().NotContain("error CS", "the generated code leaves out every method it cannot call")
+                .And.NotContain("'Generators.Internal'", "the generated code is in the same assembly, so internal is enough")
+                .And.NotContain("'AbstractGenerators.StaticOnAbstract'", "a static method needs no instance")
+                .And.NotContain("'OptionalConstructor.Creatable'", "new OptionalConstructor() compiles");
+        }
+
+        [TestMethod]
+        public void GenerateBaselines_WithMethodsThatReturnValues_ReportsBreak1001_AndStillRunsThem()
+        {
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework>", """
+                using System.IO;
+                using System.Threading.Tasks;
+                using CloudNimble.Breakdance.Assemblies;
+
+                namespace Consumer
+                {
+                    public static class Generators
+                    {
+                        [BreakdanceBaseline]
+                        public static string WriteText(string projectPath)
+                        {
+                            File.WriteAllText(Path.Combine(projectPath, "text.txt"), "ok");
+                            return "ignored";
+                        }
+
+                        [BreakdanceBaseline]
+                        public static async Task<int> WriteTextAsync(string projectPath)
+                        {
+                            await File.WriteAllTextAsync(Path.Combine(projectPath, "async.txt"), "ok");
+                            return 1;
+                        }
+
+                        [BreakdanceBaseline]
+                        public static ValueTask WriteValueTask(string projectPath) => ValueTask.CompletedTask;
+                    }
+                }
+                """);
+
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+            buildOutput.Should().Contain("warning BREAK1001: The baseline method 'Generators.WriteText' returns string, which Breakdance does not use. Change the return type to void.")
+                .And.Contain("warning BREAK1001: The baseline method 'Generators.WriteTextAsync' returns Task<int>, which Breakdance does not use. Change the return type to Task.")
+                .And.NotContain("'Generators.WriteValueTask'");
+
+            var (exitCode, output) = Generate("net10.0");
+
+            exitCode.Should().Be(0, output);
+            File.Exists(Path.Combine(_testProject.Directory, "text.txt")).Should().BeTrue("BREAK1001 is a warning: the method still runs");
+            File.Exists(Path.Combine(_testProject.Directory, "async.txt")).Should().BeTrue("a Task<T> is still awaited");
+        }
+
+        [TestMethod]
+        [DataRow(false, DisplayName = "Main without registration")]
+        [DataRow(true, DisplayName = "Main calls BreakdanceForMtp.AddExtensions")]
+        public void Build_WithACustomTestingPlatformMain_ReportsBreak2100UnlessItRegistersBreakdance(bool registers)
+        {
+            // AddMSTest and AddSelfRegisteredExtensions together throw (spec 01 §10), so a Main like this one registers Breakdance alone.
+            _testProject.WriteSdkProject(
+                "<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner><GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>",
+                $$"""
+                using System.IO;
+                using System.Threading.Tasks;
+                using CloudNimble.Breakdance.Assemblies;
+                using Microsoft.Testing.Platform.Builder;
+                using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+                namespace Consumer
+                {
+                    internal static class Program
+                    {
+                        public static async Task<int> Main(string[] args)
+                        {
+                            var builder = await TestApplication.CreateBuilderAsync(args);
+                            builder.AddMSTest(() => new[] { typeof(Program).Assembly });
+                            {{(registers ? "BreakdanceForMtp.AddExtensions(builder, args);" : string.Empty)}}
+                            using var app = await builder.BuildAsync();
+                            return await app.RunAsync();
+                        }
+                    }
+
+                    public static class Generators
+                    {
+                        [BreakdanceBaseline]
+                        public static void Write(string projectPath) => File.WriteAllText(Path.Combine(projectPath, "generated.txt"), "ok");
+                    }
+
+                    [TestClass]
+                    public class Tests
+                    {
+                        [TestMethod]
+                        public void Passes() { }
+                    }
+                }
+                """,
+                $"""
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="MSTest" Version="4.*" />
+                """);
+
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+
+            if (!registers)
+            {
+                buildOutput.Should().Contain("warning BREAK2100: The Main in 'Consumer.Program' does not register Breakdance with Microsoft.Testing.Platform, so baselines cannot be generated. Call BreakdanceForMtp.AddExtensions(builder, args) in Main.");
+                return;
+            }
+
+            buildOutput.Should().NotContain("BREAK2100");
+
+            var (exitCode, output) = Generate("net10.0");
+
+            exitCode.Should().Be(0, output);
+            File.Exists(Path.Combine(_testProject.Directory, "generated.txt")).Should().BeTrue("the Main registered Breakdance, so --breakdance-generate ran the generators");
+        }
+
+        [TestMethod]
+        public void Build_WithTheGeneratedTestingPlatformEntryPoint_DoesNotReportBreak2100()
+        {
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner>", """
+                namespace Consumer
+                {
+                    [Microsoft.VisualStudio.TestTools.UnitTesting.TestClass]
+                    public class Tests
+                    {
+                        [Microsoft.VisualStudio.TestTools.UnitTesting.TestMethod]
+                        public void Passes() { }
+                    }
+                }
+                """, $"""
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="MSTest" Version="4.*" />
+                """);
+
+            var (exitCode, output) = _testProject.Build();
+
+            exitCode.Should().Be(0, output);
+            output.Should().NotContain("BREAK2100", "the entry point Microsoft.Testing.Platform generates calls AddSelfRegisteredExtensions");
+        }
+
+        [TestMethod]
         public void GenerateBaselines_WithAFailingGenerator_RunsTheOthersAndReturnsOne()
         {
             BuildConsumer("<TargetFramework>net10.0</TargetFramework>", """
