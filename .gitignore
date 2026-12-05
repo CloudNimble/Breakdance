@@ -305,3 +305,4 @@ $RECYCLE.BIN/
 /.playwright-mcp
 /src/.claude/settings.local.json
 /prototypes
+/src/BenchmarkDotNet.Artifacts/results

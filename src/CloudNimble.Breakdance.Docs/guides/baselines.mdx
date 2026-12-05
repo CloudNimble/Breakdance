@@ -204,6 +204,38 @@ the assembly from MSTest on net48. The analyzer tells you which form to use
 Then generate the baselines. Breakdance writes `Baselines/<tfm>/MyLibrary.txt` for every target framework, and the generated
 `PublicApi_MatchesBaseline` test compares the live API with it.
 
+### What the baseline contains
+
+The compiler writes the report while it builds your test project, from the referenced assembly's metadata, so it shows the
+API as C# declares it: generic type parameters and constraints, default values, `params`, `ref` and `in`, nullable
+annotations, `required` and `init`, operators, extension blocks, unions and closed classes. The generated test compares that
+report with the baseline; nothing loads the assembly when the tests run.
+
+```text
+public static class MyLibrary.Tools
+{
+
+	public static T Pick<T>(System.Collections.Generic.IEnumerable<T> items, int count = 3, params string[] tags) where T : class
+
+	extension(string text)
+	{
+
+		public int WordCount { get; }
+
+	}
+
+}
+```
+
+The marked assembly must be one of the project's references. If it isn't, for example because the attribute names a type
+from the test project itself, the build warns with [BREAK3001](/breakdance-diagnostics#break3001).
+
+<Note>
+  `PublicApiHelpers.GetPublicApiSurfaceReport` and `PublicApiBaselineHelpers.GetReport` still build the older,
+  reflection-based report for code that calls them directly. Baselines written by them differ from the generated ones;
+  regenerate once when you switch.
+</Note>
+
 ### Choosing types
 
 | `BreakdancePublicApi` value or `Filter` | Types in the baseline |

@@ -271,7 +271,7 @@ An empty value, an empty entry, or an entry with a character that cannot appear 
 
 | Step | Code |
 |---|---|
-| Live report | `PublicApiBaselineHelpers.GetReport(Path.Combine(AppContext.BaseDirectory, "<file>.dll"), "<filter>")`: the assembly the build copied next to the test assembly, never a path compiled in |
+| Report | `BreakdancePublicApiReports.<Assembly>`: the report the generator wrote at compile time from the reference's metadata (spec 08). Null when the assembly is not a reference (BREAK3001) or empty when the filter selects nothing; either throws, naming BREAK3001 |
 | Baseline | `PublicApiBaselineHelpers.ReadBaseline(AppContext.BaseDirectory, "<tfm>", "<file>.dll")`: `Baselines/<tfm>/<name>.txt` in the output directory (user decisions, §16 #4 and #6) |
 | Assertion | FluentAssertions `Should().Be(baseline, because)` when FluentAssertions is referenced; otherwise MSTest `Assert.AreEqual`, NUnit `Assert.That(…, Is.EqualTo(…))`, xUnit `Assert.Equal`, or TUnit `await Assert.That(…).IsEqualTo(…)`. Failure messages name `dotnet test -p:BreakdanceGenerate=true` |
 
@@ -290,7 +290,7 @@ TUnit discovers tests with its own source generator, and generators cannot see e
 | Part | Where | Content |
 |---|---|---|
 | `BreakdancePublicApiTests.PublicApi_MatchesBaseline(assemblyFileName, filter, targetFramework)` | Post-initialization output, inside `#if BREAKDANCE_PUBLICAPI_TUNIT` | One `[Test]` with `[MethodDataSource(nameof(References))]`: one test case per marked assembly. Asserts with TUnit unless the FluentAssertions partial method handled it |
-| `static partial void AddReferences(List<…>)`, `static partial void AssertWithFluentAssertions(…, ref bool asserted)` | Main output, inside the same `#if` | Adds each marked assembly with its filter and TFM; asserts with FluentAssertions when it is referenced |
+| `static partial void AddReferences(List<…>)`, `static partial void GetReport(string, ref string)`, `static partial void AssertWithFluentAssertions(…, ref bool asserted)` | Main output, inside the same `#if` | Adds each marked assembly with its filter and TFM; returns its report from `BreakdancePublicApiReports`; asserts with FluentAssertions when it is referenced |
 | `BREAKDANCE_PUBLICAPI_TUNIT` | `BreakdanceCollectPublicApiReferences` (§10) | Added to `DefineConstants` when a reference is marked and `TUnit.Core` is a resolved reference. Post-initialization output cannot depend on the compilation, so without the symbol it would not compile in projects without TUnit |
 
 A `partial void` method needs no implementation, so the post-initialization test compiles whatever the main output emits.
@@ -299,12 +299,13 @@ A `partial void` method needs no implementation, so the post-initialization test
 
 | Member | Behavior |
 |---|---|
-| `GetReport(assemblyPath, filter)` | The filtered report. The header holds the file name, not the load path, and lines end with `\n`, so the report is the same on every machine. Throws when the assembly is missing, the filter has an empty entry, or nothing is found (load failure or no match), so an empty report can never match an empty baseline |
+| `GetReport(assemblyPath, filter)` | The filtered report, from reflection (the older format). The header holds the file name, not the load path, and lines end with `\n`, so the report is the same on every machine. Throws when the assembly is missing, the filter has an empty entry, or nothing is found (load failure or no match), so an empty report can never match an empty baseline |
 | `GetBaselinePath(rootPath, tfm, assemblyFileName)` | `<rootPath>/Baselines/<tfm>/<name>.txt` |
 | `ReadBaseline(rootPath, tfm, assemblyFileName)` | The baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the regeneration command |
-| `WriteBaseline(projectPath, tfm, assemblyFileName, filter)` | Writes the report of the assembly in `AppContext.BaseDirectory`; for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
+| `WriteBaseline(projectPath, tfm, assemblyFileName, filter)` | Writes the reflection report of the assembly in `AppContext.BaseDirectory`; for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
+| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report written at compile time; the generated writers call it. Throws when the report is null or empty |
 
-`PublicApiHelpers.GetPublicApiSurfaceReport(string)` is unchanged: its header is still the string it was given.
+The generated tests and writers use the compile-time report (spec 08), which shows every C# feature; `GetReport`, `WriteBaseline` and `PublicApiHelpers.GetPublicApiSurfaceReport(string)` keep the reflection report for code that calls them directly. `GetPublicApiSurfaceReport` still uses the string it was given as the header.
 
 ### Writing the baseline (Built and Verified)
 
@@ -315,7 +316,7 @@ public static class BreakdancePublicApiBaselines
 {
     [global::CloudNimble.Breakdance.Assemblies.BreakdanceBaseline(PerTfm = true)]
     public static void WriteMyLib(string projectPath, string tfm) =>
-        global::CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers.WriteBaseline(projectPath, tfm, @"MyLib.dll", @"Assembly");
+        global::CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers.WriteReport(projectPath, tfm, @"MyLib.dll", global::CloudNimble.Breakdance.Assemblies.BreakdancePublicApiReports.MyLib);
 }
 ```
 

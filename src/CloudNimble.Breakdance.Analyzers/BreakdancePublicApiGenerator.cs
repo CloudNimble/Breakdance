@@ -22,9 +22,10 @@ namespace CloudNimble.Breakdance.Analyzers
     /// </para>
     /// <para>
     /// The test is written for the one test framework the project references (MSTest, NUnit, TUnit, or xUnit) and asserts with
-    /// FluentAssertions when the project references it, otherwise with the framework's own assertions. At run time it builds the
-    /// report with <c>PublicApiBaselineHelpers.GetReport</c> from the assembly in the test output directory, and reads the
-    /// baseline with <c>PublicApiBaselineHelpers.ReadBaseline</c> from <c>Baselines/&lt;tfm&gt;/</c> in the same directory.
+    /// FluentAssertions when the project references it, otherwise with the framework's own assertions. The report is written at
+    /// compile time, from the reference's metadata, by <see cref="PublicApiReportWriter"/>, into the generated
+    /// <c>BreakdancePublicApiReports</c> class that the test and the baseline writer both read. At run time the test reads the
+    /// baseline with <c>PublicApiBaselineHelpers.ReadBaseline</c> from <c>Baselines/&lt;tfm&gt;/</c> in the output directory.
     /// </para>
     /// </remarks>
     [Generator(LanguageNames.CSharp)]
@@ -72,6 +73,11 @@ namespace CloudNimble.Breakdance.Analyzers
         /// The sentence every failure message ends with.
         /// </summary>
         private const string RegenerateHint = "If the change is intended, regenerate the baseline with 'dotnet test -p:BreakdanceGenerate=true'.";
+
+        /// <summary>
+        /// The hint name of the class that holds the Public API reports.
+        /// </summary>
+        private const string ReportsHintName = HintNamePrefix + "Reports.g.cs";
 
         /// <summary>
         /// The suffix of each generated MSTest, NUnit, or xUnit test class, after the assembly's identifier.
@@ -142,12 +148,18 @@ namespace CloudNimble.Breakdance.Analyzers
                         }
                     }
 
-                    /// <summary>Compares the live Public API surface report of a marked assembly with its baseline.</summary>
+                    /// <summary>Compares the Public API surface report of a marked assembly, written at compile time, with its baseline.</summary>
                     [global::TUnit.Core.Test]
                     [global::TUnit.Core.MethodDataSource(nameof(References))]
                     public async global::System.Threading.Tasks.Task PublicApi_MatchesBaseline(string assemblyFileName, string filter, string targetFramework)
                     {
-                        var report = {{BreakdanceNames.PublicApiBaselineHelpersTypeName}}.GetReport(global::System.IO.Path.Combine(global::System.AppContext.BaseDirectory, assemblyFileName), filter);
+                        string report = null;
+                        GetReport(assemblyFileName, ref report);
+                        if (string.IsNullOrEmpty(report))
+                        {
+                            throw new global::System.InvalidOperationException("No Public API report was written for " + assemblyFileName + ": the project does not reference it (BREAK3001), or the filter '" + filter + "' selects no public type.");
+                        }
+
                         var baseline = {{BreakdanceNames.PublicApiBaselineHelpersTypeName}}.ReadBaseline(global::System.AppContext.BaseDirectory, targetFramework, assemblyFileName);
                         var asserted = false;
                         AssertWithFluentAssertions(report, baseline, assemblyFileName, targetFramework, ref asserted);
@@ -158,6 +170,8 @@ namespace CloudNimble.Breakdance.Analyzers
                     }
 
                     static partial void AddReferences({{TUnitReferenceListType}} references);
+
+                    static partial void GetReport(string assemblyFileName, ref string report);
 
                     static partial void AssertWithFluentAssertions(string report, string baseline, string assemblyFileName, string targetFramework, ref bool asserted);
                 }
@@ -176,13 +190,22 @@ namespace CloudNimble.Breakdance.Analyzers
 
             var references = CreateReferencesProvider(context);
 
-            // The test frameworks and FluentAssertions come from the references, which change far less often than the
-            // compilation (every edit). A compilation of the references alone answers the same lookups, and runs again only
-            // when a reference changes.
-            var environment = context.MetadataReferencesProvider.Collect().Select(static (references, _) =>
+            // The test frameworks, FluentAssertions and the reports come from the references and the markings, which change far
+            // less often than the compilation (every edit). One compilation of the references alone answers all of them, runs
+            // again only when a reference or a marking changes, and is never built in a project that marks nothing.
+            var environment = references.Combine(context.MetadataReferencesProvider.Collect()).Select(static (input, cancellationToken) =>
             {
-                var referencesOnly = CSharpCompilation.Create(assemblyName: null, references: references);
-                return (Frameworks: DetectTestFrameworks(referencesOnly), FluentAssertions: HasType(referencesOnly, FluentAssertionsMarkerTypeName));
+                var validReferences = SelectDistinctValid(input.Left);
+                if (validReferences.IsEmpty)
+                {
+                    return (Frameworks: TestFramework.None, FluentAssertions: false, Reports: ImmutableArray<PublicApiReport>.Empty);
+                }
+
+                var referencesOnly = CSharpCompilation.Create(assemblyName: null, references: input.Right);
+                return (
+                    Frameworks: DetectTestFrameworks(referencesOnly),
+                    FluentAssertions: HasType(referencesOnly, FluentAssertionsMarkerTypeName),
+                    Reports: CreateReports(validReferences, referencesOnly, input.Right, cancellationToken));
             });
 
             var targetFramework = context.AnalyzerConfigOptionsProvider.Select(static (provider, _) => BuildProperties.GetTargetFramework(provider.GlobalOptions));
@@ -191,7 +214,7 @@ namespace CloudNimble.Breakdance.Analyzers
 
             context.RegisterSourceOutput(references.Combine(environment).Combine(targetFramework).Combine(tunitSymbolDefined), static (spc, input) =>
             {
-                var (((markedReferences, (frameworks, fluentAssertions)), tfm), tunitSymbol) = input;
+                var (((markedReferences, (frameworks, fluentAssertions, publicApiReports)), tfm), tunitSymbol) = input;
                 if (markedReferences.IsEmpty)
                 {
                     return;
@@ -208,6 +231,15 @@ namespace CloudNimble.Breakdance.Analyzers
                 {
                     return;
                 }
+
+                // The baseline writers BreakdanceBaselineGenerator emits read the reports too, so they are added before any check
+                // that stops the tests.
+                foreach (var missing in publicApiReports.Where(report => report.Report is null))
+                {
+                    spc.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.PublicApiAssemblyNotReferenced, Location.None, missing.AssemblyFileName));
+                }
+
+                spc.AddSource(ReportsHintName, BuildReportsSource(publicApiReports));
 
                 var assemblyNames = string.Join(", ", validReferences.Select(reference => reference.AssemblyFileName));
                 if (frameworks == TestFramework.None)
@@ -238,7 +270,7 @@ namespace CloudNimble.Breakdance.Analyzers
                 foreach (var reference in validReferences)
                 {
                     var className = GetIdentifier(reference.AssemblyFileName) + TestClassSuffix;
-                    spc.AddSource($"{HintNamePrefix}{className}.g.cs",BuildTestSource(reference, className, tfm, frameworks, fluentAssertions));
+                    spc.AddSource($"{HintNamePrefix}{className}.g.cs", BuildTestSource(reference, className, tfm, frameworks, fluentAssertions));
                 }
             });
         }
@@ -382,6 +414,37 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
+        /// Builds the class that holds each marked assembly's Public API report, one constant per assembly.
+        /// </summary>
+        /// <param name="reports">The reports.</param>
+        /// <returns>The C# source.</returns>
+        /// <remarks>
+        /// The generated tests and the baseline writers <see cref="BreakdanceBaselineGenerator"/> emits read these constants, so the
+        /// report is written once, at compile time, and nothing loads the assembly at run time.
+        /// </remarks>
+        private static string BuildReportsSource(ImmutableArray<PublicApiReport> reports)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("// <auto-generated/>");
+            sb.AppendLine("#nullable disable");
+            sb.AppendLine($"namespace {BreakdanceNames.AssembliesNamespace}");
+            sb.AppendLine("{");
+            sb.AppendLine("    /// <summary>The Public API surface reports of the referenced assemblies marked with BreakdancePublicApi, written at compile time.</summary>");
+            sb.AppendLine($"    internal static class {BreakdanceNames.PublicApiReportsClassName}");
+            sb.AppendLine("    {");
+            foreach (var report in reports)
+            {
+                sb.AppendLine($"        /// <summary>The report of {report.AssemblyFileName}, or null when the project does not reference it.</summary>");
+                sb.AppendLine($"        internal const string {GetIdentifier(report.AssemblyFileName)} = {(report.Report is null ? "null" : Literal(report.Report))};");
+            }
+
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+
+            return sb.ToString();
+        }
+
+        /// <summary>
         /// Builds the generated test class for one marked reference.
         /// </summary>
         /// <param name="reference">The marked reference.</param>
@@ -415,15 +478,20 @@ namespace CloudNimble.Breakdance.Analyzers
             sb.AppendLine("    {");
             sb.AppendLine($"        private const string AssemblyFileName = {Literal(reference.AssemblyFileName)};");
             sb.AppendLine($"        private const string Because = {Literal($"the public API of {reference.AssemblyFileName} must match its {targetFramework} baseline. {RegenerateHint}")};");
-            sb.AppendLine($"        private const string Filter = {Literal(reference.Filter)};");
             sb.AppendLine($"        private const string Message = {Literal($"The public API of {reference.AssemblyFileName} differs from its {targetFramework} baseline. {RegenerateHint}")};");
+            sb.AppendLine($"        private const string NoReport = {Literal($"No Public API report was written for {reference.AssemblyFileName}: the project does not reference it (BREAK3001), or the filter '{reference.Filter}' selects no public type.")};");
             sb.AppendLine($"        private const string TargetFramework = {Literal(targetFramework)};");
             sb.AppendLine();
-            sb.AppendLine($"        /// <summary>Compares the live Public API surface report of {reference.AssemblyFileName} with its baseline.</summary>");
+            sb.AppendLine($"        /// <summary>Compares the Public API surface report of {reference.AssemblyFileName}, written at compile time, with its baseline.</summary>");
             sb.AppendLine($"        {methodAttribute}");
             sb.AppendLine("        public void PublicApi_MatchesBaseline()");
             sb.AppendLine("        {");
-            sb.AppendLine($"            var report = {BreakdanceNames.PublicApiBaselineHelpersTypeName}.GetReport(global::System.IO.Path.Combine(global::System.AppContext.BaseDirectory, AssemblyFileName), Filter);");
+            sb.AppendLine($"            var report = {BreakdanceNames.PublicApiReportsTypeName}.{GetIdentifier(reference.AssemblyFileName)};");
+            sb.AppendLine("            if (string.IsNullOrEmpty(report))");
+            sb.AppendLine("            {");
+            sb.AppendLine("                throw new global::System.InvalidOperationException(NoReport);");
+            sb.AppendLine("            }");
+            sb.AppendLine();
             sb.AppendLine($"            var baseline = {BreakdanceNames.PublicApiBaselineHelpersTypeName}.ReadBaseline(global::System.AppContext.BaseDirectory, TargetFramework, AssemblyFileName);");
             sb.AppendLine($"            {BuildAssertion(framework, fluentAssertions)}");
             sb.AppendLine("        }");
@@ -458,6 +526,19 @@ namespace CloudNimble.Breakdance.Analyzers
                 sb.AppendLine($"            references.Add(({Literal(reference.AssemblyFileName)}, {Literal(reference.Filter)}, {Literal(targetFramework)}));");
             }
 
+            sb.AppendLine("        }");
+            sb.AppendLine();
+            sb.AppendLine("        static partial void GetReport(string assemblyFileName, ref string report)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            report = assemblyFileName switch");
+            sb.AppendLine("            {");
+            foreach (var reference in references)
+            {
+                sb.AppendLine($"                {Literal(reference.AssemblyFileName)} => {BreakdanceNames.PublicApiReportsTypeName}.{GetIdentifier(reference.AssemblyFileName)},");
+            }
+
+            sb.AppendLine("                _ => null,");
+            sb.AppendLine("            };");
             sb.AppendLine("        }");
 
             if (fluentAssertions)
@@ -503,6 +584,39 @@ namespace CloudNimble.Breakdance.Analyzers
                 })
                 .SelectMany(static (references, _) => references)
                 .Collect();
+
+        /// <summary>
+        /// Writes the Public API report of each marked assembly from the project's references.
+        /// </summary>
+        /// <param name="references">The marked references, one per assembly.</param>
+        /// <param name="referencesOnly">A compilation of the project's references alone, shared with the test framework lookups.</param>
+        /// <param name="metadataReferences">The project's metadata references.</param>
+        /// <param name="cancellationToken">Cancels the work when the compilation changes again.</param>
+        /// <returns>One report per marked reference, in the same order.</returns>
+        /// <remarks>
+        /// An assembly is found by the file name of the reference the compiler loaded, which is how
+        /// <see cref="PublicApiReference.AssemblyFileName"/> was found.
+        /// </remarks>
+        private static ImmutableArray<PublicApiReport> CreateReports(ImmutableArray<PublicApiReference> references, Compilation referencesOnly, ImmutableArray<MetadataReference> metadataReferences, System.Threading.CancellationToken cancellationToken)
+        {
+            var reports = ImmutableArray.CreateBuilder<PublicApiReport>(references.Length);
+
+            foreach (var reference in references)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var metadataReference = metadataReferences.OfType<PortableExecutableReference>().FirstOrDefault(candidate =>
+                    candidate.FilePath is { Length: > 0 } path && string.Equals(Path.GetFileName(path), reference.AssemblyFileName, StringComparison.OrdinalIgnoreCase));
+
+                var report = metadataReference is not null && referencesOnly.GetAssemblyOrModuleSymbol(metadataReference) is IAssemblySymbol assembly
+                    ? PublicApiReportWriter.Write(assembly, reference.AssemblyFileName, reference.Filter)
+                    : null;
+
+                reports.Add(new PublicApiReport(reference.AssemblyFileName, report));
+            }
+
+            return reports.MoveToImmutable();
+        }
 
         /// <summary>
         /// Finds the supported test frameworks the compilation references.

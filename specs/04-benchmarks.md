@@ -16,7 +16,7 @@ Breakdance's code runs in three places, and each benchmark matches one of them.
 | The compiler and the IDE: the source generators | Every build, and every keystroke in the IDE | `BaselineGeneratorBenchmarks`, `DotHttpGeneratorBenchmarks` |
 | The compiler and the IDE: the analyzers | Every build, and full-solution analysis | `AnalyzerBenchmarks` |
 | The generators' inputs | Every `.http` file on every build | `DotHttpParserBenchmarks` |
-| Test runs | Every generated `PublicApi_MatchesBaseline` test and every baseline writer | `PublicApiReportBenchmarks` |
+| Test runs | Every call to the reflection report (`PublicApiHelpers`, `PublicApiBaselineHelpers.GetReport`). The generated tests and writers no longer use it: their report is written by the Public API generator, measured in `BaselineGeneratorBenchmarks` | `PublicApiReportBenchmarks` |
 
 The CLI tool runs once per `dotnet breakdance generate`, and its time is the `dotnet test` it starts. It is not benchmarked.
 
@@ -38,11 +38,11 @@ The compilation has 200 classes, 20 baseline generators, and one `[BreakdancePub
 
 | Generators | Build | Edit | EditGenerator | Floor | Edit allocated |
 |---|---|---|---|---|---|
-| Baseline | 1,120 μs | 696 μs | 763 μs | 96 μs | 479 KB |
-| Public API | 974 μs | 300 μs | 346 μs | 93 μs | 213 KB |
-| Both (a real build) | 1,553 μs | 733 μs | 841 μs | 92 μs | 507 KB |
+| Baseline | 1,434 μs | 727 μs | 779 μs | 101 μs | 479 KB |
+| Public API | 1,024 μs | 324 μs | 383 μs | 100 μs | 214 KB |
+| Both (a real build) | 1,630 μs | 747 μs | 885 μs | 99 μs | 513 KB |
 
-Before the test-framework change below, Public API `Edit` was 464 μs and 279 KB, and Both `Edit` was 894 μs and 572 KB.
+Recorded again on 2026-12-04 after the compile-time Public API report (spec 08) and the optimization pass below; the Public API and Both `Build` and `Edit` figures are from the pass's "after" run, the others from the run before it. The opt-in marks `BreakdanceTestBase`, so the report is of `CloudNimble.Breakdance.Assemblies`. Before the test-framework change below, Public API `Edit` was 464 μs and 279 KB, and Both `Edit` was 894 μs and 572 KB.
 
 Most of a Baseline edit is the `ForAttributeWithMetadataName` result step (step tracking, 300 edits). Roslyn re-binds the attribute of every attributed method whenever the compilation changes, then compares the transform's output. Downstream stages are cached, but this step's cost grows with the number of `[BreakdanceBaseline]` methods and `BreakdancePublicApi` attributes. Both generators also build the Public API references provider, so its two attribute pipelines run twice.
 
@@ -79,6 +79,8 @@ Both analyzers are within the floor's noise: their own work does not show up bes
 |---|---|
 | `BreakdancePublicApiGenerator` finds the test frameworks and FluentAssertions from `MetadataReferencesProvider`, using a compilation of the references alone, instead of from the compilation | The per-keystroke cost of the five type lookups goes away; they rerun only when a reference changes. Public API `Edit` 464 → 300 μs (−35%), Both 894 → 733 μs (−18%). A full build costs about 0.4 ms more per project for binding the references-only compilation once |
 | `DotHttpFileParser` scans for `{{` before copying text and running the response-reference regex, copies a line to a string only on the paths that use it, and checks for `@name` before running the request-name regex on comments | 237,536 → 217,240 bytes (−8.5%) per pass over the 8 test files; time within noise (98 → 96 μs). Measured with a file-based app against the netstandard2.0 build, which is the one the compiler loads |
+| `BreakdancePublicApiGenerator` writes each marked assembly's report at compile time (spec 08), from `MetadataReferencesProvider` and the marked references, instead of the test building it with reflection at run time | `Edit` 300 → 335 μs and 213 → 222 KB: the report is not rewritten on an edit, which would allocate hundreds of KB; the rest is the extra pipeline node and machine drift (the untouched Baseline `Edit` moved 696 → 727 μs between the recordings). Public API `Build` rose 974 → 1,396 μs and allocates 823 KB, but the untouched Baseline `Build` also rose 1,120 → 1,434 μs with a ShortRun error of ±2.5 ms, so these runs cannot say what writing the report costs per build |
+| `BreakdancePublicApiGenerator` uses one compilation of the references for the test framework lookups and the reports, built only when an assembly is marked; `PublicApiReportWriter` formats each member once and re-renders only parameters it rewrites | Measured before and after in one session: Public API `Build` 1,348 → 1,024 μs (−24%) and 824 → 584 KB (−29%); Both `Build` 1,957 → 1,630 μs (−17%) and 1,285 → 1,055 KB (−18%); Public API `Edit` 337 → 324 μs (within noise) and 222 → 214 KB. A project that marks no assembly no longer builds the references-only compilation or runs the five type lookups at all; the benchmark always marks one, so that case is not measured. Every report and baseline is unchanged |
 | Considered and rejected: dropping `RegexOptions.Compiled` from the netstandard2.0 regexes | The first parse got slower (8.7 → 9.4 ms cold) instead of faster, so the option stays |
 
 ## Open

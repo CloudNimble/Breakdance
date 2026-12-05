@@ -11,12 +11,15 @@ namespace CloudNimble.Breakdance.Assemblies
     /// </summary>
     /// <example>
     /// A test project that references <c>MyLib</c> with <c>BreakdancePublicApi="Assembly"</c> on its <c>ProjectReference</c>
-    /// gets a generated test that compares the live report with the baseline. This method writes that baseline:
+    /// gets a generated test and a generated baseline writer, which use the report Breakdance writes at compile time; run
+    /// <c>dotnet test -p:BreakdanceGenerate=true</c> to write the baseline. To keep a baseline of the reflection report instead, in a test
+    /// of your own and a file of your own:
     /// <code>
     /// [BreakdanceBaseline(PerTfm = true)]
-    /// public void WriteMyLibPublicApi(string projectPath, string tfm)
+    /// public void WriteMyLibReflectionReport(string projectPath, string tfm)
     /// {
-    ///     PublicApiBaselineHelpers.WriteBaseline(projectPath, tfm, "MyLib.dll", "Assembly");
+    ///     File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "MyLib.Reflection.txt"),
+    ///         PublicApiBaselineHelpers.GetReport(Path.Combine(AppContext.BaseDirectory, "MyLib.dll"), "Assembly"));
     /// }
     /// </code>
     /// </example>
@@ -112,28 +115,55 @@ namespace CloudNimble.Breakdance.Assemblies
             if (!File.Exists(baselinePath))
             {
                 throw new FileNotFoundException($"The Public API baseline for '{assemblyFileName}' on {targetFramework} was not found at '{baselinePath}'. " +
-                    $"Write it with {nameof(PublicApiBaselineHelpers)}.{nameof(WriteBaseline)} in a [BreakdanceBaseline(PerTfm = true)] method, " +
-                    "then run 'dotnet test -p:BreakdanceGenerate=true'.", baselinePath);
+                    "Generate it with 'dotnet test -p:BreakdanceGenerate=true'.", baselinePath);
             }
 
             return NormalizeLineEndings(File.ReadAllText(baselinePath));
         }
 
         /// <summary>
-        /// Writes the baseline for an assembly that sits in the test output directory.
+        /// Writes the reflection report of an assembly that sits in the test output directory to its baseline path.
         /// </summary>
         /// <param name="projectPath">The test project directory.</param>
         /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
         /// <param name="assemblyFileName">The file name of the assembly in <see cref="AppContext.BaseDirectory"/>, such as <c>MyLib.dll</c>.</param>
         /// <param name="filter">The type filter; see <see cref="GetReport(string, string)"/>.</param>
         /// <returns>The path of the baseline that was written.</returns>
+        /// <remarks>
+        /// Do not use it for an assembly marked with <c>BreakdancePublicApi</c>: the generated test compares the report written at
+        /// compile time with the same file, and the two reports differ. Breakdance writes that baseline itself (<see cref="WriteReport"/>).
+        /// </remarks>
         public static string WriteBaseline(string projectPath, string targetFramework, string assemblyFileName, string filter)
         {
-            var report = GetReport(Path.Combine(AppContext.BaseDirectory, assemblyFileName), filter);
+            return WriteReport(projectPath, targetFramework, assemblyFileName, GetReport(Path.Combine(AppContext.BaseDirectory, assemblyFileName), filter));
+        }
+
+        /// <summary>
+        /// Writes the baseline for an assembly from a Public API report Breakdance wrote at compile time.
+        /// </summary>
+        /// <param name="projectPath">The test project directory.</param>
+        /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
+        /// <param name="assemblyFileName">The file name of the assembly the report describes, such as <c>MyLib.dll</c>.</param>
+        /// <param name="report">The report, from the generated <c>BreakdancePublicApiReports</c> class.</param>
+        /// <returns>The path of the baseline that was written.</returns>
+        /// <exception cref="InvalidOperationException">The report is <see langword="null"/> or empty: no report could be written at compile time.</exception>
+        /// <remarks>
+        /// The Breakdance generators call this for every assembly marked with <c>BreakdancePublicApi</c>. Their report is written by
+        /// the compiler from the assembly's metadata, so it shows every C# feature the compiler knows, which the reflection-based
+        /// <see cref="GetReport(string, string)"/> does not.
+        /// </remarks>
+        public static string WriteReport(string projectPath, string targetFramework, string assemblyFileName, string report)
+        {
+            if (string.IsNullOrWhiteSpace(report))
+            {
+                throw new InvalidOperationException($"No Public API report was written for '{assemblyFileName}' at compile time. " +
+                    "Either the project does not reference it (the build warns with BREAK3001) or its filter selects no public type.");
+            }
+
             var baselinePath = GetBaselinePath(projectPath, targetFramework, assemblyFileName);
 
             Directory.CreateDirectory(Path.GetDirectoryName(baselinePath));
-            File.WriteAllText(baselinePath, report);
+            File.WriteAllText(baselinePath, NormalizeLineEndings(report));
             return baselinePath;
         }
 

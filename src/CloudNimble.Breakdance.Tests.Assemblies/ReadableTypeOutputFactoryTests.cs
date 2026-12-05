@@ -38,7 +38,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             var constructorInfo = members.OfType<ConstructorInfo>().FirstOrDefault();
             var constructorString = ReadableTypeOutputFactory.GetConstructorInfoString(type, constructorInfo);
 
-            constructorString.Should().BeEquivalentTo("public SomeGenericClass`1()");
+            constructorString.Should().Be("public SomeGenericClass()");
         }
 
         #endregion
@@ -163,15 +163,69 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             ReadableTypeOutputFactory.GetTypeDeclarationString(typeof(SomeStringList))
                 .Should().NotBeNullOrWhiteSpace()
-                .And.BeEquivalentTo("public class CloudNimble.Breakdance.Tests.Assemblies.SampleApis.SomeStringList : System.Collections.Generic.List`1<string>, ICollection, IEnumerable, " + 
-                "IList, ICollection`1, IEnumerable`1, IList`1, IReadOnlyCollection`1, IReadOnlyList`1");
+                .And.Be("public class CloudNimble.Breakdance.Tests.Assemblies.SampleApis.SomeStringList : System.Collections.Generic.List<string>, ICollection, IEnumerable, " +
+                "IList, ICollection<string>, IEnumerable<string>, IList<string>, IReadOnlyCollection<string>, IReadOnlyList<string>");
         }
 
         [TestMethod]
         public void ReadableTypeOutputFactory_GetTypeDeclaration_GenericClass()
         {
             ReadableTypeOutputFactory.GetTypeDeclarationString(typeof(SomeGenericClass<string>))
-                .Should().NotBeNullOrWhiteSpace();
+                .Should().Be("public class CloudNimble.Breakdance.Tests.Assemblies.SampleApis.SomeGenericClass<string>");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetTypeDeclaration_InterfacesWithoutABaseClass_FollowAColon()
+        {
+            ReadableTypeOutputFactory.GetTypeDeclarationString(typeof(TypeComparer))
+                .Should().Be("public sealed class CloudNimble.Breakdance.Assemblies.TypeComparer : IComparer");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetTypeDeclaration_Enum_ShowsItsUnderlyingType()
+        {
+            ReadableTypeOutputFactory.GetTypeDeclarationString(typeof(DayOfWeek))
+                .Should().Be("public enum System.DayOfWeek : int");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetTypeDeclaration_GenericTypeDefinition_ShowsItsTypeParameters()
+        {
+            ReadableTypeOutputFactory.GetTypeDeclarationString(typeof(SomeGenericClass<>))
+                .Should().Be("public class CloudNimble.Breakdance.Tests.Assemblies.SampleApis.SomeGenericClass<T>");
+        }
+
+        #endregion
+
+        #region Parameters
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetMethodInfo_GenericMethod_ShowsItsTypeParameters()
+        {
+            ReadableTypeOutputFactory.GetMethodInfoString(typeof(SomeParameterClass), typeof(SomeParameterClass).GetMethod(nameof(SomeParameterClass.Pick)))
+                .Should().Be("public T Pick<T, TKey>(System.Collections.Generic.IEnumerable<T> items, TKey key)");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetMethodInfo_ArraysOfGenericTypes_HaveNoAritySuffix()
+        {
+            ReadableTypeOutputFactory.GetMethodInfoString(typeof(SomeParameterClass), typeof(SomeParameterClass).GetMethod(nameof(SomeParameterClass.Arrays)))
+                .Should().Be("public System.Collections.Generic.List<T>[] Arrays<T>(System.Collections.Generic.List<T>[] lists, System.Collections.Generic.List<T>[,] grid)");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetMethodInfo_OptionalParameters_ShowTheirDefaults_AndOnlyParamsIsParams()
+        {
+            ReadableTypeOutputFactory.GetMethodInfoString(typeof(SomeParameterClass), typeof(SomeParameterClass).GetMethod(nameof(SomeParameterClass.Defaults)))
+                .Should().Be("public void Defaults(int count = 3, string label = null, string text = \"hi\", bool flag = true, char letter = 'x', " +
+                    "System.DayOfWeek day = System.DayOfWeek.Monday, System.Threading.CancellationToken token = default, System.Nullable<int> maybe = null, params int[] values)");
+        }
+
+        [TestMethod]
+        public void ReadableTypeOutputFactory_GetMethodInfo_ParamsCollection_IsParams()
+        {
+            ReadableTypeOutputFactory.GetMethodInfoString(typeof(SomeParameterClass), typeof(SomeParameterClass).GetMethod(nameof(SomeParameterClass.Span)))
+                .Should().Be("public void Span(params System.ReadOnlySpan<int> values)");
         }
 
 
@@ -184,7 +238,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             ReadableTypeOutputFactory.GetGenericTypeName(typeof(List<string>))
                 .Should().NotBeNullOrWhiteSpace()
-                .And.BeEquivalentTo("System.Collections.Generic.List`1<string>");
+                .And.Be("System.Collections.Generic.List<string>");
         }
 
         [TestMethod]
@@ -192,7 +246,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             ReadableTypeOutputFactory.GetGenericTypeName(typeof(KeyValuePair<string, Guid>))
                 .Should().NotBeNullOrWhiteSpace()
-                .And.BeEquivalentTo("System.Collections.Generic.KeyValuePair`2<string, System.Guid>");
+                .And.Be("System.Collections.Generic.KeyValuePair<string, System.Guid>");
         }
 
         [TestMethod]
@@ -200,7 +254,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             ReadableTypeOutputFactory.GetGenericTypeName(typeof(KeyValuePair<string, List<string>>))
                 .Should().NotBeNullOrWhiteSpace()
-                .And.BeEquivalentTo("System.Collections.Generic.KeyValuePair`2<string, System.Collections.Generic.List`1<string>>");
+                .And.Be("System.Collections.Generic.KeyValuePair<string, System.Collections.Generic.List<string>>");
         }
 
         [TestMethod]

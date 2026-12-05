@@ -181,6 +181,32 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             output.Should().Contain("warning BREAK0202: No Public API test was generated for SampleLib.dll, because TUnit discovers it only when BREAKDANCE_PUBLICAPI_TUNIT is defined. Add <DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants> to the project file.");
         }
 
+        [TestMethod]
+        public void Build_WithTheAttributeOnATypeOfTheTestProject_ReportsBreak3001_AndTheGeneratedTestSaysWhy()
+        {
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner>", """
+                namespace Consumer
+                {
+                    [CloudNimble.Breakdance.Assemblies.BreakdancePublicApi<Consumer.PublicApiMarker>]
+                    public class PublicApiMarker
+                    {
+                    }
+                }
+                """, $"""
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="MSTest" Version="4.*" />
+                """);
+
+            var (exitCode, output) = _testProject.Build();
+
+            exitCode.Should().Be(0, output);
+            output.Should().Contain("warning BREAK3001: The Public API of Consumer.dll cannot be read, because the project does not reference that assembly. Reference the assembly that declares the marked type.");
+
+            var (testExitCode, testOutput) = RunTests(isVSTest: false, "net10.0");
+            testExitCode.Should().NotBe(0, testOutput);
+            testOutput.Should().Contain("No Public API report was written for Consumer.dll").And.Contain("BREAK3001");
+        }
+
         #endregion
 
         #region Private Methods

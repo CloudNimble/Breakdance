@@ -4,7 +4,7 @@
     <Project Path="CloudNimble.Breakdance.Benchmarks/Breakdance.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/Core/">
-    <Project Path="Breakdance.Roslyn/Breakdance.Roslyn.csproj" Id="4be647eb-8095-485a-bc1b-b065b4626c45" />
+    <Project Path="CloudNimble.Breakdance.Roslyn/Breakdance.Roslyn.csproj" Id="4be647eb-8095-485a-bc1b-b065b4626c45" />
     <Project Path="CloudNimble.Breakdance.AspNetCore/Breakdance.AspNetCore.csproj" />
     <Project Path="CloudNimble.Breakdance.Assemblies/Breakdance.Assemblies.csproj" />
     <Project Path="CloudNimble.Breakdance.Azurite/Breakdance.Azurite.csproj" />
@@ -37,6 +37,7 @@
     <Project Path="CloudNimble.Breakdance.Tests.DotHttp/Breakdance.Tests.DotHttp.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.MSTest/Breakdance.Tests.MSTest.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.NUnit/Breakdance.Tests.NUnit.csproj" />
+    <Project Path="CloudNimble.Breakdance.Tests.Roslyn/Breakdance.Tests.Roslyn.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.TUnit/Breakdance.Tests.TUnit.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.WebApi/Breakdance.Tests.WebApi.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.XUnit/Breakdance.Tests.XUnit.csproj" />

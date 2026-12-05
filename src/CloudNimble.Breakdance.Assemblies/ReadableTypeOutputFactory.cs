@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace CloudNimble.Breakdance.Assemblies
 {
@@ -20,6 +21,21 @@ namespace CloudNimble.Breakdance.Assemblies
     {
 
         #region Private Members
+
+        /// <summary>
+        /// The full name of the attribute the compiler puts on a <c>params</c> array parameter.
+        /// </summary>
+        private const string ParamArrayAttributeName = "System.ParamArrayAttribute";
+
+        /// <summary>
+        /// The full name of the attribute the compiler puts on a C# 13 <c>params</c> collection parameter.
+        /// </summary>
+        private const string ParamCollectionAttributeName = "System.Runtime.CompilerServices.ParamCollectionAttribute";
+
+        /// <summary>
+        /// Matches the arity suffix the runtime adds to a generic type's name, such as the <c>`1</c> in <c>List`1</c>.
+        /// </summary>
+        private static readonly Regex GenericArity = new("`\\d+", RegexOptions.CultureInvariant);
 
         private static readonly List<Type> IgnoredAttributes;
         private static readonly Hashtable Synonyms;
@@ -107,10 +123,8 @@ namespace CloudNimble.Breakdance.Assemblies
             var visibility = info.IsPublic ? AssemblyConstants.Public : AssemblyConstants.Protected;
             var parameters = GetParameterInfoString(info.GetParameters(), true, true);
 
-            //TODO: RWM: Do we want to cover generic type parameters? Or do they not matter because they are generic? 
-            //           Type filters might be important, however.
-
-            return $"{visibility} {type.Name}{parameters}";
+            // A constructor is named after its type without the type parameters, as in C#.
+            return $"{visibility} {RemoveGenericArity(type.Name)}{parameters}";
         }
 
         /// <summary>
@@ -356,9 +370,10 @@ namespace CloudNimble.Breakdance.Assemblies
             }
 
             var parameterType = GetParameterTypeString(info.ReturnType);
+            var typeParameters = info.IsGenericMethod ? GetTypeArgumentsString(info.GetGenericArguments()) : string.Empty;
             var parameters = GetParameterInfoString(info.GetParameters(), true, true);
 
-            return $"{visibility}{modifier} {parameterType} {infoName}{parameters}";
+            return $"{visibility}{modifier} {parameterType} {infoName}{typeParameters}{parameters}";
         }
 
         /// <summary>
@@ -445,10 +460,16 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of one parameter: its modifier, type, name, and default value.
         /// </summary>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="info">The parameter.</param>
+        /// <returns>
+        /// The declaration, such as <c>params int[] values</c> or <c>int count = 3</c>.
+        /// </returns>
+        /// <remarks>
+        /// <c>params</c> comes from <see cref="ParamArrayAttribute"/>, or from <c>ParamCollectionAttribute</c> for a C# 13 params
+        /// collection, which is matched by name because older frameworks do not define it. An optional parameter shows its default value.
+        /// </remarks>
         internal static string GetParameterInfoString(ParameterInfo info)
         {
             var modifier = string.Empty;
@@ -457,12 +478,14 @@ namespace CloudNimble.Breakdance.Assemblies
             {
                 modifier = AssemblyConstants.Out + AssemblyConstants.Space;
             }
-            else if (info.IsOptional)
+            else if (IsParams(info))
             {
                 modifier = AssemblyConstants.Params + AssemblyConstants.Space;
             }
 
-            return $"{modifier}{GetParameterTypeString(info.ParameterType)} {info.Name}";
+            var defaultValue = info.IsOptional && info.HasDefaultValue ? $" = {GetDefaultValueString(info)}" : string.Empty;
+
+            return $"{modifier}{GetParameterTypeString(info.ParameterType)} {info.Name}{defaultValue}";
         }
 
         /// <summary>
@@ -483,6 +506,12 @@ namespace CloudNimble.Breakdance.Assemblies
             {
                 return GetGenericTypeName(parameterType);
             }
+            else if (parameterType.IsArray && parameterType.GetElementType().IsGenericType)
+            {
+                // The array's own name carries the element's arity, such as List`1[].
+                var rank = parameterType.GetArrayRank();
+                return $"{GetGenericTypeName(parameterType.GetElementType())}[{new string(',', rank - 1)}]";
+            }
             else if (name.StartsWith("System.Data."))
             {
                 return parameterType.Name;
@@ -502,7 +531,7 @@ namespace CloudNimble.Breakdance.Assemblies
         {
             if (type.IsGenericType)
             {
-                return $"{type.GetGenericTypeDefinition().FullName}<{string.Join(", ", type.GetGenericArguments().Select(c => GetGenericTypeName(c)))}>";
+                return $"{RemoveGenericArity(type.GetGenericTypeDefinition().FullName)}<{string.Join(", ", type.GetGenericArguments().Select(c => GetGenericTypeName(c)))}>";
             }
             else
             {
@@ -568,7 +597,7 @@ namespace CloudNimble.Breakdance.Assemblies
 
             var baseType = type.BaseType;
             var baseNames = new List<string>();
-            var typeName = type.FullName.Replace("[[", "<").Replace("]]", ">");
+            var typeName = type.IsGenericType ? GetGenericTypeName(type) : type.FullName;
 
             if ((null != baseType) && (typeof(object) != baseType) && (typeof(ValueType) != baseType))
             {
@@ -576,7 +605,6 @@ namespace CloudNimble.Breakdance.Assemblies
                 {
                     baseType = Enum.GetUnderlyingType(type);
                 }
-                colon = AssemblyConstants.Colon;
                 baseNames.Add(GetParameterTypeString(baseType));
             }
 
@@ -584,12 +612,83 @@ namespace CloudNimble.Breakdance.Assemblies
             {
                 var baseInterfaces = type.GetInterfaces();
                 Array.Sort(baseInterfaces, TypeComparer.Default);
-                baseNames.AddRange(baseInterfaces.Select(c => c.Name));
+                baseNames.AddRange(baseInterfaces.Select(c => c.IsGenericType ? RemoveGenericArity(c.Name) + GetTypeArgumentsString(c.GetGenericArguments()) : c.Name));
+            }
 
-                inheritsFrom += string.Join(", ", baseNames);
+            // The colon starts the base list, which may hold only interfaces, or an enum's underlying type.
+            if (baseNames.Count > 0)
+            {
+                colon = AssemblyConstants.Colon;
+                inheritsFrom = string.Join(", ", baseNames);
             }
 
             return $"{visibility}{modifier} {codeType} {typeName}{colon}{inheritsFrom}";
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Formats the default value of an optional parameter as C# would write it.
+        /// </summary>
+        /// <param name="info">An optional parameter that has a default value.</param>
+        /// <returns>The default value, such as <c>3</c>, <c>"text"</c>, <c>null</c>, <c>default</c>, or <c>MyEnum.Value</c>.</returns>
+        private static string GetDefaultValueString(ParameterInfo info)
+        {
+            var value = info.RawDefaultValue;
+            var type = Nullable.GetUnderlyingType(info.ParameterType) ?? info.ParameterType;
+
+            if (value is null)
+            {
+                // A struct parameter declared '= default' has no value in metadata.
+                return info.ParameterType.IsValueType && Nullable.GetUnderlyingType(info.ParameterType) is null ? "default" : "null";
+            }
+
+            if (type.IsEnum)
+            {
+                var name = Enum.GetName(type, value);
+                return name is not null ? $"{GetParameterTypeString(type)}.{name}" : Convert.ToString(value, CultureInfo.InvariantCulture);
+            }
+
+            return value switch
+            {
+                string text => $"\"{text}\"",
+                bool flag => flag ? "true" : "false",
+                char character => $"'{character}'",
+                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+                _ => value.ToString(),
+            };
+        }
+
+        /// <summary>
+        /// Formats a list of type arguments or type parameters.
+        /// </summary>
+        /// <param name="arguments">The type arguments or type parameters.</param>
+        /// <returns>The list in angle brackets, such as <c>&lt;T, TKey&gt;</c>.</returns>
+        private static string GetTypeArgumentsString(Type[] arguments)
+        {
+            return $"<{string.Join(", ", arguments.Select(GetParameterTypeString))}>";
+        }
+
+        /// <summary>
+        /// Determines whether a parameter is declared <c>params</c>, as an array or as a C# 13 params collection.
+        /// </summary>
+        /// <param name="info">The parameter.</param>
+        /// <returns><see langword="true"/> when the parameter is declared <c>params</c>.</returns>
+        private static bool IsParams(ParameterInfo info)
+        {
+            return info.CustomAttributes.Any(attribute => attribute.AttributeType.FullName is ParamArrayAttributeName or ParamCollectionAttributeName);
+        }
+
+        /// <summary>
+        /// Removes the arity suffixes the runtime adds to generic type names, such as the <c>`1</c> in <c>List`1</c>.
+        /// </summary>
+        /// <param name="name">A type name.</param>
+        /// <returns>The name without arity suffixes.</returns>
+        private static string RemoveGenericArity(string name)
+        {
+            return GenericArity.Replace(name, string.Empty);
         }
 
         #endregion

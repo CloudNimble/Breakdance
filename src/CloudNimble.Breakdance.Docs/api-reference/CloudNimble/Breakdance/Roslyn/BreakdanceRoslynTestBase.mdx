@@ -1,0 +1,301 @@
+---
+title: BreakdanceRoslynTestBase
+description: "A base class for testing Roslyn analyzers, code fixes and source generators with Microsoft.CodeAnalysis.Testing, in any test framework, without downloading r..."
+icon: shapes
+tag: "ABSTRACT"
+keywords: ['BreakdanceRoslynTestBase', 'CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase', 'CloudNimble.Breakdance.Roslyn', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Roslyn.dll
+
+**Namespace:** CloudNimble.Breakdance.Roslyn
+
+**Inheritance:** CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase
+```
+
+## Summary
+
+A base class for testing Roslyn analyzers, code fixes and source generators with Microsoft.CodeAnalysis.Testing, in any test
+framework, without downloading reference assemblies or writing a test class per analyzer.
+
+## Remarks
+
+The factories return Microsoft's own test types, already given the references from [BreakdanceRoslynTestBase.GetReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#getreferences) and the
+language version from [BreakdanceRoslynTestBase.LanguageVersion](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#languageversion), so everything those types offer still works. Test classes derive from
+this class rather than from Microsoft's test types because those are one object per test run: they hold the code and the
+expected results, and are bound to one analyzer type. This class keeps no state between tests, so it is safe in frameworks
+that share one instance across tests that run in parallel, such as NUnit. Override [BreakdanceRoslynTestBase.GetReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#getreferences) to add the
+assemblies the code under test needs, once, for every test in the class.
+
+## Examples
+
+```csharp
+[TestClass]
+public class NamingAnalyzerTests : BreakdanceRoslynTestBase
+{
+    [TestMethod]
+    public async Task Analyze_ReportsTheBadName()
+    {
+        var expected = new DiagnosticResult(NamingAnalyzer.Rule).WithLocation(0).WithArguments("Bad");
+        await CreateAnalyzerTest&lt;NamingAnalyzer&gt;("class {|#0:Bad|} { }", expected).RunAsync(CurrentTestContext.CancellationToken);
+    }
+
+    [TestMethod]
+    public void Generator_CachesAcrossAnEditThatDoesNotChangeItsInput()
+    {
+        VerifyGeneratorCaching(new NamesGenerator(), "class A { void M() { } }", "class A { void M() { int x = 1; } }", ["Names"]);
+    }
+}
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LanguageVersion <Badge color="orange">Virtual</Badge>
+
+The C# version every test compiles with. Defaults to [Latest](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.csharp.languageversion.latest).
+
+#### Syntax
+
+```csharp
+public virtual Microsoft.CodeAnalysis.CSharp.LanguageVersion LanguageVersion { get; }
+```
+
+#### Property Value
+
+Type: `Microsoft.CodeAnalysis.CSharp.LanguageVersion`
+
+#### Remarks
+
+Override it to change the version for a whole class. To change it for one Microsoft.CodeAnalysis.Testing test, call
+[LanguageVersion)](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.testing.roslyn_analyzertestextensions.setlanguageversion`-1(microsoft.codeanalysis.testing.analyzertest{`-0},microsoft.codeanalysis.csharp.languageversion)) on the test.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RuntimeReferences
+
+The assemblies of the shared framework the tests run on, as metadata references.
+
+#### Syntax
+
+```csharp
+public static System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.MetadataReference> RuntimeReferences { get; }
+```
+
+#### Property Value
+
+Type: `System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.MetadataReference>`
+
+#### Remarks
+
+They are read from the running runtime's folder, once per process, so no test downloads a reference assembly package.
+Only the shared framework is included: the test host's own dependencies, such as the test framework and Roslyn, are not.
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConfigureTest <Badge color="orange">Virtual</Badge>
+
+Gives a Microsoft.CodeAnalysis.Testing test the references from [BreakdanceRoslynTestBase.GetReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#getreferences) and the language version
+from [BreakdanceRoslynTestBase.LanguageVersion](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#languageversion). Every factory in this class calls it.
+
+#### Syntax
+
+```csharp
+public virtual void ConfigureTest(Microsoft.CodeAnalysis.Testing.AnalyzerTest<Microsoft.CodeAnalysis.Testing.DefaultVerifier> test)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `test` | `Microsoft.CodeAnalysis.Testing.AnalyzerTest<Microsoft.CodeAnalysis.Testing.DefaultVerifier>` | The test to configure. |
+
+#### Remarks
+
+Override it to apply other settings to every test in a class, and call the base method first.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateAnalyzerTest
+
+Creates a test that runs an analyzer on *source* and expects exactly the given diagnostics.
+
+#### Syntax
+
+```csharp
+public Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateAnalyzerTest<TAnalyzer>(string source, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code to analyze, with markup such as `{|#0:name|}` for the expected locations. |
+| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | The diagnostics the analyzer must report. |
+
+#### Returns
+
+Type: `Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier>`
+The configured test. Add other files or settings, then call `RunAsync`.
+
+#### Type Parameters
+
+- `TAnalyzer` - The analyzer under test.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateCodeFixTest
+
+Creates a test that runs an analyzer on *source*, expects the given diagnostics, applies the code fix to
+them, and expects *fixedSource*.
+
+#### Syntax
+
+```csharp
+public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>(string source, string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code before the fix, with markup for the expected locations. |
+| `fixedSource` | `string` | The code after the fix. |
+| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | The diagnostics the analyzer must report before the fix. |
+
+#### Returns
+
+Type: `Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier>`
+The configured test. Add other files to `TestState` and `FixedState`, then call `RunAsync`.
+
+#### Type Parameters
+
+- `TAnalyzer` - The analyzer that reports the diagnostics.
+- `TCodeFix` - The code fix under test.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateGeneratorTest
+
+Creates a test that runs a source generator on *source* and compares its output with the files added to
+`TestState.GeneratedSources`.
+
+#### Syntax
+
+```csharp
+public Microsoft.CodeAnalysis.CSharp.Testing.CSharpSourceGeneratorTest<TGenerator, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateGeneratorTest<TGenerator>(string source) where TGenerator : new()
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code to run the generator on. |
+
+#### Returns
+
+Type: `Microsoft.CodeAnalysis.CSharp.Testing.CSharpSourceGeneratorTest<TGenerator, Microsoft.CodeAnalysis.Testing.DefaultVerifier>`
+The configured test. Add the expected generated files, then call `RunAsync`.
+
+#### Type Parameters
+
+- `TGenerator` - The generator under test.
+
+#### Remarks
+
+To read the generated files instead of listing them in advance, use `String})`.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReferences <Badge color="orange">Virtual</Badge>
+
+Gets the references every compilation in the class is given. Defaults to [BreakdanceRoslynTestBase.RuntimeReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#runtimereferences).
+
+#### Syntax
+
+```csharp
+public virtual System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference> GetReferences()
+```
+
+#### Returns
+
+Type: `System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference>`
+The metadata references.
+
+#### Examples
+
+```csharp
+public override IEnumerable&lt;MetadataReference&gt; GetReferences() =&gt;
+    base.GetReferences().Append(MetadataReference.CreateFromFile(typeof(MyLibraryType).Assembly.Location));
+```
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RunGenerator
+
+Runs a source generator on *source* and returns what it produced.
+
+#### Syntax
+
+```csharp
+public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
+| `source` | `string` | The code to run the generator on. Empty for none. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+
+#### Returns
+
+Type: `Microsoft.CodeAnalysis.GeneratorDriverRunResult`
+The run's result: each generator's sources, diagnostics, and tracked steps.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The generator threw. The exception it threw is the inner exception. |
+
+#### Examples
+
+```csharp
+var result = RunGenerator(new MyGenerator(), "partial class A { }", new Dictionary&lt;string, string&gt; { ["RootNamespace"] = "MyApp" });
+var source = result.Results.Single().GeneratedSources.Single(generated =&gt; generated.HintName == "A.g.cs").SourceText.ToString();
+```
+
+#### Remarks
+
+The compiler turns a generator's exception into a warning and drops its output, so a test that compares the output sees only
+missing files. This method reports the exception instead.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratorCaching
+
+Verifies that a source generator reuses its cached work when *source* is edited to
+*editedSource*.
+
+#### Syntax
+
+```csharp
+public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
+| `source` | `string` | The code the generator first runs on. |
+| `editedSource` | `string` | The same code after an edit that must not change the generator's input, such as a method body. |
+| `trackingNames` | `string[]` | The steps, named with `WithTrackingName`, whose outputs must be cached. Every output step is checked as well. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The generator threw, a named step does not exist, the generator registered no output, or an output was recomputed. |
+
+#### Remarks
+
+A step passes when each of its outputs is [Cached](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.incrementalsteprunreason.cached) or
+[Unchanged](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.incrementalsteprunreason.unchanged) on the second run. A step that carries a `Compilation`, a symbol or a
+syntax node is recomputed on every edit, and fails.
+

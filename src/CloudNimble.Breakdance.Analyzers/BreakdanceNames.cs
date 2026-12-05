@@ -28,6 +28,17 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         public const string PublicApiBaselineHelpersTypeName = "global::" + AssembliesNamespace + ".PublicApiBaselineHelpers";
 
+        /// <summary>
+        /// The name of the generated class that holds the Public API reports.
+        /// </summary>
+        public const string PublicApiReportsClassName = "BreakdancePublicApiReports";
+
+        /// <summary>
+        /// The fully qualified name of the generated class that holds each marked assembly's Public API report, one constant per
+        /// assembly, named by <c>BreakdancePublicApiGenerator.GetIdentifier</c>.
+        /// </summary>
+        public const string PublicApiReportsTypeName = "global::" + AssembliesNamespace + "." + PublicApiReportsClassName;
+
         #endregion
 
     }

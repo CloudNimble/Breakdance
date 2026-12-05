@@ -35,12 +35,15 @@ instead of the path it was loaded from, and lines end with `\n` on every platfor
 ## Examples
 
 A test project that references `MyLib` with `BreakdancePublicApi="Assembly"` on its `ProjectReference`
-gets a generated test that compares the live report with the baseline. This method writes that baseline:
+gets a generated test and a generated baseline writer, which use the report Breakdance writes at compile time; run
+`dotnet test -p:BreakdanceGenerate=true` to write the baseline. To keep a baseline of the reflection report instead, in a test
+of your own and a file of your own:
 ```csharp
 [BreakdanceBaseline(PerTfm = true)]
-public void WriteMyLibPublicApi(string projectPath, string tfm)
+public void WriteMyLibReflectionReport(string projectPath, string tfm)
 {
-    PublicApiBaselineHelpers.WriteBaseline(projectPath, tfm, "MyLib.dll", "Assembly");
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "MyLib.Reflection.txt"),
+        PublicApiBaselineHelpers.GetReport(Path.Combine(AppContext.BaseDirectory, "MyLib.dll"), "Assembly"));
 }
 ```
 
@@ -131,7 +134,7 @@ The baseline, with `\n` line endings.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline
 
-Writes the baseline for an assembly that sits in the test output directory.
+Writes the reflection report of an assembly that sits in the test output directory to its baseline path.
 
 #### Syntax
 
@@ -152,4 +155,45 @@ public static string WriteBaseline(string projectPath, string targetFramework, s
 
 Type: `string`
 The path of the baseline that was written.
+
+#### Remarks
+
+Do not use it for an assembly marked with `BreakdancePublicApi`: the generated test compares the report written at
+compile time with the same file, and the two reports differ. Breakdance writes that baseline itself (`String)`).
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteReport
+
+Writes the baseline for an assembly from a Public API report Breakdance wrote at compile time.
+
+#### Syntax
+
+```csharp
+public static string WriteReport(string projectPath, string targetFramework, string assemblyFileName, string report)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `projectPath` | `string` | The test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the report describes, such as `MyLib.dll`. |
+| `report` | `string` | The report, from the generated `BreakdancePublicApiReports` class. |
+
+#### Returns
+
+Type: `string`
+The path of the baseline that was written.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The report is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty: no report could be written at compile time. |
+
+#### Remarks
+
+The Breakdance generators call this for every assembly marked with `BreakdancePublicApi`. Their report is written by
+the compiler from the assembly's metadata, so it shows every C# feature the compiler knows, which the reflection-based
+`String)` does not.
 

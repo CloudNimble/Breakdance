@@ -50,20 +50,6 @@
         "icon": "code",
         "pages": [
           {
-            "group": "Breakdance",
-            "icon": "folder-tree",
-            "pages": [
-              {
-                "group": "Roslyn",
-                "icon": "folder-tree",
-                "pages": [
-                  "api-reference/Breakdance/Roslyn/index",
-                  "api-reference/Breakdance/Roslyn/BreakdanceRoslynTestBase"
-                ]
-              }
-            ]
-          },
-          {
             "group": "CloudNimble",
             "icon": "folder-tree",
             "pages": [
@@ -186,6 +172,14 @@
                     ]
                   },
                   {
+                    "group": "Roslyn",
+                    "icon": "folder-tree",
+                    "pages": [
+                      "api-reference/CloudNimble/Breakdance/Roslyn/index",
+                      "api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase"
+                    ]
+                  },
+                  {
                     "group": "Tools",
                     "icon": "folder-tree",
                     "pages": [
@@ -218,6 +212,21 @@
             "group": "Microsoft",
             "icon": "folder-tree",
             "pages": [
+              {
+                "group": "CodeAnalysis",
+                "icon": "folder-tree",
+                "pages": [
+                  {
+                    "group": "Testing",
+                    "icon": "folder-tree",
+                    "pages": [
+                      "api-reference/Microsoft/CodeAnalysis/Testing/index",
+                      "api-reference/Microsoft/CodeAnalysis/Testing/AnalyzerTest",
+                      "api-reference/Microsoft/CodeAnalysis/Testing/SolutionState"
+                    ]
+                  }
+                ]
+              },
               {
                 "group": "Extensions",
                 "icon": "folder-tree",

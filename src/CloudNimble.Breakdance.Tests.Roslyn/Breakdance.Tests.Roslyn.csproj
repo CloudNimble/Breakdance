@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>CloudNimble.Breakdance.Tests.Roslyn</AssemblyName>
+		<RootNamespace>CloudNimble.Breakdance.Tests.Roslyn</RootNamespace>
+		<TargetFrameworks>$(StandardTestTfms)</TargetFrameworks>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Extensions.MSTest2\Breakdance.Extensions.MSTest2.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Roslyn\Breakdance.Roslyn.csproj" BreakdancePublicApi="Assembly" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+	</ItemGroup>
+
+</Project>

@@ -26,6 +26,13 @@ Breakdance's source generators, analyzers and code fixes, in one `netstandard2.0
 - Generated code and helpers may use any feature up to that version. Do not write fallbacks for older versions, and do not raise C# 7.3 or .NET Framework language defaults as a concern.
 - To raise the minimum, change that one constant; the analyzer, code fix, message and tests follow it. Update the version named in `breakdance-diagnostics.mdx` too.
 
+## Public API report
+
+- `PublicApiReportWriter` writes the report at compile time from the marked reference's metadata; spec 08 describes it. The generated tests and baseline writers read it from the generated `BreakdancePublicApiReports` class.
+- C# features newer than Roslyn 4.8 are read from the attributes and types the compiler writes into metadata (`[ParamCollection]`, `<G>$` extension groupings and `[ExtensionMarker]`, `op_*Assignment` methods, `[Union]`, `[IsClosedType]`). Support a new feature the same way, and add it to the C# 15 library in `PublicApiReportWriterTests` and to `ExpectedReports/`.
+- Do not raise the analyzers' Roslyn version to read a feature. If one cannot be read from metadata, follow spec 07 (a second, Roslyn-versioned analyzer build).
+- The reflection writer in `Breakdance.Assemblies` (`ReadableTypeOutputFactory`) stays for code that calls `PublicApiHelpers` directly; fix its bugs there, but add new language features only here.
+
 ## Generated code
 
 - Every type a generator emits goes in `CloudNimble.Breakdance.Assemblies` (`BreakdanceNames.AssembliesNamespace`), so anything that imports that namespace sees it alongside the package's own types.

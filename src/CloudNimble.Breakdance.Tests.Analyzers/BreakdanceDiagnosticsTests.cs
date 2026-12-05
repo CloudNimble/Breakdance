@@ -83,6 +83,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK1000 Breakdance.Generators, Signatures",
                 "BREAK2001 Breakdance.EntryPoint, VSTest takeover",
                 "BREAK3000 Breakdance.PublicApi, Opt-in values",
+                "BREAK3001 Breakdance.PublicApi, Opt-in values",
                 "BREAK3100 Breakdance.PublicApi, Attribute forms",
                 "BREAK3101 Breakdance.PublicApi, Attribute forms",
                 "BREAK4000 Breakdance.Http, Requests",

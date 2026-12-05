@@ -22,6 +22,10 @@
         <ProjectReference Include="..\CloudNimble.Breakdance.Tools\Breakdance.Tools.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Update="ExpectedReports\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <!-- EasyAF.MSBuild 5.0.0's buildTransitive targets inject Microsoft.Build.* 17.14.*, but its own nuspec requires >= 18.9.6,
          which fails restore with NU1605. Remove once EasyAF.MSBuild ships targets that match its dependencies. -->
     <ItemGroup>

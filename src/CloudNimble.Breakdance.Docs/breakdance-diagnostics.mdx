@@ -164,6 +164,7 @@ baselines.
 | Rule ID | Title | Severity |
 |---------|-------|----------|
 | [BREAK3000](#break3000) | Invalid BreakdancePublicApi value | Error |
+| [BREAK3001](#break3001) | Public API assembly is not referenced | Warning |
 
 #### BREAK3000
 
@@ -180,6 +181,27 @@ attribute, the error is reported at the attribute.
 
 ```xml Incorrect
 <ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="MyLibrary.Models.*,,MyLibrary.Widget" />
+```
+</CodeGroup>
+
+#### BREAK3001
+
+An assembly marked with `BreakdancePublicApi` is not one of the project's references. Breakdance writes the Public API report
+at compile time, from the assemblies the compiler references, so it cannot read this one. This happens when
+`[BreakdancePublicApi<T>]` names a type declared in the test project itself. The generated test and baseline writer fail
+with a message that points here.
+
+**Fix:** mark a type from the assembly you want to track, and reference that assembly:
+
+<CodeGroup>
+```csharp Correct
+[BreakdancePublicApi<MyLibrary.Widget>]
+public class PublicApiTests { }
+```
+
+```csharp Incorrect
+[BreakdancePublicApi<PublicApiTests>]
+public class PublicApiTests { }
 ```
 </CodeGroup>
 

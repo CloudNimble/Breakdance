@@ -356,10 +356,10 @@ namespace CloudNimble.Breakdance.Analyzers
                 sb.AppendLine("    {");
                 foreach (var (reference, method) in publicApiWriters)
                 {
-                    sb.AppendLine($"        /// <summary>Writes Baselines/&lt;tfm&gt;/{Path.GetFileNameWithoutExtension(reference.AssemblyFileName)}.txt from the {reference.AssemblyFileName} in the output directory.</summary>");
+                    sb.AppendLine($"        /// <summary>Writes Baselines/&lt;tfm&gt;/{Path.GetFileNameWithoutExtension(reference.AssemblyFileName)}.txt from the report of {reference.AssemblyFileName} written at compile time.</summary>");
                     sb.AppendLine($"        [global::{BreakdanceNames.AssembliesNamespace}.{BaselineAttributeShortName}({PerTfmPropertyName} = true)]");
                     sb.AppendLine($"        public static void {method}(string projectPath, string tfm) =>");
-                    sb.AppendLine($"            {BreakdanceNames.PublicApiBaselineHelpersTypeName}.WriteBaseline(projectPath, tfm, {Literal(reference.AssemblyFileName)}, {Literal(reference.Filter)});");
+                    sb.AppendLine($"            {BreakdanceNames.PublicApiBaselineHelpersTypeName}.WriteReport(projectPath, tfm, {Literal(reference.AssemblyFileName)}, {BreakdanceNames.PublicApiReportsTypeName}.{GetIdentifier(reference.AssemblyFileName)});");
                 }
 
                 sb.AppendLine("    }");

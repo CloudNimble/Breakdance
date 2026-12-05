@@ -1,0 +1,66 @@
+---
+title: SolutionState
+description: "Extension methods for SolutionState from Microsoft.CodeAnalysis.Analyzer.Testing"
+icon: file-brackets-curly
+keywords: ['SolutionState', 'Microsoft.CodeAnalysis.Testing.SolutionState', 'Microsoft.CodeAnalysis.Testing', 'error']
+---
+
+## Definition
+
+**Assembly:** Microsoft.CodeAnalysis.Analyzer.Testing.dll
+
+**Namespace:** Microsoft.CodeAnalysis.Testing
+
+## Syntax
+
+```csharp
+Microsoft.CodeAnalysis.Testing.SolutionState
+```
+
+## Summary
+
+This type is defined in Microsoft.CodeAnalysis.Analyzer.Testing.
+
+## Remarks
+
+See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.testing.solutionstate) for more information about the rest of the API.
+
+## Methods
+
+### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddBuildProperty <Badge color="green">Extension</Badge>
+
+<Note>Extension method from `Microsoft.CodeAnalysis.Testing.Roslyn_SolutionStateExtensions`</Note>
+
+Gives the analyzers and generators under test an MSBuild property, as a project's `CompilerVisibleProperty` item does.
+
+#### Syntax
+
+```csharp
+public static Microsoft.CodeAnalysis.Testing.SolutionState AddBuildProperty(Microsoft.CodeAnalysis.Testing.SolutionState state, string name, string value)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `state` | `Microsoft.CodeAnalysis.Testing.SolutionState` | The test state, such as `TestState` or `FixedState`. |
+| `name` | `string` | The MSBuild property's name, without the `build_property.` prefix. |
+| `value` | `string` | The property's value. |
+
+#### Returns
+
+Type: `Microsoft.CodeAnalysis.Testing.SolutionState`
+The same *state*, so calls can be chained.
+
+#### Examples
+
+```csharp
+var test = CreateGeneratorTest&lt;MyGenerator&gt;(source);
+test.TestState.AddBuildProperty("RootNamespace", "MyApp").AddBuildProperty("Configuration", "Release");
+```
+
+#### Remarks
+
+Each property is written to its own global analyzer config file, so a test can add any number of them. The value reaches
+the code under test through `AnalyzerConfigOptionsProvider.GlobalOptions` as `build_property.{name}`.
+

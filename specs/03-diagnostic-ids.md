@@ -111,6 +111,7 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK2002` | VSTest takeover | Baselines were requested but `BreakdanceEntryPoint` is `false`, so nothing is generated (§16 #9, if a diagnostic is chosen) | Warning | None | Proposed |
 | `BREAK2100` | Microsoft.Testing.Platform entry points | `GenerateTestingPlatformEntryPoint=false` and the custom `Main` does not call `AddSelfRegisteredExtensions` | Warning | `BREAK0120` | Proposed |
 | `BREAK3000` | Opt-in values | A `BreakdancePublicApi` value or `Filter` is empty, has an empty entry, or has a character no type name can have | Error | `BREAK0112` | Built |
+| `BREAK3001` | Opt-in values | An assembly marked with `BreakdancePublicApi` is not one of the project's references, so its report cannot be written at compile time | Warning | (new) | Built |
 | `BREAK3100` | Attribute forms | The generic attribute in a project with a .NET Framework target | Warning | `BREAK0113` | Built |
 | `BREAK3101` | Attribute forms | The non-generic attribute in a project without a .NET Framework target | Warning | `BREAK0114` | Built |
 | `BREAK4000` | Requests | A request line error in a `.http` file | Error | `DOTHTTP001` | Built |
@@ -137,7 +138,7 @@ The next id in each sub-band:
 | | Scheduling | `BREAK1200` |
 | Entry points | VSTest takeover | `BREAK2003` |
 | | Microsoft.Testing.Platform entry points | `BREAK2101` |
-| Public API baselines | Opt-in values | `BREAK3001` |
+| Public API baselines | Opt-in values | `BREAK3002` |
 | | Attribute forms | `BREAK3102` |
 | HTTP files | Requests | `BREAK4002` |
 | | Headers and bodies | `BREAK4102` |

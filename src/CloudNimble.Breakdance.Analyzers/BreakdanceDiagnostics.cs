@@ -88,6 +88,17 @@ namespace CloudNimble.Breakdance.Analyzers
         public const string PublicApiCategory = "Breakdance.PublicApi";
 
         /// <summary>
+        /// BREAK3001: an assembly marked with BreakdancePublicApi is not one of the project's references, so no report can be read.
+        /// </summary>
+        public static readonly DiagnosticDescriptor PublicApiAssemblyNotReferenced = new(
+            "BREAK3001",
+            "Public API assembly is not referenced",
+            "The Public API of {0} cannot be read, because the project does not reference that assembly. Reference the assembly that declares the marked type.",
+            PublicApiCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// BREAK3000: a BreakdancePublicApi metadata value or attribute filter is malformed.
         /// </summary>
         public static readonly DiagnosticDescriptor PublicApiFilterInvalid = new(
