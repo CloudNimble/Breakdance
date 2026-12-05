@@ -230,6 +230,71 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
         }
 
         [TestMethod]
+        public void RunGenerator_GivesTheGeneratorTheAdditionalFiles()
+        {
+            var result = RunGenerator(new AdditionalFileNamesGenerator(), "class A { }", additionalFiles: new Dictionary<string, string>
+            {
+                ["C:\\Project\\b.txt"] = "two",
+                ["C:\\Project\\a.txt"] = "one",
+            });
+
+            result.Results.Single().GeneratedSources.Single().SourceText.ToString().Should().Be("// a.txt,b.txt");
+        }
+
+        [TestMethod]
+        public void VerifyGeneratorCaching_WithAdditionalFiles_PassesWhenTheGeneratorDoesNotUseTheEditedText()
+        {
+            // Only a.txt's text changes, and the generator reads names only, so its name step must report Unchanged.
+            VerifyGeneratorCaching(
+                new AdditionalFileNamesGenerator(),
+                "class A { }",
+                "class A { void M() { } }",
+                [AdditionalFileNamesGenerator.NamesStep],
+                additionalFiles: new Dictionary<string, string> { ["a.txt"] = "one", ["b.txt"] = "same" },
+                editedAdditionalFiles: new Dictionary<string, string> { ["a.txt"] = "two", ["b.txt"] = "same" });
+        }
+
+        [TestMethod]
+        public void VerifyGeneratorCaching_WithAdditionalFiles_FailsWhenTheGeneratorReadsTheEditedText()
+        {
+            FluentActions.Invoking(() => VerifyGeneratorCaching(
+                    new AdditionalFileContentsGenerator(),
+                    "class A { }",
+                    "class A { }",
+                    [AdditionalFileContentsGenerator.ContentsStep],
+                    additionalFiles: new Dictionary<string, string> { ["a.txt"] = "one" },
+                    editedAdditionalFiles: new Dictionary<string, string> { ["a.txt"] = "two" }))
+                .Should().Throw<InvalidOperationException>()
+                .WithMessage($"*'{AdditionalFileContentsGenerator.ContentsStep}' output was Modified*");
+        }
+
+        [TestMethod]
+        public void VerifyGeneratorCaching_WithAdditionalFiles_KeepsFilesCachedAcrossACodeEdit()
+        {
+            // Without editedAdditionalFiles the same instances stay in the driver, so even the generator that reads text is cached.
+            VerifyGeneratorCaching(
+                new AdditionalFileContentsGenerator(),
+                "class A { }",
+                "class A { void M() { } }",
+                [AdditionalFileContentsGenerator.ContentsStep],
+                additionalFiles: new Dictionary<string, string> { ["a.txt"] = "one" });
+        }
+
+        [TestMethod]
+        public void VerifyGeneratorCaching_WithAdditionalFiles_FailsWhenAFileIsAdded()
+        {
+            FluentActions.Invoking(() => VerifyGeneratorCaching(
+                    new AdditionalFileNamesGenerator(),
+                    "class A { }",
+                    "class A { }",
+                    [AdditionalFileNamesGenerator.NamesStep],
+                    additionalFiles: new Dictionary<string, string> { ["a.txt"] = "one" },
+                    editedAdditionalFiles: new Dictionary<string, string> { ["a.txt"] = "one", ["b.txt"] = "new" }))
+                .Should().Throw<InvalidOperationException>()
+                .WithMessage($"*'{AdditionalFileNamesGenerator.NamesStep}' output was New*");
+        }
+
+        [TestMethod]
         public void VerifyGeneratorCaching_FailsForAStepThatDoesNotExist()
         {
             FluentActions.Invoking(() => VerifyGeneratorCaching(new ClassNamesGenerator(), "class A { }", "class A { void M() { } }", ["Missing"]))

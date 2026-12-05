@@ -176,7 +176,8 @@
                     "icon": "folder-tree",
                     "pages": [
                       "api-reference/CloudNimble/Breakdance/Roslyn/index",
-                      "api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase"
+                      "api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase",
+                      "api-reference/CloudNimble/Breakdance/Roslyn/GeneratorBaselineHelpers"
                     ]
                   },
                   {

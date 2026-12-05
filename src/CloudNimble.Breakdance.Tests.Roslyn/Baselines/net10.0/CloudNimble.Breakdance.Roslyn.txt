@@ -23,9 +23,32 @@ public abstract class CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase : C
 
 	public virtual System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference> GetReferences()
 
-	public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+	public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null)
 
-	public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+	public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
+
+	public static void VerifyExportAttributes(System.Reflection.Assembly assembly, string language = "C#")
+
+	public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorDriverRunResult result)
+
+	public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null, System.Collections.Generic.IReadOnlyDictionary<string, string> editedAdditionalFiles = null)
+
+	public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null) where TGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+
+	public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.TimeSpan? allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+
+}
+
+public static class CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers
+{
+
+	public const string GeneratorsFolderName = "Generators"
+
+	public static string GetBaselineFolder(string rootPath, string name)
+
+	public static void VerifyBaseline(string name, Microsoft.CodeAnalysis.GeneratorDriverRunResult result, System.Type generator = null, string rootPath = null)
+
+	public static string WriteBaseline(string projectPath, string name, Microsoft.CodeAnalysis.GeneratorDriverRunResult result, System.Type generator = null)
 
 }
 

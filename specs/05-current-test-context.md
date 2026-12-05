@@ -58,11 +58,11 @@ public class OrdersTests : AspNetCoreBreakdanceTestBase
 
 ### 3.1 What is generated when
 
-| References | Generated |
-|---|---|
-| Exactly one of MSTest 3.10+, NUnit, xUnit v3, TUnit | Accessor (and the MSTest hook) |
-| No supported framework, more than one, or xUnit v2 | Nothing |
-| `System.Net.Http` referenced and `Breakdance.Extensions.MSTest2` not | The logging extension as well |
+| References | Generated | Status |
+|---|---|---|
+| Exactly one of MSTest 3.10+, NUnit, xUnit v3, TUnit | Accessor (and the MSTest hook) | Built and Verified |
+| No supported framework, more than one, or xUnit v2 | Nothing | Built and Verified |
+| `System.Net.Http` referenced and `Breakdance.Extensions.MSTest2` not | The logging extension as well | Built and Verified |
 
 The extension is left out while `Breakdance.Extensions.MSTest2` is referenced because its `LogAndReturnMessageContentAsync` has the same signature: both would make every call ambiguous (CS0121).
 
@@ -101,21 +101,21 @@ Framework-specific behavior is tested in `CloudNimble.Breakdance.Tests.MSTest`, 
 
 What those projects cannot run is tested by `CurrentTestContext_InMSTest_FollowsEveryStageOfTheTestLifecycle` in `Tests.Analyzers`, which builds and runs a consumer project: VSTest (the solution's `dotnet test` runs in Microsoft.Testing.Platform mode), and `[Retry]`, whose deliberately failing first attempt MSTest 4.5 reports as a failed result.
 
-| Behavior | MSTest | NUnit | xUnit v3 | TUnit |
-|---|---|---|---|---|
-| The test body, after `await`, after `ConfigureAwait(false)`, inside `Task.Run`, on a new `Thread` | Each test's own context | Same | Same | Same |
-| A helper class that derives from nothing | Reaches it by its bare name | Same | Same | Same |
-| The logging extension, with and without content | Returns the content, or an empty string | Same | Same | Same |
-| Setup and teardown | Constructor, `[TestInitialize]`, `[TestCleanup]` | `[SetUp]`, `[TearDown]` | Constructor | `[Before(Test)]`, `[After(Test)]` |
-| Data-driven tests | `[DataRow]` sees its row | `[TestCase]` sees its case | `[Theory]` | `[Arguments]` sees its arguments |
-| Two tests held at a barrier until both run | Each sees its own | Same | Same | Same |
-| `[Timeout]` | The test's own context | | | |
-| The same instance as a `TestContext` property MSTest populates | Yes | | | |
-| A user's own `[GlobalTestInitialize]` | Still runs | | | |
-| `[ClassInitialize]` | Throws: there is no current test | | | |
-| VSTest on net48; each `[Retry]` attempt | `Tests.Analyzers` | | | |
-| `[AssemblyInitialize]` | Throws (prototype) | | | |
-| `[STATestMethod]` | The test's own context (prototype, Windows only; STA threads are Windows-only) | | | |
+| Behavior | Status | MSTest | NUnit | xUnit v3 | TUnit |
+|---|---|---|---|---|---|
+| The test body, after `await`, after `ConfigureAwait(false)`, inside `Task.Run`, on a new `Thread` | Verified | Each test's own context | Same | Same | Same |
+| A helper class that derives from nothing | Verified | Reaches it by its bare name | Same | Same | Same |
+| The logging extension, with and without content | Verified | Returns the content, or an empty string | Same | Same | Same |
+| Setup and teardown | Verified | Constructor, `[TestInitialize]`, `[TestCleanup]` | `[SetUp]`, `[TearDown]` | Constructor | `[Before(Test)]`, `[After(Test)]` |
+| Data-driven tests | Verified | `[DataRow]` sees its row | `[TestCase]` sees its case | `[Theory]` | `[Arguments]` sees its arguments |
+| Two tests held at a barrier until both run | Verified | Each sees its own | Same | Same | Same |
+| `[Timeout]` | Verified | The test's own context | | | |
+| The same instance as a `TestContext` property MSTest populates | Verified | Yes | | | |
+| A user's own `[GlobalTestInitialize]` | Verified | Still runs | | | |
+| `[ClassInitialize]` | Verified | Throws: there is no current test | | | |
+| VSTest on net48; each `[Retry]` attempt | Verified | `Tests.Analyzers` | | | |
+| `[AssemblyInitialize]` | Verified (`CurrentTestContext_InAssemblyInitialize_Throws`) | Throws: there is no current test | | | |
+| `[STATestMethod]` | Verified (`CurrentTestContext_OnAnStaThread_IsThisTest`, Windows only; STA threads are Windows-only) | The test's own context | | | |
 
 ## 5. Migrating from Breakdance.Extensions.MSTest2
 
@@ -125,11 +125,13 @@ What those projects cannot run is tested by `CurrentTestContext_InMSTest_Follows
 
 ## 6. Limits
 
-- C# 10 or later for `global using static`; Breakdance requires C# 14 (`BREAK0400`).
-- MSTest before 3.10 and xUnit v2 get nothing.
-- A project that declares its own type named `CurrentTestContext` gets an ambiguity error.
-- In MSTest, a library the test project references cannot use the test project's `CurrentTestContext`, because each assembly generates its own and only the test assembly's hook runs.
-- Work started inside a test that outlives it keeps that test's context, because `AsyncLocal` flows into it.
+| Limit | Status |
+|---|---|
+| C# 10 or later for `global using static`; Breakdance requires C# 14 (`BREAK0400`) | Accepted; BREAK0400 reports older versions |
+| MSTest before 3.10 and xUnit v2 get nothing | Accepted |
+| A project that declares its own type named `CurrentTestContext` gets an ambiguity error | Accepted |
+| In MSTest, a library the test project references cannot use the test project's `CurrentTestContext`, because each assembly generates its own and only the test assembly's hook runs | Accepted |
+| Work started inside a test that outlives it keeps that test's context, because `AsyncLocal` flows into it | Accepted |
 
 ---
 

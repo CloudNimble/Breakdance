@@ -232,7 +232,7 @@ Runs a source generator on *source* and returns what it produced.
 #### Syntax
 
 ```csharp
-public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null)
 ```
 
 #### Parameters
@@ -242,6 +242,7 @@ public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.Co
 | `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
 | `source` | `string` | The code to run the generator on. Empty for none. |
 | `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The project's `AdditionalFiles`, by path, with their text. |
 
 #### Returns
 
@@ -266,6 +267,124 @@ var source = result.Results.Single().GeneratedSources.Single(generated =&gt; gen
 The compiler turns a generator's exception into a warning and drops its output, so a test that compares the output sees only
 missing files. This method reports the exception instead.
 
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyAnalyzerRunsWithoutWorkspacesAsync
+
+Verifies that an analyzer runs on *source* with only the Roslyn assemblies the command-line compiler
+loads, so it works in `dotnet build` and not only in the IDE.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = null) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code to analyze; choose code that reaches every path you want checked. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the analyzer reads, by name without the `build_property.` prefix. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancels the analysis. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+A task that completes when the analyzer has run.
+
+#### Type Parameters
+
+- `TAnalyzer` - The analyzer under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The analyzer needed an assembly the compiler does not load, or threw. |
+
+#### Examples
+
+```csharp
+[TestMethod]
+public Task NamingAnalyzer_RunsInTheCommandLineCompiler() =&gt;
+    VerifyAnalyzerRunsWithoutWorkspacesAsync&lt;NamingAnalyzer&gt;("class Bad { }", cancellationToken: CurrentTestContext.CancellationToken);
+```
+
+#### Remarks
+
+The analyzer's assembly is loaded again, in an isolated context where every `Microsoft.CodeAnalysis.*` assembly
+except `Microsoft.CodeAnalysis` and `Microsoft.CodeAnalysis.CSharp` fails to load, as in `csc`. Roslyn's
+RS1038 warns about such a reference at compile time, but cannot tell whether the analyzer ever touches it; this runs the
+analyzer and finds out. Only the code paths *source* reaches are checked. Code fixes run only in the IDE,
+so they may use Workspaces and are not checked.
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyExportAttributes
+
+Verifies that every analyzer, suppressor, code fix, refactoring and source generator in an assembly carries the attribute
+that exports it for *language*, and that the attribute's values are valid.
+
+#### Syntax
+
+```csharp
+public static void VerifyExportAttributes(System.Reflection.Assembly assembly, string language = "C#")
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `assembly` | `System.Reflection.Assembly` | The assembly that ships the analyzers. |
+| `language` | `string` | The language each one must be exported for. Defaults to C#. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | At least one type is not exported for the language, or its attribute is invalid. |
+
+#### Examples
+
+```csharp
+[TestMethod]
+public void Analyzers_AreAllExported() =&gt; VerifyExportAttributes(typeof(NamingAnalyzer).Assembly);
+```
+
+#### Remarks
+
+Without its attribute, an analyzer or generator compiles and passes every test that creates it directly, but no compiler
+or IDE ever runs it. Each concrete type is checked against its attribute: `[DiagnosticAnalyzer]`,
+`[ExportCodeFixProvider]`, `[ExportCodeRefactoringProvider]`, or `[Generator]`.
+
+For code fixes and refactorings, every `DocumentKinds` entry must name a [TextDocumentKind](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.textdocumentkind) and the list
+must not be empty, and every `DocumentExtensions` entry must start with a period, as Roslyn's documentation requires.
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratedCodeIsMarked
+
+Verifies that every file a generator run produced is marked as generated code, so analyzers and the IDE treat it as such.
+
+#### Syntax
+
+```csharp
+public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorDriverRunResult result)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | At least one file is marked neither by its name nor by a comment. |
+
+#### Remarks
+
+The rules are Roslyn's own (`GeneratedCodeUtilities`): a hint name that ends with `.g.cs`, `.g.i.cs`,
+`.generated.cs` or `.designer.cs`, or starts with `TemporaryGeneratedFile_`; or a comment before the first
+line of code that contains `&lt;auto-generated` or `&lt;autogenerated`.
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratorCaching
 
 Verifies that a source generator reuses its cached work when *source* is edited to
@@ -274,7 +393,7 @@ Verifies that a source generator reuses its cached work when *source* is edited 
 #### Syntax
 
 ```csharp
-public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null, System.Collections.Generic.IReadOnlyDictionary<string, string> editedAdditionalFiles = null)
 ```
 
 #### Parameters
@@ -286,6 +405,9 @@ public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator 
 | `editedSource` | `string` | The same code after an edit that must not change the generator's input, such as a method body. |
 | `trackingNames` | `string[]` | The steps, named with `WithTrackingName`, whose outputs must be cached. Every output step is checked as well. |
 | `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The project's `AdditionalFiles`, by path, with their text. |
+| `editedAdditionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | Every additional file after the edit, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave them as they are. A file whose text is the same
+stays unchanged; a missing file is removed, and a new one is added. |
 
 #### Exceptions
 
@@ -293,9 +415,87 @@ public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator 
 |-----------|-------------|
 | `InvalidOperationException` | The generator threw, a named step does not exist, the generator registered no output, or an output was recomputed. |
 
+#### Examples
+
+A generator that reads only the names of its additional files must not run again when one file's text changes:
+```csharp
+VerifyGeneratorCaching(new FileNamesGenerator(), "class A { }", "class A { }",
+    additionalFiles: new Dictionary&lt;string, string&gt; { ["a.txt"] = "one" },
+    editedAdditionalFiles: new Dictionary&lt;string, string&gt; { ["a.txt"] = "two" });
+```
+
 #### Remarks
 
 A step passes when each of its outputs is [Cached](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.incrementalsteprunreason.cached) or
 [Unchanged](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.incrementalsteprunreason.unchanged) on the second run. A step that carries a `Compilation`, a symbol or a
-syntax node is recomputed on every edit, and fails.
+syntax node is recomputed on every edit, and fails. To edit only additional files, pass the same code twice.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratorRunsWithoutWorkspaces
+
+Verifies that a source generator runs on *source* with only the Roslyn assemblies the command-line
+compiler loads, so it works in `dotnet build` and not only in the IDE.
+
+#### Syntax
+
+```csharp
+public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null) where TGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code to run the generator on; choose code that reaches every path you want checked. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+
+#### Type Parameters
+
+- `TGenerator` - The generator under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The generator needed an assembly the compiler does not load, or threw. |
+
+#### Remarks
+
+See `CancellationToken)`: the generator's assembly is loaded again in an isolated context
+that refuses every `Microsoft.CodeAnalysis.*` assembly `csc` does not ship. Only the code paths
+*source* reaches are checked.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratorStopsWhenCancelled
+
+Verifies that a source generator stops soon after its run is cancelled, as the IDE does on every keystroke.
+
+#### Syntax
+
+```csharp
+public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Nullable<System.TimeSpan> allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
+| `source` | `string` | Code that keeps the generator busy for longer than *allowed*. |
+| `allowed` | `System.Nullable<System.TimeSpan>` | How long the generator may keep running after cancellation. Defaults to 100 milliseconds. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The generator kept running past *allowed*, or ran to the end and ignored the cancellation. |
+
+#### Remarks
+
+A generator that ignores its `CancellationToken` holds up the IDE (dotnet/runtime#68353). The generator runs once to
+warm up and once to measure. A run that takes no longer than *allowed* passes, because it cannot keep
+anyone waiting longer than that. Otherwise a third run is cancelled halfway through, and the generator must stop within
+*allowed* by throwing [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception).
+
+The check measures time, so give it a source that keeps the generator busy for well over *allowed*, and
+an *allowed* with room for a slow build machine.
 

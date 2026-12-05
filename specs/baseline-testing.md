@@ -1,5 +1,7 @@
 # Baseline Testing with Breakdance
 
+Status: Current. A usage guide that describes what is built; the status of each piece is in [02-baseline-generation.md](02-baseline-generation.md).
+
 ## Overview
 
 A baseline is a file tests compare real output against: a container's registrations, a configuration dump, a public API surface. Breakdance generates baseline files by running `[BreakdanceBaseline]` methods inside the test project, on every target framework the project builds, and tests fail when output drifts from them. The design is in [02-baseline-generation.md](02-baseline-generation.md); the user documentation is `src/CloudNimble.Breakdance.Docs/guides/baselines.mdx`.

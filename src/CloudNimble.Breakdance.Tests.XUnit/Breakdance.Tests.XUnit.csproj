@@ -20,6 +20,16 @@
         <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
     </ItemGroup>
 
+    <!-- Breakdance.Roslyn targets net10.0 and later, so its tests run in those builds only. -->
+    <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">
+        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" />
+        <ProjectReference Include="..\CloudNimble.Breakdance.Roslyn\Breakdance.Roslyn.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+        <Compile Remove="BreakdanceRoslynTestBaseTests.cs" />
+    </ItemGroup>
+
     <!-- Remove the MSTest package and attribute Directory.Build.props adds: with two frameworks, Breakdance generates no
          CurrentTestContext. -->
     <ItemGroup>

@@ -1,5 +1,7 @@
 # Investigation: Per-TFM Baseline Generation
 
+Status: Complete. This is a record of experiments, so its tables hold observed results rather than work items; what was built from them, and its status, is in [02-baseline-generation.md](02-baseline-generation.md). Items still untested are under [Not Tested](#not-tested).
+
 Findings from prototyping how `[BreakdanceManifestGenerator]` methods can be executed so that each target framework (TFM) produces its own baselines on its own runtime. Every result below was observed by running it. Items that were not run are listed under [Not Tested](#not-tested).
 
 ## Environment
@@ -724,23 +726,23 @@ All under `prototypes/` (uncommitted).
 
 ## Not Tested
 
-| Item |
-|---|
-| xUnit v3 packages that use MTP 1.x (e.g. plain `xunit.v3` without `-mtp-v2`) |
-| TFMs older than net10.0 (other than net48) |
-| A default TFM (Section 11) that is not in the project's `TargetFrameworks` |
-| TUnit and the MTP custom-`Main` projects against the packaged build (Section 20) |
-| Consuming the package from an SDK older than the one that built it (the analyzer references Microsoft.CodeAnalysis.CSharp 4.8.0) |
-| Registering an MTP tool via the internal `TestApplicationBuilder` |
-| Running generators from Test Explorer |
-| `BreakdancePublicApi` values containing `;` |
-| `CompilerVisibleItemMetadata` values in Visual Studio design-time builds |
-| A `[BreakdancePublicApi<T>]` attribute alternative |
-| Generating Public API baseline methods or verification tests from `BreakdancePublicApi` |
-| Non-Windows hosts |
-| Default-on takeover in Visual Studio Test Explorer and design-time builds |
-| Default-on takeover in VSTest projects targeting net8.0 / net9.0 |
-| A project that references a net48 VSTest test project (its output becomes an executable with a `.dll` name) |
-| `EnableGenerators` on the real `BreakdanceTestAssemblyAttribute` (Section 17 used a stand-in attribute) |
-| Forwarding to a `StartupObject` that names a nested type (`Outer+Inner`) or a type in a referenced assembly |
-| Fixie, Expecto, NUnitLite, and Reqnroll projects (not in the local NuGet cache) |
+| Item | Status |
+|---|---|
+| xUnit v3 packages that use MTP 1.x (e.g. plain `xunit.v3` without `-mtp-v2`) | Open for xUnit v3 itself; BREAK0100 rejects MTP 1.x assemblies, verified with NUnit3TestAdapter 5.2.0 |
+| TFMs older than net10.0 (other than net48) | Open |
+| A default TFM (Section 11) that is not in the project's `TargetFrameworks` | Done: falls back to the highest TFM (`GenerateBaselines_RunsPerTfmEverywhereAndTheRestOnTheDefaultTargetFramework`), and an explicit value warns with BREAK0300 |
+| TUnit and the MTP custom-`Main` projects against the packaged build (Section 20) | Open; both are tested against the repository's build output (`Tests.TUnit`, BREAK2100's tests) |
+| Consuming the package from an SDK older than the one that built it (the analyzer references Microsoft.CodeAnalysis.CSharp 4.8.0) | Open |
+| Registering an MTP tool via the internal `TestApplicationBuilder` | Not planned (spec 02 non-goal) |
+| Running generators from Test Explorer | Not planned (spec 02 non-goal) |
+| `BreakdancePublicApi` values containing `;` | Open |
+| `CompilerVisibleItemMetadata` values in Visual Studio design-time builds | Open |
+| A `[BreakdancePublicApi<T>]` attribute alternative | Done: built (spec 02 §7, §9) |
+| Generating Public API baseline methods or verification tests from `BreakdancePublicApi` | Done: built (spec 02 §9) |
+| Non-Windows hosts | Open |
+| Default-on takeover in Visual Studio Test Explorer and design-time builds | Open |
+| Default-on takeover in VSTest projects targeting net8.0 / net9.0 | Open |
+| A project that references a net48 VSTest test project (its output becomes an executable with a `.dll` name) | Open |
+| `EnableGenerators` on the real `BreakdanceTestAssemblyAttribute` (Section 17 used a stand-in attribute) | Not needed: `EnableGenerators` was removed (spec 02 §16 #8) |
+| Forwarding to a `StartupObject` that names a nested type (`Outer+Inner`) or a type in a referenced assembly | Open |
+| Fixie, Expecto, NUnitLite, and Reqnroll projects (not in the local NuGet cache) | Open |

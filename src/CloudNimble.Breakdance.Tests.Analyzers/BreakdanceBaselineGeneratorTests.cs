@@ -374,6 +374,46 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        [DataRow(true, DisplayName = "Microsoft.Testing.Platform: rejected")]
+        [DataRow(false, DisplayName = "VSTest: exempt")]
+        public void Build_WithAnAdapterOnMicrosoftTestingPlatform1_ReportsBreak0100OnlyOnMicrosoftTestingPlatform(bool testingPlatform)
+        {
+            // NUnit3TestAdapter 5.x brings Microsoft.Testing.Extensions.* 1.9.0 (spec 01 §13). VSTest projects never run on the
+            // platform, so the same adapter is fine there.
+            _testProject.WriteSdkProject(
+                $"<TargetFramework>net10.0</TargetFramework>{(testingPlatform ? "<EnableNUnitRunner>true</EnableNUnitRunner>" : string.Empty)}",
+                """
+                namespace Consumer
+                {
+                    [NUnit.Framework.TestFixture]
+                    public class Tests
+                    {
+                        [NUnit.Framework.Test]
+                        public void Passes() { }
+                    }
+                }
+                """,
+                $"""
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="NUnit" Version="4.*" />
+                <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
+                """);
+
+            var (exitCode, output) = _testProject.Build();
+
+            if (testingPlatform)
+            {
+                exitCode.Should().NotBe(0, output);
+                output.Should().MatchRegex(@"error BREAK0100: Breakdance requires Microsoft\.Testing\.Platform 2\.0, but the project references 'Microsoft\.Testing\.Extensions\.\w+ 1\.9\.0\.0'\. Update the test framework packages to versions built on Microsoft\.Testing\.Platform 2\.");
+            }
+            else
+            {
+                output.Should().NotContain("BREAK0100", "VSTest projects are exempt");
+            }
+        }
+
+        [TestMethod]
         public void GenerateBaselines_WithAFailingGenerator_RunsTheOthersAndReturnsOne()
         {
             BuildConsumer("<TargetFramework>net10.0</TargetFramework>", """

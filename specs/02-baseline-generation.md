@@ -1,6 +1,6 @@
 # Spec: Baseline Generation, Analyzers, Source Generators, and Test Platform Support
 
-Status: Draft
+Status: Built. Each table that lists work has a Status column; the open items are the risks marked Open in §17.
 
 References written **INV §n** point to sections of [01-investigation.md](01-investigation.md). References written **§n** point to sections of this document.
 
@@ -10,26 +10,26 @@ Every capability is marked **Verified** (prototyped and run; INV reference given
 
 `dotnet breakdance generate` loads every TFM build of a test assembly into its own process and invokes `[BreakdanceManifestGenerator]` methods by reflection (INV §1).
 
-| Defect | Effect |
-|---|---|
-| All TFMs load into one process | The second TFM fails with `A different copy of assembly … is already loaded`; its baselines are never regenerated |
-| Code runs on the tool's runtime | A net10.0 build running inside the net11 tool writes net11 output into net10 baselines |
-| .NET Framework builds cannot run in the tool | net48 baselines cannot be generated |
-| Failures are swallowed | A throwing generator still reports "Method was invoked successfully." |
-| TFM and project path are hand-rolled | Test code relies on `#if NET10_0` constants and `"..//..//..//"` paths (INV §2) |
+| Defect | Effect | Status |
+|---|---|---|
+| All TFMs load into one process | The second TFM fails with `A different copy of assembly … is already loaded`; its baselines are never regenerated | Fixed: each TFM runs in its own test process (§8, §12) |
+| Code runs on the tool's runtime | A net10.0 build running inside the net11 tool writes net11 output into net10 baselines | Fixed: generators run in the test application, on its TFM's runtime (§8) |
+| .NET Framework builds cannot run in the tool | net48 baselines cannot be generated | Fixed: net48 test applications generate (§11, `Tests.MSTest`/`.NUnit`/`.XUnit`/`.TUnit` net48 runs) |
+| Failures are swallowed | A throwing generator still reports "Method was invoked successfully." | Fixed: `[Breakdance] FAIL` and a non-zero exit (§8, `GenerateBaselines_WithAFailingGenerator_RunsTheOthersAndReturnsOne`) |
+| TFM and project path are hand-rolled | Test code relies on `#if NET10_0` constants and `"..//..//..//"` paths (INV §2) | Fixed: Breakdance passes `tfm` and the project path (§7) |
 
 ## 2. Goals
 
-| Goal |
-|---|
-| Every baseline generator runs in the test project's own process, on the runtime of the TFM it generates for |
-| Works on MTP and VSTest, with MSTest, xUnit (v2 on VSTest, v3 on MTP), NUnit, and TUnit |
-| Works on .NET Framework (net48) and modern .NET |
-| Two developer-facing triggers: `dotnet breakdance generate` and `dotnet test` |
-| No reflection-based discovery; generator calls are emitted at compile time |
-| TFM and project path are supplied by Breakdance, not by test code |
-| Misconfiguration is reported at build time by analyzers |
-| Opt-in, boilerplate-free Public API surface baselines and verification tests |
+| Goal | Status |
+|---|---|
+| Every baseline generator runs in the test project's own process, on the runtime of the TFM it generates for | Done (§8) |
+| Works on MTP and VSTest, with MSTest, xUnit (v2 on VSTest, v3 on MTP), NUnit, and TUnit | Done (§11) |
+| Works on .NET Framework (net48) and modern .NET | Done (§11) |
+| Two developer-facing triggers: `dotnet breakdance generate` and `dotnet test` | Done (§12) |
+| No reflection-based discovery; generator calls are emitted at compile time | Done (§8) |
+| TFM and project path are supplied by Breakdance, not by test code | Done (§7) |
+| Misconfiguration is reported at build time by analyzers | Done (§13) |
+| Opt-in, boilerplate-free Public API surface baselines and verification tests | Done (§9) |
 
 ## 3. Non-Goals
 
@@ -42,16 +42,16 @@ Every capability is marked **Verified** (prototyped and run; INV reference given
 
 ## 4. Decisions
 
-| Decision | Basis |
-|---|---|
-| Analyzers, source generators, the MTP extension, and the MSBuild integration ship inside the **Breakdance.Assemblies** package, because every other Breakdance package depends on it | User decision. How the MTP extension is delivered is resolved in §16 #3 |
-| Generators that are not per-TFM run on the TFM matching the SDK selected by `global.json`: `net$(BundledNETCoreAppTargetFrameworkVersion)` | User decision; property verified in INV §11 (`BundledNETCoreAppTargetFramework` is empty under SDK 10 and must not be used) |
-| Microsoft.Testing.Platform 1.x is rejected in MTP projects (BREAK0100); VSTest projects are exempt. Breakdance.Assemblies ships against the latest MTP 2.x (`[2.*, 3.0.0)`) | User decision; INV §13 |
-| `[BreakdancePublicApi<T>]` is a supported way to request Public API surface baselines | User decision |
-| Triggers are `dotnet breakdance generate` and `dotnet test` only | User decision |
-| The `--breakdance-generate` argument (or `-p:BreakdanceGenerate=true`) is the opt-in to run generators; project configuration never blocks it | User decision |
-| The VSTest entry point takeover is on by default; `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` opts out. Nothing has to be added to a project to turn Breakdance on | User decision; INV §18 |
-| `[BreakdanceTestAssembly]` stays for now, but the new system does not require it | User decision |
+| Decision | Basis | Status |
+|---|---|---|
+| Analyzers, source generators, the MTP extension, and the MSBuild integration ship inside the **Breakdance.Assemblies** package, because every other Breakdance package depends on it | User decision. How the MTP extension is delivered is resolved in §16 #3 | Implemented (§6) |
+| Generators that are not per-TFM run on the TFM matching the SDK selected by `global.json`: `net$(BundledNETCoreAppTargetFrameworkVersion)` | User decision; property verified in INV §11 (`BundledNETCoreAppTargetFramework` is empty under SDK 10 and must not be used) | Implemented (§10, §16 #2) |
+| Microsoft.Testing.Platform 1.x is rejected in MTP projects (BREAK0100); VSTest projects are exempt. Breakdance.Assemblies ships against the latest MTP 2.x (`[2.*, 3.0.0)`) | User decision; INV §13 | Implemented and Verified (BREAK0100 test, §14) |
+| `[BreakdancePublicApi<T>]` is a supported way to request Public API surface baselines | User decision | Implemented (§9) |
+| Triggers are `dotnet breakdance generate` and `dotnet test` only | User decision | Implemented (§12) |
+| The `--breakdance-generate` argument (or `-p:BreakdanceGenerate=true`) is the opt-in to run generators; project configuration never blocks it | User decision | Implemented, with one exception: a VSTest project with `BreakdanceEntryPoint=false` has no entry point to run, and warns with BREAK2002 (§16 #9) |
+| The VSTest entry point takeover is on by default; `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` opts out. Nothing has to be added to a project to turn Breakdance on | User decision; INV §18 | Implemented (§10) |
+| `[BreakdanceTestAssembly]` stays for now, but the new system does not require it | User decision | Implemented (§7) |
 
 ## 5. Architecture
 
@@ -76,7 +76,7 @@ graph TD
 |---|---|---|---|
 | Source generator: registry + entry points | Compiler | Discovers generators, emits the registry and the platform entry point | Verified (INV §4b, §5, §12) |
 | Source generator: Public API code | Compiler | Emits Public API baseline generators and verification tests | Built and Verified (§9) |
-| Analyzers | Compiler | Report misconfiguration as diagnostics | Built and Verified: BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3001, BREAK3100–3101, BREAK4000–4200, BREAK7000–7001 and their code fixes (§13). Built: BREAK0100 (prototype Verified, INV §13; no test yet). BREAK0300 and BREAK2002 are raised by the `.targets` (§10). BREAK2000 is withdrawn |
+| Analyzers | Compiler | Report misconfiguration as diagnostics | Built and Verified: BREAK0100, BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3001, BREAK3100–3101, BREAK4000–4200, BREAK7000–7001 and their code fixes (§13). BREAK0300 and BREAK2002 are raised by the `.targets` (§10). BREAK2000 is withdrawn |
 | MTP extension | Test process (MTP) | Owns `--breakdance-generate`, runs the registry, exits before tests run | Verified (INV §5) |
 | Generated `Main` | Test process (VSTest) | Handles `--breakdance-generate`, otherwise forwards to the project's own entry point | Verified (INV §4b, §10) |
 | buildTransitive `.targets` | MSBuild | Exposes properties to the compiler, wires the MTP hook, sets the VSTest entry point, handles `-p:BreakdanceGenerate` and `-- Breakdance.Generate=true` | Verified packaged (INV §20) |
@@ -91,7 +91,7 @@ graph TD
 | `CloudNimble.Breakdance.Analyzers` | `Breakdance.Analyzers.csproj` | `CloudNimble.Breakdance.Analyzers` | `netstandard2.0` | Source generator and diagnostics (`IsRoslynComponent`, `EnforceExtendedAnalyzerRules`, `IsPackable=false`); Microsoft.CodeAnalysis.CSharp 4.8.0 | Built (INV §20) |
 | `CloudNimble.Breakdance.Assemblies` | `Breakdance.Assemblies.csproj` | `CloudNimble.Breakdance.Assemblies` | existing | Also compiles the MTP extension (`TestingPlatform/`), references `Microsoft.Testing.Platform` `[2.*, 3.0.0)`, and packs the analyzer and `buildTransitive` files | Built (INV §20) |
 | `CloudNimble.Breakdance.Tests.Analyzers` | `Breakdance.Tests.Analyzers.csproj` | — | test TFMs | Default-TFM resolver tests; MSBuild-API evaluation of the `buildTransitive` props/targets (DotNetDocs SDK test pattern); generator tests that build and run real multi-TFM projects | Built (INV §21) |
-| `CloudNimble.Breakdance.Tests.MSTest`, `.NUnit`, `.XUnit`, `.TUnit` | `Breakdance.Tests.<Framework>.csproj` | — | test TFMs | Behavior that depends on the test framework, run on the framework itself ([05-current-test-context.md](05-current-test-context.md)); their clean builds also show the generated MTP entry points raise no BREAK2100 | Built |
+| `CloudNimble.Breakdance.Tests.MSTest`, `.NUnit`, `.XUnit`, `.TUnit` | `Breakdance.Tests.<Framework>.csproj` | — | test TFMs | Behavior that depends on the test framework, run on the framework itself: `CurrentTestContext` ([05-current-test-context.md](05-current-test-context.md)), Breakdance.Roslyn in NUnit, xUnit and TUnit ([06-roslyn-testing.md](06-roslyn-testing.md) section 5), and a generator baseline each writes with `dotnet breakdance generate`. Their clean builds also show the generated MTP entry points raise no BREAK2100 | Built |
 
 The analyzer has to be its own assembly: the compiler loads it against Roslyn, so it cannot be the runtime library.
 
@@ -99,13 +99,13 @@ The analyzer has to be its own assembly: the compiler loads it against Roslyn, s
 
 The package ID is `Breakdance.Assemblies` (`src/Directory.Build.props` strips `CloudNimble.` from the project name), so the `buildTransitive` files carry that name; NuGet imports only `<PackageId>.props` / `.targets`.
 
-| Package path | Content |
-|---|---|
-| `lib/<tfm>/CloudNimble.Breakdance.Assemblies.dll` | Existing library, plus the MTP extension (`BreakdanceTestingPlatformExtensions.AddBreakdance` in `Microsoft.Testing.Platform.Builder`), `BreakdanceBaselineAttribute`, `BreakdancePublicApiAttribute<T>`, `BreakdancePublicApiAttribute`, and `PublicApiBaselineHelpers`. The packed layout was verified (INV §20) before the attributes were added |
-| nuspec dependency | `Microsoft.Testing.Platform` `[2.5.3, 3.0.0)` (the floating `2.*` resolves to the latest 2.x at pack time), `exclude="Build,Analyzers,BuildTransitive"` |
-| `analyzers/dotnet/cs/CloudNimble.Breakdance.Analyzers.dll` | Generator and diagnostics |
-| `buildTransitive/Breakdance.Assemblies.props` | `CompilerVisibleProperty` items |
-| `buildTransitive/Breakdance.Assemblies.targets` | §10 |
+| Package path | Content | Status |
+|---|---|---|
+| `lib/<tfm>/CloudNimble.Breakdance.Assemblies.dll` | Existing library, plus the MTP extension (`BreakdanceTestingPlatformExtensions.AddBreakdance` in `Microsoft.Testing.Platform.Builder`), `BreakdanceBaselineAttribute`, `BreakdancePublicApiAttribute<T>`, `BreakdancePublicApiAttribute`, and `PublicApiBaselineHelpers` | Verified packed (INV §20) before the attributes were added; since then verified from build output only |
+| nuspec dependency | `Microsoft.Testing.Platform` `[2.5.3, 3.0.0)` (the floating `2.*` resolves to the latest 2.x at pack time), `exclude="Build,Analyzers,BuildTransitive"` | Verified packed (INV §20) |
+| `analyzers/dotnet/cs/CloudNimble.Breakdance.Analyzers.dll` | Generator and diagnostics | Verified packed (INV §20) |
+| `buildTransitive/Breakdance.Assemblies.props` | `CompilerVisibleProperty` items | Verified packed (INV §20) |
+| `buildTransitive/Breakdance.Assemblies.targets` | §10 | Verified packed (INV §20); targets added since (BREAK0300, BREAK2002, Public API) verified from build output only |
 
 `buildTransitive` is used so that projects referencing Breakdance.Assemblies through another Breakdance package receive the integration.
 
@@ -121,30 +121,30 @@ public sealed class BreakdanceBaselineAttribute : Attribute
 }
 ```
 
-| Member | Behavior |
-|---|---|
-| `PerTfm = false` (default) | The method runs once, in the build for the default TFM (§4). It is skipped in every other TFM's process. |
-| `PerTfm = true` | The method runs in every TFM's process |
+| Member | Behavior | Status |
+|---|---|---|
+| `PerTfm = false` (default) | The method runs once, in the build for the default TFM (§4). It is skipped in every other TFM's process. | Built and Verified |
+| `PerTfm = true` | The method runs in every TFM's process | Built and Verified |
 
 Supported method shapes (instance or static; sync, `Task`, or `ValueTask`). Built and Verified: `PerTfm` filtering, the default-TFM fallback, and `[BreakdanceManifestGenerator]` as `PerTfm = false` are covered by `CloudNimble.Breakdance.Tests.Analyzers` (real multi-TFM builds) and by the repository's own `Tests.Assemblies` / `Tests.Blazor` baselines (INV §21). Methods that are not per-TFM are compiled out of every other TFM's build, which prints `[Breakdance] SKIP <method> (runs on <tfm>)` instead.
 
 Arguments are matched by parameter name, in any order (Built and Verified, `Tests.Analyzers`):
 
-| Parameter | Argument supplied |
-|---|---|
-| `string tfm` (name compared case-insensitively) | TFM moniker of the build being run (e.g. `net10.0`) |
-| one `string` parameter with any other name | Absolute project directory (`MSBuildProjectDirectory`) |
+| Parameter | Argument supplied | Status |
+|---|---|---|
+| `string tfm` (name compared case-insensitively) | TFM moniker of the build being run (e.g. `net10.0`) | Built and Verified |
+| one `string` parameter with any other name | Absolute project directory (`MSBuildProjectDirectory`) | Built and Verified |
 
 So `M()`, `M(string projectPath)`, `M(string tfm)`, `M(string projectPath, string tfm)` and `M(string tfm, string projectPath)` are all supported. Any other shape (a non-string parameter, two `tfm` parameters, or two other parameters) is not called and fails the build with BREAK1000 (§13). `dotnet breakdance generate` runs the same generated code through `dotnet test` (§12), so the same rule applies.
 
 The generated code calls `global::Type.Method(...)` for a static method and `new global::Type().Method(...)` for an instance method, from inside the test assembly. `BaselineMethodTarget` holds the rules, and the generator leaves out every method it rejects, so the build fails only on the diagnostic, never in generated code (Built and Verified, `BreakdanceBaselineGeneratorTests`):
 
-| Rule | Diagnostic |
-|---|---|
-| The method and every type it is nested in are `public`, `internal` or `protected internal`, and no containing type is file-local. The message names the outermost declaration to change | BREAK1100 (error) |
-| The method is not generic, and no containing type is generic | BREAK1101 (error) |
-| An instance method's type is not abstract and not an interface, and a class has a `public` or `internal` constructor whose parameters are all optional (structs always qualify) | BREAK1101 (error) |
-| The method returns `void`, `Task` or `ValueTask`. Anything else still runs; a `Task<T>` or `ValueTask<T>` is awaited and its result dropped, and another awaitable type is not awaited | BREAK1001 (warning) |
+| Rule | Diagnostic | Status |
+|---|---|---|
+| The method and every type it is nested in are `public`, `internal` or `protected internal`, and no containing type is file-local. The message names the outermost declaration to change | BREAK1100 (error) | Built and Verified |
+| The method is not generic, and no containing type is generic | BREAK1101 (error) | Built and Verified |
+| An instance method's type is not abstract and not an interface, and a class has a `public` or `internal` constructor whose parameters are all optional (structs always qualify) | BREAK1101 (error) | Built and Verified |
+| The method returns `void`, `Task` or `ValueTask`. Anything else still runs; a `Task<T>` or `ValueTask<T>` is awaited and its result dropped, and another awaitable type is not awaited | BREAK1001 (warning) | Built and Verified |
 
 ### `BreakdancePublicApiAttribute<T>` and `BreakdancePublicApiAttribute` (Built and Verified)
 
@@ -238,11 +238,11 @@ Forwarding preserves the original `Main`'s arguments, return value (`void`, `int
 
 ### Constraints from the investigation
 
-| Constraint | Evidence |
-|---|---|
-| No module initializers | Async generators hang inside one on .NET 10; net48 VSTest loads the assembly in two AppDomains; process arguments never reach the test host (INV §4a) |
-| Interpolated `{global::…}` must be parenthesized | `CS0103` (INV §4b) |
-| A private `Main` cannot be called directly | `CS0122` (INV §4b); invoked through reflection instead (INV §10) |
+| Constraint | Evidence | Status |
+|---|---|---|
+| No module initializers | Async generators hang inside one on .NET 10; net48 VSTest loads the assembly in two AppDomains; process arguments never reach the test host (INV §4a) | Followed |
+| Interpolated `{global::…}` must be parenthesized | `CS0103` (INV §4b) | Followed |
+| A private `Main` cannot be called directly | `CS0122` (INV §4b); invoked through reflection instead (INV §10) | Followed |
 
 ## 9. Source Generator: Public API Verification Tests
 
@@ -265,10 +265,10 @@ Custom `ProjectReference` metadata is not visible to Roslyn without the `Additio
 
 ### `BreakdancePublicApi` metadata values
 
-| Value | Meaning |
-|---|---|
-| `Assembly` (case-insensitive) | Every public type of the referenced assembly |
-| Comma-separated full type names, `*` matching any characters (e.g. `MyLib.Models.*,MyLib.Widget`) | Only matching types; case-sensitive glob over `Type.FullName` (user decision, §16 #5) |
+| Value | Meaning | Status |
+|---|---|---|
+| `Assembly` (case-insensitive) | Every public type of the referenced assembly | Built and Verified |
+| Comma-separated full type names, `*` matching any characters (e.g. `MyLib.Models.*,MyLib.Widget`) | Only matching types; case-sensitive glob over `Type.FullName` (user decision, §16 #5) | Built and Verified |
 
 An empty value, an empty entry, or an entry with a character that cannot appear in a type name (anything but letters, digits, `_`, `.`, `*`, `+`, or a backtick) is BREAK3000. Values containing `;` are not supported (MSBuild item separator; untested).
 
@@ -276,11 +276,11 @@ An empty value, an empty entry, or an entry with a character that cannot appear 
 
 `CloudNimble.Breakdance.Assemblies.<Assembly>PublicApiTests.PublicApi_MatchesBaseline`:
 
-| Step | Code |
-|---|---|
-| Report | `BreakdancePublicApiReports.<Assembly>`: the report the generator wrote at compile time from the reference's metadata (spec 08). Null when the assembly is not a reference (BREAK3001) or empty when the filter selects nothing; either throws, naming BREAK3001 |
-| Baseline | `PublicApiBaselineHelpers.ReadBaseline(AppContext.BaseDirectory, "<tfm>", "<file>.dll")`: `Baselines/<tfm>/<name>.txt` in the output directory (user decisions, §16 #4 and #6) |
-| Assertion | FluentAssertions `Should().Be(baseline, because)` when FluentAssertions is referenced; otherwise MSTest `Assert.AreEqual`, NUnit `Assert.That(…, Is.EqualTo(…))`, xUnit `Assert.Equal`, or TUnit `await Assert.That(…).IsEqualTo(…)`. Failure messages name `dotnet test -p:BreakdanceGenerate=true` |
+| Step | Code | Status |
+|---|---|---|
+| Report | `BreakdancePublicApiReports.<Assembly>`: the report the generator wrote at compile time from the reference's metadata (spec 08). Null when the assembly is not a reference (BREAK3001) or empty when the filter selects nothing; either throws, naming BREAK3001 | Built and Verified |
+| Baseline | `PublicApiBaselineHelpers.ReadBaseline(AppContext.BaseDirectory, "<tfm>", "<file>.dll")`: `Baselines/<tfm>/<name>.txt` in the output directory (user decisions, §16 #4 and #6) | Built and Verified |
+| Assertion | FluentAssertions `Should().Be(baseline, because)` when FluentAssertions is referenced; otherwise MSTest `Assert.AreEqual`, NUnit `Assert.That(…, Is.EqualTo(…))`, xUnit `Assert.Equal`, or TUnit `await Assert.That(…).IsEqualTo(…)`. Failure messages name `dotnet test -p:BreakdanceGenerate=true` | Built and Verified |
 
 The framework is detected from the compilation (§11). None is BREAK0200; more than one is BREAK0201; either way no test is generated.
 
@@ -294,23 +294,23 @@ The framework is detected from the compilation (§11). None is BREAK0200; more t
 
 TUnit discovers tests with its own source generator, and generators cannot see each other's main output: a test emitted like the others was never discovered in TUnit's default mode (0 tests; reflection mode found it). Post-initialization output is the exception, so the TUnit test is emitted there (§16 #10, option c):
 
-| Part | Where | Content |
-|---|---|---|
-| `BreakdancePublicApiTests.PublicApi_MatchesBaseline(assemblyFileName, filter, targetFramework)` | Post-initialization output, inside `#if BREAKDANCE_PUBLICAPI_TUNIT` | One `[Test]` with `[MethodDataSource(nameof(References))]`: one test case per marked assembly. Asserts with TUnit unless the FluentAssertions partial method handled it |
-| `static partial void AddReferences(List<…>)`, `static partial void GetReport(string, ref string)`, `static partial void AssertWithFluentAssertions(…, ref bool asserted)` | Main output, inside the same `#if` | Adds each marked assembly with its filter and TFM; returns its report from `BreakdancePublicApiReports`; asserts with FluentAssertions when it is referenced |
-| `BREAKDANCE_PUBLICAPI_TUNIT` | `BreakdanceCollectPublicApiReferences` (§10) | Added to `DefineConstants` when a reference is marked and `TUnit.Core` is a resolved reference. Post-initialization output cannot depend on the compilation, so without the symbol it would not compile in projects without TUnit |
+| Part | Where | Content | Status |
+|---|---|---|---|
+| `BreakdancePublicApiTests.PublicApi_MatchesBaseline(assemblyFileName, filter, targetFramework)` | Post-initialization output, inside `#if BREAKDANCE_PUBLICAPI_TUNIT` | One `[Test]` with `[MethodDataSource(nameof(References))]`: one test case per marked assembly. Asserts with TUnit unless the FluentAssertions partial method handled it | Built and Verified |
+| `static partial void AddReferences(List<…>)`, `static partial void GetReport(string, ref string)`, `static partial void AssertWithFluentAssertions(…, ref bool asserted)` | Main output, inside the same `#if` | Adds each marked assembly with its filter and TFM; returns its report from `BreakdancePublicApiReports`; asserts with FluentAssertions when it is referenced | Built and Verified |
+| `BREAKDANCE_PUBLICAPI_TUNIT` | `BreakdanceCollectPublicApiReferences` (§10) | Added to `DefineConstants` when a reference is marked and `TUnit.Core` is a resolved reference. Post-initialization output cannot depend on the compilation, so without the symbol it would not compile in projects without TUnit | Built and Verified |
 
 A `partial void` method needs no implementation, so the post-initialization test compiles whatever the main output emits.
 
 ### `PublicApiBaselineHelpers` (Breakdance.Assemblies)
 
-| Member | Behavior |
-|---|---|
-| `GetReport(assemblyPath, filter)` | The filtered report, from reflection (the older format). The header holds the file name, not the load path, and lines end with `\n`, so the report is the same on every machine. Throws when the assembly is missing, the filter has an empty entry, or nothing is found (load failure or no match), so an empty report can never match an empty baseline |
-| `GetBaselinePath(rootPath, tfm, assemblyFileName)` | `<rootPath>/Baselines/<tfm>/<name>.txt` |
-| `ReadBaseline(rootPath, tfm, assemblyFileName)` | The baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the regeneration command |
-| `WriteBaseline(projectPath, tfm, assemblyFileName, filter)` | Writes the reflection report of the assembly in `AppContext.BaseDirectory`; for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
-| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report written at compile time; the generated writers call it. Throws when the report is null or empty |
+| Member | Behavior | Status |
+|---|---|---|
+| `GetReport(assemblyPath, filter)` | The filtered report, from reflection (the older format). The header holds the file name, not the load path, and lines end with `\n`, so the report is the same on every machine. Throws when the assembly is missing, the filter has an empty entry, or nothing is found (load failure or no match), so an empty report can never match an empty baseline | Built and Verified |
+| `GetBaselinePath(rootPath, tfm, assemblyFileName)` | `<rootPath>/Baselines/<tfm>/<name>.txt` | Built and Verified |
+| `ReadBaseline(rootPath, tfm, assemblyFileName)` | The baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the regeneration command | Built and Verified |
+| `WriteBaseline(projectPath, tfm, assemblyFileName, filter)` | Writes the reflection report of the assembly in `AppContext.BaseDirectory`; for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method | Built and Verified |
+| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report written at compile time; the generated writers call it. Throws when the report is null or empty | Built and Verified |
 
 The generated tests and writers use the compile-time report (spec 08), which shows every C# feature; `GetReport`, `WriteBaseline` and `PublicApiHelpers.GetPublicApiSurfaceReport(string)` keep the reflection report for code that calls them directly. `GetPublicApiSurfaceReport` still uses the string it was given as the header.
 
@@ -331,10 +331,11 @@ A generator sees neither another generator's output nor its own, so the writers 
 
 ### In this repository
 
-| Test project | Marked reference | Baselines |
-|---|---|---|
-| `Tests.Assemblies` | `Breakdance.Assemblies` | `Baselines/net10.0/` and `Baselines/net11.0/CloudNimble.Breakdance.Assemblies.txt` (587 lines each) |
-| `Tests.Blazor` | `Breakdance.Blazor` | `Baselines/net10.0/` and `Baselines/net11.0/CloudNimble.Breakdance.Blazor.txt` (one public type) |
+| Test project | Marked reference | Baselines | Status |
+|---|---|---|---|
+| `Tests.Assemblies` | `Breakdance.Assemblies` | `Baselines/net10.0/` and `Baselines/net11.0/CloudNimble.Breakdance.Assemblies.txt` | Done |
+| `Tests.Blazor` | `Breakdance.Blazor` | `Baselines/net10.0/` and `Baselines/net11.0/CloudNimble.Breakdance.Blazor.txt` (one public type) | Done |
+| `Tests.Roslyn` | `Breakdance.Roslyn` | `Baselines/net10.0/` and `Baselines/net11.0/CloudNimble.Breakdance.Roslyn.txt` | Done |
 
 These replace the hand-written `WritePublicApiManifest`, which passed a bare file name and wrote the empty `Baselines/CloudNimble.Breakdance.Assemblies.txt` (both removed).
 
@@ -418,18 +419,18 @@ An MTP project with a hand-written `Main` receives the extension only if that `M
 
 ### `dotnet breakdance generate` (Built and Verified)
 
-| Option | Behavior |
-|---|---|
-| `-path` | A solution file (`.sln`, `.slnx`, `.slnf`), or the folder that contains exactly one; defaults to the current directory. Only that folder is searched. No solution, a non-solution file, or more than one solution exits 1 with a message |
-| `-config` | Build configuration; defaults to `Debug` |
-| Mode | `TestRunnerDetector` mirrors the SDK's `TestCommandDefinition.Create` (`src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs`): the nearest `global.json` from the solution's folder upward; `test.runner` `Microsoft.Testing.Platform` (case-insensitive) is MTP; no file, no runner, or `VSTest` is VSTest; any other value exits 1. Comments and trailing commas are allowed |
-| Execution (MTP) | Runs `dotnet test --solution <solution> -c <config> --breakdance-generate` once (user decision) in the solution's folder and streams its output |
-| Execution (VSTest) | Runs `dotnet test <solution> -c <config> -p:BreakdanceGenerate=true` once, after a warning that Breakdance projects run their tests after generating, and how to switch `global.json` to MTP (user decision) |
-| `Directory.Build.targets` | Before running, `DirectoryBuildTargetsWriter` adds or updates, in the solution's folder, a `PropertyGroup Label="Breakdance"` with `Condition="'$(BreakdanceGenerate)' == 'true' and '$(BreakdanceImported)' != 'true'"` that sets `IsTestProject` and `IsTestingPlatformApplication` to `false`, with a comment that it only saves time in VSTest mode (user decision). It creates the file when missing, replaces an older block, leaves the rest of the file and its formatting alone, keeps the file's MSBuild namespace, and does nothing when the block is current. A malformed file or a non-`Project` root is a warning and generation goes on. In VSTest mode, projects without Breakdance are still built but their tests do not run (verified both ways: with the block the plain project's tests do not run, without it they do). A project with a closer `Directory.Build.targets` that does not import this one does not get the block. In MTP mode the tool removes the block (user decision: no artifacts nothing needs), together with the whitespace written before it, and deletes the file when nothing else is left; the rest of the file comes back exactly as it was before the block was added |
-| Selection | None in the tool. In MTP mode `dotnet test` passes `--breakdance-generate` to every test application (`dotnet/sdk` `MTP/TestApplication.cs` `GetArguments`). A Breakdance application generates instead of running tests; any other rejects the unknown option with exit 5 before running a test (`testfx` `CommandLineOptionsValidator.ValidateNoUnknownOptions`), so no other suite runs (user accepted). Every test project is still built |
-| Result | Read from each test application's summary line, `[Breakdance] Baseline generation succeeded for <Assembly> (<tfm>).` or `… FAILED for <Assembly> (<tfm>).` (the generated code takes the name from `typeof(BreakdanceBaselines).Assembly`). The tool lists each application as `Generated:` or `FAILED:`, counting a line `dotnet test` repeats once. 0 when at least one succeeded and none failed; otherwise the `dotnet test` exit code when non-zero, or 1 |
-| Limitation | A Breakdance application that fails before printing its summary line (for example, it cannot start) is not counted; the run still succeeds when another application succeeded. Its error is in the streamed output |
-| Removed | In-process `Assembly.LoadFrom`, reflection discovery, `Activator.CreateInstance` invocation; the per-project search and the project-file reference detector; the `-project` option. The tool no longer references Breakdance.Assemblies or Ben.Demystifier |
+| Option | Status | Behavior |
+|---|---|---|
+| `-path` | Built and Verified | A solution file (`.sln`, `.slnx`, `.slnf`), or the folder that contains exactly one; defaults to the current directory. Only that folder is searched. No solution, a non-solution file, or more than one solution exits 1 with a message |
+| `-config` | Built and Verified | Build configuration; defaults to `Debug` |
+| Mode | Built and Verified | `TestRunnerDetector` mirrors the SDK's `TestCommandDefinition.Create` (`src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs`): the nearest `global.json` from the solution's folder upward; `test.runner` `Microsoft.Testing.Platform` (case-insensitive) is MTP; no file, no runner, or `VSTest` is VSTest; any other value exits 1. Comments and trailing commas are allowed |
+| Execution (MTP) | Built and Verified | Runs `dotnet test --solution <solution> -c <config> --breakdance-generate` once (user decision) in the solution's folder and streams its output |
+| Execution (VSTest) | Built and Verified | Runs `dotnet test <solution> -c <config> -p:BreakdanceGenerate=true` once, after a warning that Breakdance projects run their tests after generating, and how to switch `global.json` to MTP (user decision) |
+| `Directory.Build.targets` | Built and Verified | Before running, `DirectoryBuildTargetsWriter` adds or updates, in the solution's folder, a `PropertyGroup Label="Breakdance"` with `Condition="'$(BreakdanceGenerate)' == 'true' and '$(BreakdanceImported)' != 'true'"` that sets `IsTestProject` and `IsTestingPlatformApplication` to `false`, with a comment that it only saves time in VSTest mode (user decision). It creates the file when missing, replaces an older block, leaves the rest of the file and its formatting alone, keeps the file's MSBuild namespace, and does nothing when the block is current. A malformed file or a non-`Project` root is a warning and generation goes on. In VSTest mode, projects without Breakdance are still built but their tests do not run (verified both ways: with the block the plain project's tests do not run, without it they do). A project with a closer `Directory.Build.targets` that does not import this one does not get the block. In MTP mode the tool removes the block (user decision: no artifacts nothing needs), together with the whitespace written before it, and deletes the file when nothing else is left; the rest of the file comes back exactly as it was before the block was added |
+| Selection | Built and Verified | None in the tool. In MTP mode `dotnet test` passes `--breakdance-generate` to every test application (`dotnet/sdk` `MTP/TestApplication.cs` `GetArguments`). A Breakdance application generates instead of running tests; any other rejects the unknown option with exit 5 before running a test (`testfx` `CommandLineOptionsValidator.ValidateNoUnknownOptions`), so no other suite runs (user accepted). Every test project is still built |
+| Result | Built and Verified | Read from each test application's summary line, `[Breakdance] Baseline generation succeeded for <Assembly> (<tfm>).` or `… FAILED for <Assembly> (<tfm>).` (the generated code takes the name from `typeof(BreakdanceBaselines).Assembly`). The tool lists each application as `Generated:` or `FAILED:`, counting a line `dotnet test` repeats once. 0 when at least one succeeded and none failed; otherwise the `dotnet test` exit code when non-zero, or 1 |
+| Limitation | Open | A Breakdance application that fails before printing its summary line (for example, it cannot start) is not counted; the run still succeeds when another application succeeded. Its error is in the streamed output |
+| Removed | Done | In-process `Assembly.LoadFrom`, reflection discovery, `Activator.CreateInstance` invocation; the per-project search and the project-file reference detector; the `-project` option. The tool no longer references Breakdance.Assemblies or Ben.Demystifier |
 
 Verified by `BreakdanceToolTests`, which runs the built tool against a real solution with an MSTest project that uses Breakdance and one that does not. Each project's test writes a marker file when it runs. In MTP mode the baseline method writes its file, neither marker appears, `Generated: Consumer (net10.0)` is listed, and the run exits 0; a failing baseline method lists `FAILED:    Consumer (net10.0)` once and exits non-zero; a solution with only the plain project runs no tests and exits non-zero. In VSTest mode the tool warns, writes the block, generates, the Breakdance project's tests run, the plain project's tests do not, and the run exits 0; a plain `dotnet test -p:BreakdanceGenerate=true` without the block runs the plain project's tests. In MTP mode the tool deletes a `Directory.Build.targets` that held only the block. `DirectoryBuildTargetsWriterTests` covers creating, leaving unchanged, adding to an existing file, replacing an older block, the MSBuild namespace, malformed XML, a non-`Project` root, and removal: no file, a file with only the block (deleted), a file with more (restored exactly), and a file without the block (untouched). `-path` to a solution file uses it when the folder holds two; two solutions in the folder and no solution each exit 1. `TestRunnerDetectorTests` covers the `global.json` rules.
 
@@ -452,7 +453,7 @@ Ids, bands, categories and the message rule are in [03-diagnostic-ids.md](03-dia
 
 | ID | Severity | Condition | Status |
 |---|---|---|---|
-| BREAK0100 | Error | MTP project references a `Microsoft.Testing.*` assembly with major version < 2 | Built; prototype Verified as `BDPROTO001` (INV §13); no test yet |
+| BREAK0100 | Error | MTP project references a `Microsoft.Testing.*` assembly with major version < 2 | Built and Verified (`Build_WithAnAdapterOnMicrosoftTestingPlatform1_ReportsBreak0100OnlyOnMicrosoftTestingPlatform`: NUnit3TestAdapter 5.2.0 on MTP fails, the same adapter on VSTest is exempt; prototype `BDPROTO001`, INV §13) |
 | BREAK0200 | Warning | `BreakdancePublicApi` metadata is present but no supported test framework is detected; no test is generated | Built and Verified |
 | BREAK0201 | Warning | `BreakdancePublicApi` metadata is present and more than one test framework is detected; no test is generated | Built and Verified |
 | BREAK0202 | Warning | A TUnit project marks assemblies only with the attribute and `BREAKDANCE_PUBLICAPI_TUNIT` is not defined; no test is generated (§9) | Built and Verified |
@@ -483,11 +484,11 @@ Withdrawn before numbering: `[BreakdanceBaseline]` methods without `[BreakdanceT
 | Area | Approach | Status |
 |---|---|---|
 | Generated source | Builds and runs real temporary projects that import the repository's `buildTransitive` files and analyzer, and checks the behavior (generator output lines, baselines written, tests passing and failing) rather than comparing generated source text | Built |
-| Diagnostics | A real build that triggers each diagnostic and one that does not | Built for BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3001, BREAK3100–3101, BREAK7000–7001; BREAK0300 and BREAK2002 by MSBuild evaluation (`BuildTransitiveTargetsTests`); BREAK0100 has no test |
+| Diagnostics | A real build that triggers each diagnostic and one that does not | Built for BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3001, BREAK3100–3101, BREAK7000–7001, and BREAK0100; BREAK0300 and BREAK2002 by MSBuild evaluation (`BuildTransitiveTargetsTests`) |
 | Diagnostic ids and messages | Every descriptor lies in a listed sub-band with its band's category, and every message is a problem and one fix (`BreakdanceDiagnosticsTests`) | Built |
 | Code fixes | A real Roslyn workspace applies each fix: BREAK7000 to plain, `Attribute`-suffixed, qualified, aliased and listed attributes, offering none for `typeof` uses; BREAK7001 in the class and its derived classes, leaving assignments and other instances alone (across files in `Tests.Roslyn`); BREAK0400's `LangVersion` change, and none at the minimum | Built |
 | Framework detection | Real consumers per framework (MSTest, NUnit, TUnit, xUnit v2 and v3) | Built |
-| MTP version check | Projects referencing `Microsoft.Testing.*` 1.x and 2.x | Proposed |
+| MTP version check | A real NUnit project with NUnit3TestAdapter 5.2.0 (`Microsoft.Testing.Extensions.*` 1.9.0) fails on MTP with BREAK0100 and builds clean on VSTest; every other consumer in the suite references 2.x and gets no BREAK0100 | Built |
 | `buildTransitive` evaluation | MSBuild API evaluation of the props and targets, including the BREAK0300 and BREAK2002 warnings, collected with a real MSBuild logger (`BuildTransitiveTargetsTests`, `WarningCollectingLogger`) | Built |
 | CLI | The built tool against real MTP and VSTest solutions, plus `SolutionLocator`, `TestRunnerDetector` and `DirectoryBuildTargetsWriter` tests | Built |
 
@@ -513,36 +514,36 @@ Behavior that depends on the test framework is tested in the framework test proj
 
 ## 16. Open Decisions
 
-| # | Decision | Options / facts |
-|---|---|---|
-| 1 | ~~`[BreakdanceManifestGenerator]`~~ | Resolved: obsolete (warning BREAK7000 on every target framework) and still discovered, as `PerTfm = false`. The code fix replaces it with `[BreakdanceBaseline]` |
-| 2 | ~~Default TFM~~ | Resolved: when the default is not a project TFM, fall back to the highest TFM (modern .NET > .NET Standard > .NET Framework, then version), with no diagnostic for the SDK's own default. A value the developer set explicitly warns with BREAK0300, which is the only case where the fallback can surprise anyone. When `global.json` pins no SDK (this repository's case), the default TFM is whichever SDK is newest on each developer's machine |
-| 3 | ~~How the MTP extension reaches MTP projects~~ | Resolved: compiled into `CloudNimble.Breakdance.Assemblies.dll`, with the `Microsoft.Testing.Platform` dependency's build assets excluded (§6, INV §15, §20) |
-| 4 | ~~Per-TFM baseline layout~~ | Resolved: `Baselines/<tfm>/<assembly name>.txt` |
-| 5 | ~~Filtering semantics for `BreakdancePublicApi` wildcards~~ | Resolved: case-sensitive glob over full type names, `*` matching any characters |
-| 6 | ~~How verification tests find baselines in CI~~ | Resolved: the `.targets` copies `Baselines/**` to the output directory and tests read them from `AppContext.BaseDirectory` |
-| 7 | ~~How the `.targets` detects the opt-in~~ | Resolved (§4, INV §18): no opt-in. The takeover is on by default with a `BreakdanceEntryPoint=false` opt-out, and the generator follows the `.targets` through `BreakdanceEnabled` |
-| 8 | ~~`EnableGenerators` on `[BreakdanceTestAssembly]`~~ | Resolved (user decision): removed, with the §10 `AssemblyAttribute Update` item |
-| 9 | ~~`-p:BreakdanceGenerate=true` with `BreakdanceEntryPoint=false`~~ | Resolved (user decision): an MSBuild warning, BREAK2002, that names the project and target framework; the tests still run (§10) |
-| 10 | ~~TUnit Public API tests~~ | Resolved (user chose option c): the TUnit test is post-initialization output behind `BREAKDANCE_PUBLICAPI_TUNIT`, fed through partial methods (§9). Works in TUnit's default and reflection modes |
-| 11 | ~~Who writes Public API baselines~~ | Resolved: the generator emits a `[BreakdanceBaseline(PerTfm = true)]` writer per marked reference (§9) |
-| 12 | ~~A callable startup for projects with their own `StartupObject` or `Main`~~ | Resolved: not needed. VSTest forwards to the project's own entry point (§8), and on MTP the generated hook is public as `BreakdanceForMtp.AddExtensions(builder, args)` (named by the user), which a hand-written `Main` calls (BREAK2100). BREAK2000, which only announced the forwarding, is withdrawn |
+| # | Decision | Options / facts | Status |
+|---|---|---|---|
+| 1 | ~~`[BreakdanceManifestGenerator]`~~ | Obsolete (warning BREAK7000 on every target framework) and still discovered, as `PerTfm = false`. The code fix replaces it with `[BreakdanceBaseline]` | Resolved and built |
+| 2 | ~~Default TFM~~ | When the default is not a project TFM, fall back to the highest TFM (modern .NET > .NET Standard > .NET Framework, then version), with no diagnostic for the SDK's own default. A value the developer set explicitly warns with BREAK0300, which is the only case where the fallback can surprise anyone. When `global.json` pins no SDK (this repository's case), the default TFM is whichever SDK is newest on each developer's machine | Resolved and built |
+| 3 | ~~How the MTP extension reaches MTP projects~~ | Compiled into `CloudNimble.Breakdance.Assemblies.dll`, with the `Microsoft.Testing.Platform` dependency's build assets excluded (§6, INV §15, §20) | Resolved and built |
+| 4 | ~~Per-TFM baseline layout~~ | `Baselines/<tfm>/<assembly name>.txt` | Resolved and built |
+| 5 | ~~Filtering semantics for `BreakdancePublicApi` wildcards~~ | Case-sensitive glob over full type names, `*` matching any characters | Resolved and built |
+| 6 | ~~How verification tests find baselines in CI~~ | The `.targets` copies `Baselines/**` to the output directory and tests read them from `AppContext.BaseDirectory` | Resolved and built |
+| 7 | ~~How the `.targets` detects the opt-in~~ | (§4, INV §18) No opt-in. The takeover is on by default with a `BreakdanceEntryPoint=false` opt-out, and the generator follows the `.targets` through `BreakdanceEnabled` | Resolved and built |
+| 8 | ~~`EnableGenerators` on `[BreakdanceTestAssembly]`~~ | User decision: removed, with the §10 `AssemblyAttribute Update` item | Resolved and built |
+| 9 | ~~`-p:BreakdanceGenerate=true` with `BreakdanceEntryPoint=false`~~ | User decision: an MSBuild warning, BREAK2002, that names the project and target framework; the tests still run (§10) | Resolved and built |
+| 10 | ~~TUnit Public API tests~~ | User chose option c: the TUnit test is post-initialization output behind `BREAKDANCE_PUBLICAPI_TUNIT`, fed through partial methods (§9). Works in TUnit's default and reflection modes | Resolved and built |
+| 11 | ~~Who writes Public API baselines~~ | The generator emits a `[BreakdanceBaseline(PerTfm = true)]` writer per marked reference (§9) | Resolved and built |
+| 12 | ~~A callable startup for projects with their own `StartupObject` or `Main`~~ | Not needed. VSTest forwards to the project's own entry point (§8), and on MTP the generated hook is public as `BreakdanceForMtp.AddExtensions(builder, args)` (named by the user), which a hand-written `Main` calls (BREAK2100). BREAK2000, which only announced the forwarding, is withdrawn | Resolved and built |
 
 ## 17. Risks
 
-| Risk | Evidence |
-|---|---|
-| The `.targets` replaces a VSTest project's own `StartupObject`. Mitigated: the original is captured and forwarded to, and BREAK2001 replaces the compiler errors the takeover hides. No package was found that sets `StartupObject` | INV §10 |
-| Forwarding to a nested type (`Outer+Inner`) or a type from a referenced assembly named in `StartupObject` is untested | INV §10 |
-| The `.targets` reaches every test project that references any Breakdance package, so every VSTest test project gets the takeover by default. Verified to build, run, and pass `dotnet test` for MSTest, xUnit v2, NUnit, a custom `StartupObject`, and top-level statements on net48/net10/net11 | INV §18 |
-| Default-on takeover is untested in Test Explorer and design-time builds, on VSTest net8.0/net9.0, and for projects that reference a net48 test project | INV Not Tested |
-| The MTP 1.x rejection (BREAK0100) fires for every MTP project that references Breakdance, even one with no `[BreakdanceBaseline]` methods | INV §13, §16 |
-| VSTest runs tests after generation; MTP does not. In VSTest mode the `Directory.Build.targets` block only skips projects without Breakdance; they are still built | INV §6, §12 |
-| The default TFM differs between machines when `global.json` pins no SDK | INV §11 |
-| Platform detection depends on `IsTestingPlatformApplication`; a user who references `Microsoft.Testing.Platform` directly from an xUnit v2 VSTest project still flips it to `true` | INV §15 |
-| `CompilerVisibleItemMetadata` values reported missing in VS design-time builds | [dotnet/roslyn#50428](https://github.com/dotnet/roslyn/issues/50428); untested |
-| BREAK2100 is a compilation-end diagnostic, so the IDE shows it only with full solution analysis; command-line builds always report it | Roslyn's compilation-end behavior; verified on the command line only |
-| BREAK0300 is raised once per target framework's build, so a multi-targeted project shows it once per TFM | `BreakdanceCheckDefaultTargetFramework` runs in each inner build (§10) |
-| A generic attribute on a net48 MSTest/VSTest test class hides every test in the assembly; the analyzer only warns (BREAK3100), so a project that ignores the warning loses its tests on net48. NUnit and xUnit on net48 were not probed | §7 |
-| Packaged behavior is verified only for the scenarios in INV §20. Public API generation, the attributes, `PerTfm`, the new analyzers and the CLI are verified against the repository's build output, not a packed `.nupkg` | INV §20 |
-| Non-Windows hosts untested | — |
+| Risk | Evidence | Status |
+|---|---|---|
+| The `.targets` replaces a VSTest project's own `StartupObject`. The original is captured and forwarded to, and BREAK2001 replaces the compiler errors the takeover hides. No package was found that sets `StartupObject` | INV §10 | Mitigated |
+| Forwarding to a nested type (`Outer+Inner`) or a type from a referenced assembly named in `StartupObject` is untested | INV §10 | Open |
+| The `.targets` reaches every test project that references any Breakdance package, so every VSTest test project gets the takeover by default. Verified to build, run, and pass `dotnet test` for MSTest, xUnit v2, NUnit, a custom `StartupObject`, and top-level statements on net48/net10/net11 | INV §18 | Mitigated |
+| Default-on takeover is untested in Test Explorer and design-time builds, on VSTest net8.0/net9.0, and for projects that reference a net48 test project | INV Not Tested | Open |
+| The MTP 1.x rejection (BREAK0100) fires for every MTP project that references Breakdance, even one with no `[BreakdanceBaseline]` methods | INV §13, §16 | Accepted |
+| VSTest runs tests after generation; MTP does not. In VSTest mode the `Directory.Build.targets` block only skips projects without Breakdance; they are still built | INV §6, §12 | Accepted |
+| The default TFM differs between machines when `global.json` pins no SDK | INV §11 | Accepted |
+| Platform detection depends on `IsTestingPlatformApplication`; a user who references `Microsoft.Testing.Platform` directly from an xUnit v2 VSTest project still flips it to `true` | INV §15 | Open |
+| `CompilerVisibleItemMetadata` values reported missing in VS design-time builds | [dotnet/roslyn#50428](https://github.com/dotnet/roslyn/issues/50428); untested | Open |
+| BREAK2100 is a compilation-end diagnostic, so the IDE shows it only with full solution analysis; command-line builds always report it | Roslyn's compilation-end behavior; verified on the command line only | Accepted |
+| BREAK0300 is raised once per target framework's build, so a multi-targeted project shows it once per TFM | `BreakdanceCheckDefaultTargetFramework` runs in each inner build (§10) | Accepted |
+| A generic attribute on a net48 MSTest/VSTest test class hides every test in the assembly; the analyzer only warns (BREAK3100), so a project that ignores the warning loses its tests on net48. NUnit and xUnit on net48 were not probed | §7 | Mitigated by BREAK3100 |
+| Packaged behavior is verified only for the scenarios in INV §20. Public API generation, the attributes, `PerTfm`, the new analyzers and the CLI are verified against the repository's build output, not a packed `.nupkg` | INV §20 | Open |
+| Non-Windows hosts untested | — | Open |

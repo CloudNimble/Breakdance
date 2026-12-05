@@ -8,22 +8,22 @@ Every capability is marked **Verified** (prototyped and run, or covered by an au
 
 Breakdance's Public API report came from `ReadableTypeOutputFactory`, which reads an assembly with reflection. Reflection sees what the runtime sees, not what C# declared, and the writer had fallen behind the language. Run on a C# 15 library on 2026-12-04, it wrote:
 
-| C# | Reflection wrote |
-|---|---|
-| `int count = 3` | `params int count` |
-| `params int[] values` | `int[] values` |
-| `Pick<T, TKey>(…) where T : class` | `Pick(…)` |
-| `List<T>` | ``List`1<T>`` |
-| `class C : IComparer` | `class CIComparer` |
-| `const int Answer = 42` | `static int Answer = 42` |
-| `static class` | `sealed class` |
-| `init` | `set` |
-| `ref int`, `in int`, `scoped Span<int>` | `Int32&`, `Int32&`, `Span<int>` |
-| `string?` | `string` |
-| `operator +`, `operator +=` | missing |
-| `extension<T>(List<T> list) { T First { get; } }` | `get_First(List<T> list)` |
-| `union Pet(Cat, Dog)` | `struct PetIUnion` |
-| `closed class Shape` | `abstract class Shape` |
+| C# | Reflection wrote | Status |
+|---|---|---|
+| `int count = 3` | `params int count` | Fixed in both the compile-time report and the reflection writer |
+| `params int[] values` | `int[] values` | Fixed in both |
+| `Pick<T, TKey>(…) where T : class` | `Pick(…)` | Fixed in both |
+| `List<T>` | ``List`1<T>`` | Fixed in both |
+| `class C : IComparer` | `class CIComparer` | Fixed in both |
+| `const int Answer = 42` | `static int Answer = 42` | Fixed in the compile-time report |
+| `static class` | `sealed class` | Fixed in the compile-time report |
+| `init` | `set` | Fixed in the compile-time report |
+| `ref int`, `in int`, `scoped Span<int>` | `Int32&`, `Int32&`, `Span<int>` | Fixed in the compile-time report |
+| `string?` | `string` | Fixed in the compile-time report |
+| `operator +`, `operator +=` | missing | Fixed in the compile-time report |
+| `extension<T>(List<T> list) { T First { get; } }` | `get_First(List<T> list)` | Fixed in the compile-time report |
+| `union Pet(Cat, Dog)` | `struct PetIUnion` | Fixed in the compile-time report |
+| `closed class Shape` | `abstract class Shape` | Fixed in the compile-time report |
 
 The `params`, generics and base-list colon bugs were fixed in the reflection writer, which `PublicApiHelpers` and `PublicApiBaselineHelpers.GetReport` keep using for code that calls them. The rest needs the compiler's view of the assembly.
 
@@ -50,13 +50,13 @@ MyLib.dll
 
 The analyzers build against Roslyn 4.8 so that they load in every compiler Breakdance supports (spec 07). Roslyn 4.8 knows C# 12; newer features are read from what the compiler writes into metadata:
 
-| Feature | Read from | Written as |
-|---|---|---|
-| C# 13 params collections | `[ParamCollection]` on the parameter; Roslyn 4.8 shows the `scoped` a span collection implies | `params ReadOnlySpan<int> values` |
-| C# 14 extension blocks | The nested `<G>$` grouping type; each member's `[ExtensionMarker("<M>$…")]`; the marker's `<Extension>$` method holds the receiver. The compiler renames the block's type parameters to `$T0`; the implementation methods on the static class keep the source names, and are left out of the report. An implementation is matched by name, arity and parameter types (type parameters by position), so an overload or a classic extension method with the same name and parameter count stays | `extension<T>(List<T> list) where T : class { … }` |
-| C# 14 compound assignment operators | Instance methods named `op_AdditionAssignment`, `op_CheckedSubtractionAssignment`, `op_IncrementAssignment` and the like | `operator +=`, `operator checked -=`, `operator ++` |
-| C# 15 unions | `[Union]` on a struct; the case types are its public one-parameter constructors' parameters; `IUnion` is left out of the base list | `union Pet(Cat, Dog)` |
-| C# 15 closed classes | `[IsClosedType]` | `closed class Shape` |
+| Feature | Status | Read from | Written as |
+|---|---|---|---|
+| C# 13 params collections | Built and Verified (`PublicApiReportWriterTests`, `ExpectedReports/CSharp15.txt`) | `[ParamCollection]` on the parameter; Roslyn 4.8 shows the `scoped` a span collection implies | `params ReadOnlySpan<int> values` |
+| C# 14 extension blocks | Built and Verified (same) | The nested `<G>$` grouping type; each member's `[ExtensionMarker("<M>$…")]`; the marker's `<Extension>$` method holds the receiver. The compiler renames the block's type parameters to `$T0`; the implementation methods on the static class keep the source names, and are left out of the report. An implementation is matched by name, arity and parameter types (type parameters by position), so an overload or a classic extension method with the same name and parameter count stays | `extension<T>(List<T> list) where T : class { … }` |
+| C# 14 compound assignment operators | Built and Verified (same) | Instance methods named `op_AdditionAssignment`, `op_CheckedSubtractionAssignment`, `op_IncrementAssignment` and the like | `operator +=`, `operator checked -=`, `operator ++` |
+| C# 15 unions | Built and Verified (same) | `[Union]` on a struct; the case types are its public one-parameter constructors' parameters; `IUnion` is left out of the base list | `union Pet(Cat, Dog)` |
+| C# 15 closed classes | Built and Verified (same) | `[IsClosedType]` | `closed class Shape` |
 
 Verified: `Write_CSharp13To15Features_FromTheMetadataTheCompilerWrites` builds a net11.0 library with the SDK and compares the report with `ExpectedReports/CSharp15.txt`.
 
@@ -96,12 +96,14 @@ Verified: `Write_CSharp12Features_AsCSharpDeclarations` (`ExpectedReports/CSharp
 
 ## 5. Limits
 
-- A `record struct` is written as `struct`: nothing in metadata marks it, unlike a record class's `<Clone>$` method.
-- Attributes on parameters and return values (`[NotNullWhen]`, `[CallerMemberName]`, `[EnumeratorCancellation]`) are not written.
-- A record's compiler-generated public members (`EqualityContract`, `PrintMembers`, `Deconstruct`, `==`) are listed; they are part of its API.
-- A union type written by hand as a class with `[Union]` is written as a class with the attribute, since only union declarations are structs.
-- The extension block and closed-class encodings are the compiler's, not the language's. If a compiler changes them, the report shows the raw generated types, and the C# 15 test fails. Spec 07 is the plan for reading them with Roslyn 5.12's API instead.
-- Baselines written by the reflection report differ from this one and must be regenerated once.
+| Limit | Status |
+|---|---|
+| A `record struct` is written as `struct`: nothing in metadata marks it, unlike a record class's `<Clone>$` method | Open |
+| Attributes on parameters and return values (`[NotNullWhen]`, `[CallerMemberName]`, `[EnumeratorCancellation]`) are not written | Open |
+| A record's compiler-generated public members (`EqualityContract`, `PrintMembers`, `Deconstruct`, `==`) are listed; they are part of its API | Accepted |
+| A union type written by hand as a class with `[Union]` is written as a class with the attribute, since only union declarations are structs | Accepted |
+| The extension block and closed-class encodings are the compiler's, not the language's. If a compiler changes them, the report shows the raw generated types, and the C# 15 test fails. Spec 07 is the plan for reading them with Roslyn 5.12's API instead | Accepted; spec 07 is the fallback |
+| Baselines written by the reflection report differ from this one and must be regenerated once | Done in this repository; the 10.0 release notes are not written yet |
 
 ---
 

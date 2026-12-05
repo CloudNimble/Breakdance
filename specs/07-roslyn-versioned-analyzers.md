@@ -42,11 +42,15 @@ src/CloudNimble.Breakdance.Analyzers/
     Breakdance.Analyzers.Roslyn5.12.csproj       AnalyzerRoslynVersion=5.12, RoslynApiVersion=5.12.0, ROSLYN5_12_OR_GREATER
 ```
 
-- Both build `netstandard2.0` with the same assembly name, `CloudNimble.Breakdance.Analyzers`, so diagnostics, generated code and `InternalsVisibleTo` do not depend on which one loads.
-- `Breakdance.Assemblies` packs each into `analyzers/dotnet/roslyn{AnalyzerRoslynVersion}/cs`. The existing `_AddBreakdanceAnalyzersToPackage` target calls `GetTargetPath` on both projects instead of one.
-- The 5.12 build replaces a metadata reader with Roslyn's API behind `#if ROSLYN5_12_OR_GREATER`, one feature at a time. The two must produce the same report for the same assembly, so a baseline does not change when a developer moves from SDK 10 to SDK 11.
-- `Tests.Analyzers` runs its generator tests against both builds: one test project per Roslyn version, sharing sources the way the analyzer projects do, because a test process loads one `Microsoft.CodeAnalysis`.
-- `UseBreakdanceBuildTransitive` adds a reference to the build that matches the repository's own SDK.
+| Step | Status |
+|---|---|
+| Both build `netstandard2.0` with the same assembly name, `CloudNimble.Breakdance.Analyzers`, so diagnostics, generated code and `InternalsVisibleTo` do not depend on which one loads | Proposed |
+| `Breakdance.Assemblies` packs each into `analyzers/dotnet/roslyn{AnalyzerRoslynVersion}/cs`. The existing `_AddBreakdanceAnalyzersToPackage` target calls `GetTargetPath` on both projects instead of one | Proposed |
+| The 5.12 build replaces a metadata reader with Roslyn's API behind `#if ROSLYN5_12_OR_GREATER`, one feature at a time. The two must produce the same report for the same assembly, so a baseline does not change when a developer moves from SDK 10 to SDK 11 | Proposed |
+| `Tests.Analyzers` runs its generator tests against both builds: one test project per Roslyn version, sharing sources the way the analyzer projects do, because a test process loads one `Microsoft.CodeAnalysis` | Proposed |
+| `UseBreakdanceBuildTransitive` adds a reference to the build that matches the repository's own SDK | Proposed |
+
+None of it is needed while every feature in spec 08 can be read from metadata on Roslyn 4.8 (section 1).
 
 ## 5. Costs
 

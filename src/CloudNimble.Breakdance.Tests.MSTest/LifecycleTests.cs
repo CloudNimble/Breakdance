@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -104,6 +105,21 @@ namespace CloudNimble.Breakdance.Tests.MSTest
             _inConstructor.Should().Be(expected, "in the constructor");
             _inTestInitialize.Should().Be(expected, "in TestInitialize");
             _inClassInitialize.Should().Be("no current test", "no test runs during ClassInitialize");
+        }
+
+        [TestMethod]
+        public void CurrentTestContext_InAssemblyInitialize_Throws()
+        {
+            AssemblySetup.InAssemblyInitialize.Should().Be("no current test", "no test runs during AssemblyInitialize");
+        }
+
+        [STATestMethod]
+        [OSCondition(OperatingSystems.Windows)]
+        public void CurrentTestContext_OnAnStaThread_IsThisTest()
+        {
+            // STA threads exist only on Windows; MSTest runs this test on one it creates.
+            Thread.CurrentThread.GetApartmentState().Should().Be(ApartmentState.STA);
+            CurrentTestContext.TestName.Should().Be(nameof(CurrentTestContext_OnAnStaThread_IsThisTest));
         }
 
         [TestMethod]

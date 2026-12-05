@@ -1,0 +1,134 @@
+---
+title: GeneratorBaselineHelpers
+description: "Writes a source generator's output to baseline files, and compares later runs with them, one folder per generator."
+icon: bolt
+tag: "STATIC"
+keywords: ['GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn', 'class', 'System.Object']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Roslyn.dll
+
+**Namespace:** CloudNimble.Breakdance.Roslyn
+
+**Inheritance:** System.Object
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers
+```
+
+## Summary
+
+Writes a source generator's output to baseline files, and compares later runs with them, one folder per generator.
+
+## Remarks
+
+Each generated file is written to `Baselines/Generators/&lt;name&gt;/&lt;generator type&gt;/&lt;hint name&gt;.txt`. The
+`.txt` keeps the build from compiling the baselines as code, and the Breakdance build integration copies the
+`Baselines` folder next to the test assembly, where `String)` reads it. Lines end with `\n`
+on every platform.
+
+A run with several generators gets one folder per generator, so each one's output is compared on its own (roslyn-sdk
+#1087). Pass `generator` to write or compare only one of them.
+
+## Examples
+
+A baseline method writes the files when you run `dotnet breakdance generate`, and a test compares every later run:
+```csharp
+[TestClass]
+public class NamesGeneratorTests : BreakdanceRoslynTestBase
+{
+    private const string Source = "class A { } class B { }";
+
+    [BreakdanceBaseline]
+    public void WriteNamesBaseline(string projectPath) =&gt;
+        GeneratorBaselineHelpers.WriteBaseline(projectPath, "TwoClasses", RunGenerator(new NamesGenerator(), Source));
+
+    [TestMethod]
+    public void NamesGenerator_MatchesItsBaseline() =&gt;
+        GeneratorBaselineHelpers.VerifyBaseline("TwoClasses", RunGenerator(new NamesGenerator(), Source));
+}
+```
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetBaselineFolder
+
+Gets the folder that holds the baselines of one named run.
+
+#### Syntax
+
+```csharp
+public static string GetBaselineFolder(string rootPath, string name)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `rootPath` | `string` | The test project directory, or the test output directory. |
+| `name` | `string` | The name the run's baselines are kept under, such as `TwoClasses`. |
+
+#### Returns
+
+Type: `string`
+`&lt;rootPath&gt;/Baselines/Generators/&lt;name&gt;`.
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyBaseline
+
+Compares what a generator run produced with the baselines kept under *name*.
+
+#### Syntax
+
+```csharp
+public static void VerifyBaseline(string name, Microsoft.CodeAnalysis.GeneratorDriverRunResult result, System.Type generator = null, string rootPath = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `name` | `string` | The name the baselines were written under. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+| `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
+| `rootPath` | `string` | Where the `Baselines` folder is. Defaults to the test output directory. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DirectoryNotFoundException` | No baselines were written under *name*. |
+| `InvalidOperationException` | A file is missing, new, or different from its baseline. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline
+
+Writes what a generator run produced as the baselines kept under *name*, replacing any written before.
+
+#### Syntax
+
+```csharp
+public static string WriteBaseline(string projectPath, string name, Microsoft.CodeAnalysis.GeneratorDriverRunResult result, System.Type generator = null)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `projectPath` | `string` | The test project directory, which a `[BreakdanceBaseline]` method receives. |
+| `name` | `string` | The name to keep the baselines under, such as `TwoClasses`. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+| `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
+
+#### Returns
+
+Type: `string`
+The folder the baselines were written to.
+
+#### Remarks
+
+The generator folders being written are deleted first, so a file the generator no longer produces does not linger. Other
+generators' folders under the same name are left alone.
+

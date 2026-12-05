@@ -84,11 +84,11 @@ Adopted from XmlEssentials: what is wrong, on what, then one concrete fix.
 
 `BreakdanceDiagnosticsTests.Descriptors_EachMessage_IsAProblemAndOneFix_AndIsLongerThanItsTitle` checks every format: it ends with a period, has exactly one ". " (two sentences), has no " or " and no "consider", and is longer than its title.
 
-| Id | Before | Now |
-|---|---|---|
-| `BREAK0122` → `BREAK2001` | The project's StartupObject '*X*' cannot be found. Breakdance replaces StartupObject and forwards to the original Main, so fix or remove the property. | The project's StartupObject '*X*' cannot be found. Set StartupObject to a type with a static Main. |
-| `BREAK0113` → `BREAK3100` | The project targets *net48*, so use [BreakdancePublicApi(typeof(*T*))] instead of [BreakdancePublicApi<*T*>]. With a generic attribute on a test class, MSTest discovers no tests in the assembly on .NET Framework 4.8. | The project targets *net48*, where [BreakdancePublicApi<*T*>] on a test class keeps MSTest from discovering any test in the assembly. Use [BreakdancePublicApi(typeof(*T*))]. |
-| `DOTHTTP005` → `BREAK4001` | Unknown HTTP method: '*PURGE*' | The HTTP method '*PURGE*' is not a standard method. Use one of OPTIONS, GET, HEAD, POST, PUT, PATCH, DELETE, TRACE, CONNECT. |
+| Id | Status | Before | Now |
+|---|---|---|---|
+| `BREAK0122` → `BREAK2001` | Applied | The project's StartupObject '*X*' cannot be found. Breakdance replaces StartupObject and forwards to the original Main, so fix or remove the property. | The project's StartupObject '*X*' cannot be found. Set StartupObject to a type with a static Main. |
+| `BREAK0113` → `BREAK3100` | Applied | The project targets *net48*, so use [BreakdancePublicApi(typeof(*T*))] instead of [BreakdancePublicApi<*T*>]. With a generic attribute on a test class, MSTest discovers no tests in the assembly on .NET Framework 4.8. | The project targets *net48*, where [BreakdancePublicApi<*T*>] on a test class keeps MSTest from discovering any test in the assembly. Use [BreakdancePublicApi(typeof(*T*))]. |
+| `DOTHTTP005` → `BREAK4001` | Applied | Unknown HTTP method: '*PURGE*' | The HTTP method '*PURGE*' is not a standard method. Use one of OPTIONS, GET, HEAD, POST, PUT, PATCH, DELETE, TRACE, CONNECT. |
 
 ## The register
 
@@ -162,20 +162,20 @@ Decided: DotHttp joins the scheme in the next release, expected to be 10.0. `DOT
 - The `DOTHTTP` ids are never used again, and the register keeps them as retired.
 - The 10.0 release notes say that `NoWarn`, `.editorconfig` and `#pragma` entries for `DOTHTTP001`–`005` stop applying, and give each replacement id.
 
-| Retired id | Reports | Becomes |
-|---|---|---|
-| `DOTHTTP001` | Request line error | `BREAK4000` |
-| `DOTHTTP002` | Header error | `BREAK4100` |
-| `DOTHTTP003` | Variable error | `BREAK4200` |
-| `DOTHTTP004` | Body warning | `BREAK4101` |
-| `DOTHTTP005` | Unknown HTTP method | `BREAK4001` |
+| Retired id | Reports | Becomes | Status |
+|---|---|---|---|
+| `DOTHTTP001` | Request line error | `BREAK4000` | Done in code; the 10.0 release notes are not written yet |
+| `DOTHTTP002` | Header error | `BREAK4100` | Done in code; the 10.0 release notes are not written yet |
+| `DOTHTTP003` | Variable error | `BREAK4200` | Done in code; the 10.0 release notes are not written yet |
+| `DOTHTTP004` | Body warning | `BREAK4101` | Done in code; the 10.0 release notes are not written yet |
+| `DOTHTTP005` | Unknown HTTP method | `BREAK4001` | Done in code; the 10.0 release notes are not written yet |
 
 ## Open decisions
 
-| # | Decision | Options |
-|---|---|---|
-| 1 | Does DotHttp join the scheme? | Decided: yes, in 10.0 ([DotHttp](#dothttp)) |
-| 2 | Apply the renumbering now? | Done |
-| 3 | `[Obsolete(DiagnosticId = "BREAK7000")]` on `[BreakdanceManifestGenerator]` | Done, with a polyfill ([the register](#the-register)) |
-| 4 | Adopt the message rule? | Done, with `Descriptors_EachMessage_IsAProblemAndOneFix_AndIsLongerThanItsTitle` |
-| 5 | A test that holds descriptors to the table | Done: `Descriptors_EachId_IsFourDigitsInAListedSubBand_AndHasItsBandsCategory`, plus `SubBands_EachStartsAtAHundred_StaysInOneBand_AndFollowsThePreviousOne` for the table itself |
+| # | Decision | Options | Status |
+|---|---|---|---|
+| 1 | Does DotHttp join the scheme? | Yes, in 10.0 ([DotHttp](#dothttp)) | Decided and done |
+| 2 | Apply the renumbering now? | Yes | Done |
+| 3 | `[Obsolete(DiagnosticId = "BREAK7000")]` on `[BreakdanceManifestGenerator]` | With a polyfill ([the register](#the-register)) | Done |
+| 4 | Adopt the message rule? | With `Descriptors_EachMessage_IsAProblemAndOneFix_AndIsLongerThanItsTitle` | Done |
+| 5 | A test that holds descriptors to the table | `Descriptors_EachId_IsFourDigitsInAListedSubBand_AndHasItsBandsCategory`, plus `SubBands_EachStartsAtAHundred_StaysInOneBand_AndFollowsThePreviousOne` for the table itself | Done |
