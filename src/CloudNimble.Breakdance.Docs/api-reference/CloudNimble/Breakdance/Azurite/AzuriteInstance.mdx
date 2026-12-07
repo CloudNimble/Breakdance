@@ -2,7 +2,7 @@
 title: AzuriteInstance
 description: "Represents a running Azurite instance with process lifecycle management."
 icon: file-brackets-curly
-keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 'CloudNimble.Breakdance.Azurite', 'class', 'System.Object', 'System.IDisposable', 'System.IAsyncDisposable']
+keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 'CloudNimble.Breakdance.Azurite', 'class', 'System.IDisposable', 'System.IAsyncDisposable']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 
 **Assembly:** CloudNimble.Breakdance.Azurite.dll
 
 **Namespace:** CloudNimble.Breakdance.Azurite
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -75,12 +73,12 @@ Gets the port number for the Blob service, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> BlobPort { get; private set; }
+public int? BlobPort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsRunning
 
@@ -118,12 +116,12 @@ Gets the port number for the Queue service, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> QueuePort { get; private set; }
+public int? QueuePort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StandardError
 
@@ -175,12 +173,12 @@ Gets the port number for the Table service, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> TablePort { get; private set; }
+public int? TablePort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ## Methods
 

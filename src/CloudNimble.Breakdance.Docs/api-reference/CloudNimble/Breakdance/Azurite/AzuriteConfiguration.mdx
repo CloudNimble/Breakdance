@@ -2,7 +2,7 @@
 title: AzuriteConfiguration
 description: "Configuration options for an Azurite instance."
 icon: file-brackets-curly
-keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite', 'class', 'System.Object']
+keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite', 'class']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfig
 **Assembly:** CloudNimble.Breakdance.Azurite.dll
 
 **Namespace:** CloudNimble.Breakdance.Azurite
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -69,12 +67,12 @@ If null, Azurite will use its default port and we'll parse the actual port from 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> BlobPort { get; set; }
+public int? BlobPort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DebugLogPath
 
@@ -112,12 +110,12 @@ Null means unlimited. Only applies when [AzuriteConfiguration.InMemoryPersistenc
 #### Syntax
 
 ```csharp
-public System.Nullable<int> ExtentMemoryLimitMB { get; set; }
+public int? ExtentMemoryLimitMB { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InMemoryPersistence
 
@@ -201,16 +199,16 @@ If null, Azurite will use its default port and we'll parse the actual port from 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> QueuePort { get; set; }
+public int? QueuePort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Services
 
-Gets or sets which services to start. Defaults to [AzuriteServiceType.All](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteServiceType#all).
+Gets or sets which services to start. Defaults to [AzuriteServiceType.All](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteServiceType).
 
 #### Syntax
 
@@ -272,12 +270,12 @@ If null, Azurite will use its default port and we'll parse the actual port from 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> TablePort { get; set; }
+public int? TablePort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ## Methods
 

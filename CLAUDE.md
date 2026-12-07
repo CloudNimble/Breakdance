@@ -54,6 +54,8 @@ If you create any temporary new files, scripts, or helper files for iteration, c
 * Do not use any mocking in tests. Ever.
 * Copy existing style in nearby files for test method names and capitalization.
 * Always prefer `.NotBeNullOrWhiteSpace()` over `.NotBeNullOrEmpty()` for testing strings.
+* **Every OS.** CI runs the suite on Windows, Linux and macOS (`.github/actions/build-and-test`). Tests must be true on all three: build paths with `Path.Combine`, never `\` in a path, and compare paths with the platform's separator. .NET Framework test applications run only on Windows, so a test that runs one is `[OSCondition(OperatingSystems.Windows)]`. When WSL is available, `pwsh scripts/test-wsl.ps1` syncs the tree to a Linux-filesystem clone and runs the suite there; do not use `/mnt/d`.
+* Coverage: `pwsh scripts/collect-coverage.ps1` runs each test project per target framework into `artifacts/coverage/<project>-<tfm>.cobertura.xml`, and `pwsh scripts/check-coverage.ps1` checks each file with DotCov.Tool. No floors are set yet, so it reports without gating. Inner-loop `dotnet test` stays a fast run with no coverage files.
 * This document defines how to create baselines: "D:\GitHub\Breakdance\specs\baseline-testing.md"
   * Use the `dotnet breakdance generate` command to create or update baselines.
   * If tests that need the baselines fail, and you regenerated the baselines, then the code to generate them is wrong and you need to fix it. 

@@ -95,6 +95,12 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK4100 Breakdance.Http, Headers and bodies",
                 "BREAK4101 Breakdance.Http, Headers and bodies",
                 "BREAK4200 Breakdance.Http, Variables",
+                "BREAK5100 Breakdance.Usage, Blazor",
+                "BREAK5101 Breakdance.Usage, Blazor",
+                "BREAK5102 Breakdance.Usage, Blazor",
+                "BREAK5103 Breakdance.Usage, Blazor",
+                "BREAK5104 Breakdance.Usage, Blazor",
+                "BREAK5105 Breakdance.Usage, Blazor",
                 "BREAK7001 Breakdance.Lifecycle, Obsolete members");
         }
 

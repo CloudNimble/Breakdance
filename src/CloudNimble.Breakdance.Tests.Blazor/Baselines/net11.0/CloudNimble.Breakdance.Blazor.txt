@@ -7,17 +7,262 @@ public class CloudNimble.Breakdance.Blazor.BlazorBreakdanceTestBase : CloudNimbl
 
 	public BlazorBreakdanceTestBase()
 
-	public Bunit.BunitContext BUnitTestContext { get; set; }
+	public Bunit.BunitContext? BUnitTestContext { get; }
+
+	public Bunit.BunitJSInterop JSInterop { get; }
+
+	public Bunit.TestDoubles.NavigationHistory LastNavigation { get; }
+
+	public Bunit.TestDoubles.BunitNavigationManager Navigation { get; }
+
+	public System.Collections.Generic.IReadOnlyCollection<Bunit.TestDoubles.NavigationHistory> NavigationHistory { get; }
+
+	public Bunit.TestDoubles.BunitAuthorizationContext AddAuthorization()
+
+	public Bunit.TestDoubles.BunitAuthorizationContext AddAuthorization(System.Collections.Generic.IEnumerable<System.Security.Claims.Claim> claims)
+
+	public Bunit.TestDoubles.BunitPersistentComponentState AddPersistentComponentState()
+
+	protected override void Dispose(bool disposing)
+
+	protected override System.Threading.Tasks.ValueTask DisposeAsyncCore()
+
+	public override T GetKeyedService<T>(string key) where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
 
 	public override T GetService<T>() where T : class
 
 	public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
 
+	public void NavigateTo(string uri)
+
+	public void NavigateTo(string uri, Microsoft.AspNetCore.Components.NavigationOptions options)
+
+	public void NavigateTo(string uri, bool forceLoad)
+
+	public void NotFound()
+
+	public void Refresh(bool forceLoad = false)
+
+	public Bunit.IRenderedComponent<TComponent> Render<TComponent>() where TComponent : Microsoft.AspNetCore.Components.IComponent
+
+	public Bunit.IRenderedComponent<TComponent> Render<TComponent>(System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>> parameterBuilder) where TComponent : Microsoft.AspNetCore.Components.IComponent
+
+	public void SetRendererInfo(Microsoft.AspNetCore.Components.RendererInfo rendererInfo)
+
+	public void SetRendererInfo(string rendererName, bool isInteractive)
+
+	public void SetTimeProvider(System.TimeProvider timeProvider)
+
 	public override void TestSetup()
 
-	public void TestSetup(Bunit.JSRuntimeMode jSRuntimeMode)
+	public void TestSetup(Bunit.JSRuntimeMode jsRuntimeMode)
+
+	public System.Threading.Tasks.Task TestSetupAsync(Bunit.JSRuntimeMode jsRuntimeMode)
+
+	public override System.Threading.Tasks.Task TestSetupAsync()
 
 	public override void TestTearDown()
+
+	public override System.Threading.Tasks.Task TestTearDownAsync()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+{
+
+	public BlazorWebAppBreakdanceTestBase()
+
+	public string? ApplicationName { get; set; }
+
+	public Bunit.BunitContext? BUnitTestContext { get; }
+
+	public System.Action<Microsoft.AspNetCore.Builder.WebApplication>? ConfigureApp { get; set; }
+
+	public System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? ConfigureHost { get; set; }
+
+	public Microsoft.AspNetCore.TestHost.TestServer? TestServer { get; }
+
+	public void AddRazorComponents<TRoot>(System.Action<Microsoft.Extensions.DependencyInjection.IRazorComponentsBuilder>? configureComponents = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null, System.Action<Microsoft.AspNetCore.Builder.WebApplication>? configureApp = null) where TRoot : Microsoft.AspNetCore.Components.IComponent
+
+	protected override void Dispose(bool disposing)
+
+	protected override System.Threading.Tasks.ValueTask DisposeAsyncCore()
+
+	public System.Net.Http.HttpClient GetHttpClient(string routePrefix = "api/tests/")
+
+	public override T GetKeyedService<T>(string key) where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
+
+	public System.Net.Http.HttpClient GetPageClient()
+
+	public override T GetService<T>() where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
+
+	protected virtual void OnConfiguringApp(Microsoft.AspNetCore.Builder.WebApplication application)
+
+	protected virtual void OnConfiguringHost(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder)
+
+	public Bunit.IRenderedComponent<TComponent> Render<TComponent>() where TComponent : Microsoft.AspNetCore.Components.IComponent
+
+	public Bunit.IRenderedComponent<TComponent> Render<TComponent>(System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>> parameterBuilder) where TComponent : Microsoft.AspNetCore.Components.IComponent
+
+	public override System.Threading.Tasks.Task TestSetupAsync()
+
+	public override void TestTearDown()
+
+	public override System.Threading.Tasks.Task TestTearDownAsync()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase<TRoot> : CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase where TRoot : Microsoft.AspNetCore.Components.IComponent
+{
+
+	public BlazorWebAppBreakdanceTestBase()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public AuthStatusComponent()
+
+	[Microsoft.AspNetCore.Components.CascadingParameterAttribute]
+	public System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
+	public bool IsAuthenticated { get; }
+
+	public string UserName { get; }
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+	protected override System.Threading.Tasks.Task OnParametersSetAsync()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public const string ConstructorIdentifier = "Map"
+
+	public JsConstructorComponent()
+
+	public Microsoft.JSInterop.IJSObjectReference? Created { get; }
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public Microsoft.JSInterop.IJSRuntime JS { get; set; }
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+	protected override System.Threading.Tasks.Task OnAfterRenderAsync(bool firstRender)
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent<TService> : Microsoft.AspNetCore.Components.ComponentBase where TService : class
+{
+
+	public const string ServiceKey = "catalog"
+
+	public KeyedCatalogComponent()
+
+	public TService? Catalog { get; }
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public System.IServiceProvider Services { get; set; }
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+	protected override void OnInitialized()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.NavigateToComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public const string DefaultUri = "/target"
+
+	public NavigateToComponent()
+
+	[Microsoft.AspNetCore.Components.ParameterAttribute]
+	public bool ForceLoad { get; set; }
+
+	[Microsoft.AspNetCore.Components.ParameterAttribute]
+	public string? HistoryEntryState { get; set; }
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public Microsoft.AspNetCore.Components.NavigationManager Navigation { get; set; }
+
+	[Microsoft.AspNetCore.Components.ParameterAttribute]
+	public bool ReplaceHistoryEntry { get; set; }
+
+	[Microsoft.AspNetCore.Components.ParameterAttribute]
+	public string Uri { get; set; }
+
+	protected override void OnInitialized()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.NotFoundComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public NotFoundComponent()
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public Microsoft.AspNetCore.Components.NavigationManager Navigation { get; set; }
+
+	protected override void OnInitialized()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public const string PersistenceKey = "msg"
+
+	public PersistentMessageComponent()
+
+	public string Message { get; }
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public Microsoft.AspNetCore.Components.PersistentComponentState State { get; set; }
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+	protected override void OnInitialized()
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.RendererInfoComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public RendererInfoComponent()
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public TimeProviderComponent()
+
+	[Microsoft.AspNetCore.Components.InjectAttribute]
+	public System.TimeProvider Clock { get; set; }
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+
+}
+
+[Microsoft.AspNetCore.Components.RouteAttribute("/")]
+public class CloudNimble.Breakdance.Blazor.Components.WebAppHome : Microsoft.AspNetCore.Components.ComponentBase
+{
+
+	public WebAppHome()
+
+	protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
 
 }
 

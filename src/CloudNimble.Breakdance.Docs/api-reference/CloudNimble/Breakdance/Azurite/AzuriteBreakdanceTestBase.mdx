@@ -40,7 +40,7 @@ public class MyTests : AzuriteTestBase
 {
     private static AzuriteInstance _azurite;
 
-    protected override AzuriteInstance Azurite =&gt; _azurite;
+    protected override AzuriteInstance Azurite => _azurite;
 
     [ClassInitialize]
     public static async Task ClassInit(TestContext ctx)
@@ -94,12 +94,12 @@ Gets the Blob service port number, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> BlobPort { get; }
+public int? BlobPort { get; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConnectionString
 
@@ -136,12 +136,12 @@ Gets the Queue service port number, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> QueuePort { get; }
+public int? QueuePort { get; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TableEndpoint
 
@@ -164,10 +164,10 @@ Gets the Table service port number, or null if not started.
 #### Syntax
 
 ```csharp
-public System.Nullable<int> TablePort { get; }
+public int? TablePort { get; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
 

@@ -24,6 +24,46 @@ namespace CloudNimble.Breakdance.Analyzers
         public const string AssembliesNamespace = "CloudNimble.Breakdance.Assemblies";
 
         /// <summary>
+        /// The namespace of <c>AspNetCoreHeadlessBreakdanceTestBase</c>.
+        /// </summary>
+        public const string AspNetCoreHeadlessNamespace = "CloudNimble.Breakdance.AspNetCore.Headless";
+
+        /// <summary>
+        /// The metadata name of the Kestrel + Starling test base.
+        /// </summary>
+        public const string AspNetCoreHeadlessTestBaseTypeName = AspNetCoreHeadlessNamespace + ".AspNetCoreHeadlessBreakdanceTestBase";
+
+        /// <summary>
+        /// The namespace of the Blazor Headless test base, <c>InteractiveMode</c>, and <c>CircuitAssertions</c>.
+        /// </summary>
+        public const string BlazorHeadlessNamespace = "CloudNimble.Breakdance.Blazor.Headless";
+
+        /// <summary>
+        /// The short name of the Blazor Headless test base, used for both the non-generic type and <c>TRoot</c> generic.
+        /// </summary>
+        public const string BlazorHeadlessTestBaseName = "BlazorHeadlessBreakdanceTestBase";
+
+        /// <summary>
+        /// The metadata name of the non-generic Blazor Headless test base.
+        /// </summary>
+        public const string BlazorHeadlessTestBaseTypeName = BlazorHeadlessNamespace + "." + BlazorHeadlessTestBaseName;
+
+        /// <summary>
+        /// The metadata name of <c>BlazorHeadlessBreakdanceTestBase&lt;TRoot&gt;</c>.
+        /// </summary>
+        public const string BlazorHeadlessTestBaseGenericTypeName = BlazorHeadlessTestBaseTypeName + "`1";
+
+        /// <summary>
+        /// The metadata name of <c>CircuitAssertions</c>.
+        /// </summary>
+        public const string CircuitAssertionsTypeName = BlazorHeadlessNamespace + ".CircuitAssertions";
+
+        /// <summary>
+        /// The metadata name of <c>InteractiveMode</c>.
+        /// </summary>
+        public const string InteractiveModeTypeName = BlazorHeadlessNamespace + ".InteractiveMode";
+
+        /// <summary>
         /// The generated class that registers Breakdance with Microsoft.Testing.Platform. <c>Breakdance.Assemblies.targets</c>
         /// names it in a <c>TestingPlatformBuilderHook</c> item, and a hand-written Main can call it.
         /// </summary>

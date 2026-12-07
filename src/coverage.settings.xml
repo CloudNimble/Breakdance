@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Coverage settings for every test project that has no coverage.settings.xml of its own (scripts/collect-coverage.ps1).
+	Only Breakdance's own assemblies are measured: not the test assemblies, and not the consumer projects Tests.Analyzers builds
+	and runs, whose child processes the collector also instruments. Generated sources under obj are left out.
+-->
+<Configuration>
+	<CodeCoverage>
+		<ModulePaths>
+			<Include>
+				<ModulePath>.*[/\\](CloudNimble\.)?Breakdance\.[^/\\]*\.dll$</ModulePath>
+			</Include>
+			<Exclude>
+				<ModulePath>.*[/\\]CloudNimble\.Breakdance\.Tests\.[^/\\]*\.dll$</ModulePath>
+			</Exclude>
+		</ModulePaths>
+		<Sources>
+			<Exclude>
+				<Source>.*[/\\]obj[/\\].*</Source>
+			</Exclude>
+		</Sources>
+	</CodeCoverage>
+</Configuration>

@@ -1,9 +1,9 @@
 ---
 title: DirectoryBuildTargetsChange
-description: "What `String)` or `String)` did to the `Directory.Build.targets` file."
+description: "What [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remov..."
 icon: list-ol
 tag: "ENUM"
-keywords: ['DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools', 'class', 'System.Enum']
+keywords: ['DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
 ---
 
 ## Definition
@@ -22,7 +22,7 @@ CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange
 
 ## Summary
 
-What `String)` or `String)` did to
+What [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remove](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#remove) did to
 the `Directory.Build.targets` file.
 
 ## Values
@@ -34,4 +34,11 @@ the `Directory.Build.targets` file.
 | `Unchanged` | 2 | The file already had the current Breakdance block, or, when removing, had no Breakdance block. |
 | `Removed` | 3 | The Breakdance block was removed and the rest of the file was kept. |
 | `Deleted` | 4 | The Breakdance block was removed and the file, which held nothing else, was deleted. |
+
+## Related APIs
+
+- System.IComparable
+- System.ISpanFormattable
+- System.IFormattable
+- System.IConvertible
 

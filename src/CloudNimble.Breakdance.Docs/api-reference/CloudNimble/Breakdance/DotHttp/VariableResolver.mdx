@@ -3,7 +3,7 @@ title: VariableResolver
 description: "Resolves `{{variable}}` placeholders in .http file content."
 icon: lock
 tag: "SEALED"
-keywords: ['VariableResolver', 'CloudNimble.Breakdance.DotHttp.VariableResolver', 'CloudNimble.Breakdance.DotHttp', 'class', 'System.Object']
+keywords: ['VariableResolver', 'CloudNimble.Breakdance.DotHttp.VariableResolver', 'CloudNimble.Breakdance.DotHttp', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['VariableResolver', 'CloudNimble.Breakdance.DotHttp.VariableResolver'
 **Assembly:** CloudNimble.Breakdance.DotHttp.dll
 
 **Namespace:** CloudNimble.Breakdance.DotHttp
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -437,7 +435,7 @@ public void SetVariables(System.Collections.Generic.IDictionary<string, string> 
 
 ```csharp
 var resolver = new VariableResolver();
-resolver.SetVariables(new Dictionary&lt;string, string&gt;
+resolver.SetVariables(new Dictionary<string, string>
 {
     ["baseUrl"] = "https://api.example.com",
     ["apiKey"] = "secret-key"

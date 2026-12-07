@@ -1,0 +1,59 @@
+---
+title: NotFoundComponent
+description: "A probe component that calls [NotFound](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.notfound) during initialize ..."
+icon: file-brackets-curly
+keywords: ['NotFoundComponent', 'CloudNimble.Breakdance.Blazor.Components.NotFoundComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.NotFoundComponent
+```
+
+## Summary
+
+A probe component that calls [NotFound](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.notfound) during initialize so a vendor can assert
+.NET 10 not-found handling under bUnit's navigation manager.
+
+## Examples
+
+```csharp
+TestSetup();
+Render<NotFoundComponent>();
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public NotFoundComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Navigation
+
+The navigation manager used to signal not-found.
+
+#### Syntax
+
+```csharp
+public Microsoft.AspNetCore.Components.NavigationManager Navigation { get; set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.AspNetCore.Components.NavigationManager`
+

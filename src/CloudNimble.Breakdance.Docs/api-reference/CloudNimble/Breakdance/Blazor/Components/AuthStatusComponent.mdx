@@ -1,0 +1,89 @@
+---
+title: AuthStatusComponent
+description: "A probe component that reads cascading [AuthenticationState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.authorization.authenticat..."
+icon: file-brackets-curly
+keywords: ['AuthStatusComponent', 'CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent
+```
+
+## Summary
+
+A probe component that reads cascading [AuthenticationState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.authorization.authenticationstate) so a component vendor can assert
+Breakdance's [BlazorBreakdanceTestBase.AddAuthorization](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#addauthorization) helpers.
+
+## Examples
+
+```csharp
+TestSetup();
+AddAuthorization([new Claim(ClaimTypes.Name, "ada")]);
+var cut = Render<AuthStatusComponent>();
+cut.Markup.Contains("hello ada");
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public AuthStatusComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AuthenticationStateTask
+
+The cascading authentication state. Missing when authorization has not been added to the test context.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> AuthenticationStateTask { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsAuthenticated
+
+Whether the cascading user is authenticated.
+
+#### Syntax
+
+```csharp
+public bool IsAuthenticated { get; private set; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UserName
+
+The cascading user's name, or empty when anonymous.
+
+#### Syntax
+
+```csharp
+public string UserName { get; private set; }
+```
+
+#### Property Value
+
+Type: `string`
+

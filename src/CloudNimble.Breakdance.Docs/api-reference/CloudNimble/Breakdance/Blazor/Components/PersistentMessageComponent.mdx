@@ -1,0 +1,76 @@
+---
+title: PersistentMessageComponent
+description: "A probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.componen..."
+icon: file-brackets-curly
+keywords: ['PersistentMessageComponent', 'CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent
+```
+
+## Summary
+
+A probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate) so a vendor
+can assert prerendered-state helpers.
+
+## Examples
+
+```csharp
+TestSetup();
+var state = AddPersistentComponentState();
+state.Persist(PersistentMessageComponent.PersistenceKey, "from-prerender");
+var cut = Render<PersistentMessageComponent>();
+cut.Instance.Message == "from-prerender";
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public PersistentMessageComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Message
+
+The message restored from persistent state, or `fresh` when nothing was stored.
+
+#### Syntax
+
+```csharp
+public string Message { get; private set; }
+```
+
+#### Property Value
+
+Type: `string`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> State
+
+The persistent component state store.
+
+#### Syntax
+
+```csharp
+public Microsoft.AspNetCore.Components.PersistentComponentState State { get; set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.AspNetCore.Components.PersistentComponentState`
+

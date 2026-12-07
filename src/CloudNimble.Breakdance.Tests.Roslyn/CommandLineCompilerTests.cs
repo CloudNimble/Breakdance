@@ -58,6 +58,9 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
             await VerifyAnalyzerRunsWithoutWorkspacesAsync<BreakdanceMSTestBaseAnalyzer>(
                 "public class OrdersTests : CloudNimble.Breakdance.Extensions.MSTest2.BreakdanceMSTestBase { }",
                 cancellationToken: CurrentTestContext.CancellationToken);
+            await VerifyAnalyzerRunsWithoutWorkspacesAsync<BreakdanceBlazorUsageAnalyzer>(
+                "public class HomeTests { }",
+                cancellationToken: CurrentTestContext.CancellationToken);
         }
 
         [TestMethod]

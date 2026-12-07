@@ -13,7 +13,7 @@ Breakdance's code runs in three places, and each benchmark matches one of them.
 
 | Where it runs | How often | Benchmark |
 |---|---|---|
-| The compiler and the IDE: the source generators | Every build, and every keystroke in the IDE | `BaselineGeneratorBenchmarks`, `DotHttpGeneratorBenchmarks` |
+| The compiler and the IDE: the source generators | Every build, and every keystroke in the IDE | `BaselineGeneratorBenchmarks`, `PublicApiGeneratorBenchmarks`, `DotHttpGeneratorBenchmarks` |
 | The compiler and the IDE: the analyzers | Every build, and full-solution analysis | `AnalyzerBenchmarks` |
 | The generators' inputs | Every `.http` file on every build | `DotHttpParserBenchmarks` |
 | Test runs | Every call to the reflection report (`PublicApiHelpers`, `PublicApiBaselineHelpers.GetReport`). The generated tests and writers no longer use it: their report is written by the Public API generator, measured in `BaselineGeneratorBenchmarks` | `PublicApiReportBenchmarks` |
@@ -66,6 +66,18 @@ Both analyzers are within the floor's noise: their own work does not show up bes
 | Generator, build (all 8 files) | 218 μs | 885 KB |
 | Generator, one file edited | 151 μs | 695 KB |
 
+### Public API opt-in (`PublicApiGeneratorBenchmarks`)
+
+The Public API generator alone, building the same 200-class compilation. Recorded 2026-12-05, net11.0, ShortRun.
+
+| Opt-in | Build | Allocated |
+|---|---|---|
+| None: no assembly marked | 110 μs | 124 KB |
+| NoTypes: `CloudNimble.Breakdance.Assemblies` marked, with a filter that selects no type | 989 μs | 587 KB |
+| Assembly: the same assembly, every public type | 1,262 μs | 587 KB |
+
+Marking an assembly costs about 0.9 ms per build: the compilation of the references, the framework lookups, and walking the marked assembly's types. Writing the report itself adds about 0.27 ms. The benchmark shows the same allocation with and without the report, which a direct measurement contradicts: with warm symbols, `PublicApiReportWriter.Write` allocates 29 KB for a filter that selects nothing and 567 KB for every type (20,913 characters), so formatting costs about 540 KB. Why the benchmark does not show that difference is not yet understood.
+
 ### Public API report (`PublicApiReportBenchmarks`)
 
 | Benchmark | Mean | Allocated |
@@ -90,8 +102,8 @@ Both analyzers are within the floor's noise: their own work does not show up bes
 |---|---|---|
 | One references pipeline instead of two | The Baseline generator emits the Public API baseline writers, so it builds the same references provider as the Public API generator. Moving the writers into the Public API generator, with the Baseline generator calling them through a generated `partial` method, would run the two attribute pipelines once. This changes the generated code | Open: needs a user decision |
 | Fewer attribute-pipeline steps per method | The `ForAttributeWithMetadataName` result step re-runs for every attributed method on every edit. That is Roslyn's design, so only the transform's own cost (`DescribeGenerator`, now including `BaselineMethodTarget.CanCall`) is Breakdance's to reduce | Open |
-| The cost of writing the Public API report on a full build | ShortRun's error on `Build` is larger than the difference, so it is not isolated | Open |
-| A project that marks no assembly | The benchmark always marks one, so the saving from skipping the references-only compilation is read from the code, not measured | Open |
+| The cost of writing the Public API report on a full build | `PublicApiGeneratorBenchmarks`: about 0.27 ms per build, and about 540 KB measured directly | Done for time; the benchmark's allocation figure is unexplained (see Public API opt-in) |
+| A project that marks no assembly | `PublicApiGeneratorBenchmarks` `None`: 110 μs and 124 KB, against 989 μs and 587 KB once an assembly is marked | Done |
 
 ---
 

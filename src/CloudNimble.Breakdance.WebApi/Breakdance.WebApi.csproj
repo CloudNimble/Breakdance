@@ -19,7 +19,7 @@
 			Commonly used types:
 			System.Net.Http.HttpClient
 		</Description>
-		<PackageTags>$(PackageTags)webapi;</PackageTags>
+		<PackageTags>$(PackageTags)webapi;asp.net;web-api-2;httpclient;odata;netframework;</PackageTags>
 		<PackageReleaseNotes>
 			1.0.0-beta1:
 			- Under new management. Namespace changes, usability improvements, more docs.

@@ -2,7 +2,7 @@
 title: ResponseSnapshotCaptureHandler
 description: "A [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that captures HTTP responses and saves them as snapshot files."
 icon: file-brackets-curly
-keywords: ['ResponseSnapshotCaptureHandler', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase']
+keywords: ['ResponseSnapshotCaptureHandler', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase', 'System.IDisposable']
 ---
 
 ## Definition
@@ -91,7 +91,67 @@ var handler = new ResponseSnapshotReplayHandler("TestData/Snapshots");
 var client = new HttpClient(handler);
 ```
 
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected DelegatingHandler()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected DelegatingHandler(System.Net.Http.HttpMessageHandler innerHandler)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `innerHandler` | `System.Net.Http.HttpMessageHandler` | - |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected HttpMessageHandler()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
 ## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InnerHandler <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+public System.Net.Http.HttpMessageHandler InnerHandler { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Net.Http.HttpMessageHandler?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResponseSnapshotsPath <Badge color="gray">Inherited</Badge>
 
@@ -110,6 +170,89 @@ public string ResponseSnapshotsPath { get; private set; }
 Type: `string`
 
 ## Methods
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected override void Dispose(bool disposing)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disposing` | `bool` | - |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected virtual void Dispose(bool disposing)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disposing` | `bool` | - |
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+public void Dispose()
+```
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetFileExtensionString <Badge color="gray">Inherited</Badge>
 
@@ -140,6 +283,20 @@ The file extension string for the request's Accept header.
 |-----------|-------------|
 | `ArgumentNullException` | Thrown when request is null. |
 
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetPathInfo <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
@@ -150,7 +307,7 @@ suitable for storing response snapshots on the file system.
 #### Syntax
 
 ```csharp
-internal static (string, string) GetPathInfo(System.Net.Http.HttpRequestMessage request, string responseSnapshotsPath)
+internal static (string DirectoryPath, string FilePath) GetPathInfo(System.Net.Http.HttpRequestMessage request, string responseSnapshotsPath)
 ```
 
 #### Parameters
@@ -162,7 +319,7 @@ internal static (string, string) GetPathInfo(System.Net.Http.HttpRequestMessage 
 
 #### Returns
 
-Type: `(string, string)`
+Type: `(string DirectoryPath, string FilePath)`
 A tuple containing the directory path and file path components.
 
 #### Exceptions
@@ -194,4 +351,155 @@ public static string GetResponseMediaTypeString(string filePath)
 
 Type: `string`
 The MIME type string for the file extension.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Send <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal override System.Net.Http.HttpResponseMessage Send(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Net.Http.HttpResponseMessage`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Send <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal virtual System.Net.Http.HttpResponseMessage Send(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Net.Http.HttpResponseMessage`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="gray">Inherited</Badge> <Badge color="orange">Abstract</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal abstract System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+
+## Related APIs
+
+- System.IDisposable
 

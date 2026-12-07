@@ -66,7 +66,13 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     public static int Twice(this int value) => value * 2;
                     [Obsolete("Use Pick.")]
                     public static void Old() { }
+                    public static bool TryRead(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value) { value = key; return true; }
+                    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(text))]
+                    public static string? Echo(string? text, [System.Runtime.CompilerServices.CallerMemberName] string caller = "") => text;
                 }
+
+                [return: System.Diagnostics.CodeAnalysis.MaybeNull]
+                public delegate T Produce<T>([System.Diagnostics.CodeAnalysis.DisallowNull] T seed);
 
                 public record Point(int X, int Y);
 
@@ -134,15 +140,17 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     {
                         public T First => list[0];
                         public T this[Index index] => list[index];
+                        [return: System.Diagnostics.CodeAnalysis.NotNull]
                         public static List<T> Empty() => new();
                         public void AddTwice(T item) { list.Add(item); list.Add(item); }
                         public void Put(T item) { }
-                        public void Put(string text) { }
+                        public void Put([System.Diagnostics.CodeAnalysis.StringSyntax("Regex")] string text) { }
                     }
 
-                    extension(string text)
+                    extension([System.Diagnostics.CodeAnalysis.NotNull] string? text)
                     {
-                        public int Twice => text.Length * 2;
+                        [Obsolete("Use Length.")]
+                        public int Twice => text!.Length * 2;
                     }
                 }
             }

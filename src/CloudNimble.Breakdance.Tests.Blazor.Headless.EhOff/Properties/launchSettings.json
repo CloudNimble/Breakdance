@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Breakdance.Tests.Blazor.Headless.EhOff": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:62523;http://localhost:62524"
+    }
+  }
+}

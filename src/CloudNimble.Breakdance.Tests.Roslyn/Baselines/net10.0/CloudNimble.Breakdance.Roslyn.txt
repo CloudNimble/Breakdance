@@ -15,27 +15,27 @@ public abstract class CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase : C
 
 	public virtual void ConfigureTest(Microsoft.CodeAnalysis.Testing.AnalyzerTest<Microsoft.CodeAnalysis.Testing.DefaultVerifier> test)
 
-	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateAnalyzerTest<TAnalyzer>(string source, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
+	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateAnalyzerTest<TAnalyzer>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
 
-	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>(string source, string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
 
-	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpSourceGeneratorTest<TGenerator, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateGeneratorTest<TGenerator>(string source) where TGenerator : new()
+	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpSourceGeneratorTest<TGenerator, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateGeneratorTest<TGenerator>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source) where TGenerator : new()
 
 	public virtual System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference> GetReferences()
 
-	public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null)
+	public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.CodeAnalysis.IIncrementalGenerator generator, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null)
 
-	public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
+	public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
 
 	public static void VerifyExportAttributes(System.Reflection.Assembly assembly, string language = "C#")
 
 	public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorDriverRunResult result)
 
-	public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null, System.Collections.Generic.IReadOnlyDictionary<string, string> editedAdditionalFiles = null)
+	public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator generator, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string editedSource, string[] trackingNames = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Collections.Generic.IReadOnlyDictionary<string, string> additionalFiles = null, System.Collections.Generic.IReadOnlyDictionary<string, string> editedAdditionalFiles = null)
 
-	public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null) where TGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+	public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null) where TGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
 
-	public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.TimeSpan? allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+	public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.TimeSpan? allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
 
 }
 

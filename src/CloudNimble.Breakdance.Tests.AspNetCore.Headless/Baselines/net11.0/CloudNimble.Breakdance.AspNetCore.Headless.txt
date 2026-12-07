@@ -1,0 +1,259 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.AspNetCore.Headless.dll
+------------------------------------------------------------
+
+public class CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+{
+
+	public AspNetCoreHeadlessBreakdanceTestBase()
+
+	public System.Uri? AppUrl { get; }
+
+	public string? ApplicationName { get; set; }
+
+	public System.Action<Microsoft.AspNetCore.Builder.WebApplication>? ConfigureApp { get; set; }
+
+	public System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? ConfigureHost { get; set; }
+
+	protected internal bool HasPage { get; }
+
+	public bool RefuseAppNavigations { get; set; }
+
+	public virtual System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode> AccessibilityTreeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected virtual System.Threading.Tasks.Task AfterPageActionAsync(System.Threading.CancellationToken cancellationToken)
+
+	public virtual System.Threading.Tasks.Task BackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected internal virtual System.Threading.Tasks.Task CaptureFailureAsync(string name)
+
+	public virtual System.Threading.Tasks.Task CheckAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ClickAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ClickAtAsync(double x, double y, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected override void Dispose(bool disposing)
+
+	protected override System.Threading.Tasks.ValueTask DisposeAsyncCore()
+
+	protected void EnsurePage()
+
+	public virtual System.Threading.Tasks.Task ForwardAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.BrowserState> GetCurrentStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override T GetKeyedService<T>(string key) where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
+
+	public override T GetService<T>() where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
+
+	public virtual System.Threading.Tasks.Task GoToAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task HoverAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected virtual void OnConfiguringApp(Microsoft.AspNetCore.Builder.WebApplication application)
+
+	protected virtual void OnConfiguringHost(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder)
+
+	protected virtual System.Threading.Tasks.Task OnNavigatedAsync(System.Threading.CancellationToken cancellationToken)
+
+	protected virtual void OnNavigationStarting()
+
+	protected virtual void OnPageActionStarting()
+
+	public virtual System.Threading.Tasks.Task PressAsync(string key, bool shift = false, bool ctrl = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected internal System.Threading.Tasks.Task PumpAsync(int times, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement>> QueryAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected internal System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>> ReadConsoleAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ReloadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ResizeAsync(int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> SaveCurrentStateAsync(string? directory = null, string? pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ScreenshotAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task<byte[]> ScreenshotAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ScrollToAsync(double x, double y, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task SetScaleAsync(double scale, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ShouldBeOnAsync(string pathFragment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ShouldMatchScreenshotAsync(string expectedPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task ShouldSeeAsync(string selector, string? containing = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task<string> StyleOfAsync(string selector, string property, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public virtual System.Threading.Tasks.Task SubmitAsync(string selector = "button[type=submit]", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task TestSetupAsync()
+
+	public override System.Threading.Tasks.Task TestTearDownAsync()
+
+	public virtual System.Threading.Tasks.Task TypeAsync(string selector, string text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected virtual System.Threading.Tasks.Task WaitUntilReadyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+}
+
+public sealed record CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry
+{
+
+	public BrowserConsoleEntry(System.DateTimeOffset Timestamp, string Level, string Message)
+
+	public string Level { get; init; }
+
+	public string Message { get; init; }
+
+	public System.DateTimeOffset Timestamp { get; init; }
+
+	public void Deconstruct(out System.DateTimeOffset Timestamp, out string Level, out string Message)
+
+	public bool Equals(CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry? other)
+
+	public override bool Equals(object? obj)
+
+	public override int GetHashCode()
+
+	public override string ToString()
+
+	public static bool operator ==(CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry? left, CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry? right)
+
+	public static bool operator !=(CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry? left, CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry? right)
+
+}
+
+public sealed record CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry
+{
+
+	public BrowserNetworkEntry(string Url, string Method, int? StatusCode, System.TimeSpan Duration, string? Error)
+
+	public System.TimeSpan Duration { get; init; }
+
+	public string? Error { get; init; }
+
+	public string Method { get; init; }
+
+	public int? StatusCode { get; init; }
+
+	public string Url { get; init; }
+
+	public void Deconstruct(out string Url, out string Method, out int? StatusCode, out System.TimeSpan Duration, out string? Error)
+
+	public bool Equals(CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? other)
+
+	public override bool Equals(object? obj)
+
+	public override int GetHashCode()
+
+	public override string ToString()
+
+	public static bool operator ==(CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? left, CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? right)
+
+	public static bool operator !=(CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? left, CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? right)
+
+}
+
+public sealed class CloudNimble.Breakdance.AspNetCore.Headless.BrowserState
+{
+
+	public BrowserState()
+
+	public bool CanGoBack { get; init; }
+
+	public bool CanGoForward { get; init; }
+
+	public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry> ConsoleLog { get; init; }
+
+	public int FrameHeight { get; init; }
+
+	public int FrameWidth { get; init; }
+
+	public int HistoryIndex { get; init; }
+
+	public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry> NetworkLog { get; init; }
+
+	[System.Text.Json.Serialization.JsonIgnoreAttribute]
+	public byte[] Screenshot { get; init; }
+
+	public double ScrollX { get; init; }
+
+	public double ScrollY { get; init; }
+
+	public string? Title { get; init; }
+
+	public string? Url { get; init; }
+
+	public int ViewportHeight { get; init; }
+
+	public int ViewportWidth { get; init; }
+
+	public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> SaveAsync(string? directory = null, string? pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public System.Threading.Tasks.Task<string> SaveConsoleLogAsync(string? directory = null, string? pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public System.Threading.Tasks.Task<string> SaveNetworkLogAsync(string? directory = null, string? pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public System.Threading.Tasks.Task<string> SaveScreenshotAsync(string? directory = null, string? pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public CloudNimble.Breakdance.AspNetCore.Headless.BrowserState ShouldHaveNoErrors()
+
+}
+
+public sealed class CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode
+{
+
+	public HeadlessAccessibilityNode()
+
+	public bool Checked { get; init; }
+
+	public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode> Children { get; init; }
+
+	public bool Focused { get; init; }
+
+	public int HeadingLevel { get; init; }
+
+	public double Height { get; init; }
+
+	public string Name { get; init; }
+
+	public string Role { get; init; }
+
+	public string? Value { get; init; }
+
+	public double Width { get; init; }
+
+	public double X { get; init; }
+
+	public double Y { get; init; }
+
+}
+
+public sealed class CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement
+{
+
+	public HeadlessElement()
+
+	public string Html { get; init; }
+
+	public string Id { get; init; }
+
+	public string TagName { get; init; }
+
+	public string Text { get; init; }
+
+	public string? Value { get; init; }
+
+}
+

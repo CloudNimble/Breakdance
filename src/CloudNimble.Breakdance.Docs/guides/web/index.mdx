@@ -1,55 +1,45 @@
 ---
 title: "Web & API Testing"
 sidebarTitle: Overview
-description: "Test HTTP APIs and web services with in-memory servers, request snapshots, and response snapshots."
+description: "Test HTTP APIs, ASP.NET controllers, and Blazor apps — in-process or in a live headless browser."
 icon: circle-info
 ---
 
-Breakdance provides multiple approaches for testing web APIs, each suited to different scenarios.
-Choose based on your testing needs:
+Pick the surface you are testing, then the host: **controller-based** (in-memory HTTP or bUnit) or **browser-based** (Kestrel + Starling).
 
-## Choose Your Approach
+## REST
 
-<CardGroup cols={3}>
-  <Card title="In-Memory Testing" icon="server" href="/guides/web/aspnet-core-rest">
-    **Best for:** Unit testing HTTP APIs you're building without deploying infra
+Snapshots capture real HTTP traffic from third-party APIs so tests stay offline and deterministic. See the [Snapshots Overview](/guides/web/snapshots/index) for the "Test Real Things" philosophy.
 
-    Fast, no network overhead, great for CI/CD
-  </Card>
+<CardGroup cols={2}>
   <Card title="Request Snapshots" icon="arrow-up" href="/guides/web/snapshots/requests">
-    **Best for:** Replicating requests from 3rd party APIs
+    **Best for:** Replaying requests you would send to a third-party API
 
-    `.http` files with variables, request chaining
+    `.http` files with variables, environments, and request chaining
   </Card>
   <Card title="Response Snapshots" icon="arrow-down" href="/guides/web/snapshots/responses">
-    **Best for:** Replicating responses from 3rd party APIs
+    **Best for:** Replaying responses from a third-party API
 
     Capture once, replay everywhere
   </Card>
 </CardGroup>
 
-## Quick Comparison
+| Feature | Request Snapshots | Response Snapshots |
+|---------|-------------------|-------------------|
+| Network calls | Optional | Captured |
+| Test speed | Fast | Fast (cached) |
+| Real API testing | Yes | Initial capture |
+| Offline capable | With snapshots | Yes |
+| Request chaining | Built-in | N/A |
+| Environment configs | Yes | Per-folder |
 
-| Feature | In-Memory | Request Snapshots | Response Snapshots |
-|---------|-----------|-------------------|-------------------|
-| Network calls | None | Optional | Captured |
-| Test speed | Fastest | Fast | Fast (cached) |
-| Real API testing | No | Yes | Initial capture |
-| Offline capable | Yes | With snapshots | Yes |
-| Request chaining | Manual | Built-in | N/A |
-| Environment configs | N/A | Yes | Per-folder |
-
-## Combining Approaches
-
-These techniques work well together. See the [Snapshots Overview](/guides/web/snapshots/index) for the full philosophy.
+These techniques compose. A `.http` test can replay captured responses:
 
 ```csharp
-// Use .http file format with captured response snapshots
 public class ApiTests : DotHttpTestBase
 {
     protected override HttpMessageHandler CreateHttpMessageHandler()
     {
-        // Serve responses from snapshot files
         return new ResponseSnapshotReplayHandler("ResponseSnapshots");
     }
 
@@ -69,36 +59,77 @@ public class ApiTests : DotHttpTestBase
 }
 ```
 
-## Guides
+## ASP.NET
 
-<Cards>
-  <Card title="ASP.NET Core Testing" icon="bolt" href="/guides/web/aspnet-core-rest">
-    Test ASP.NET Core APIs with the built-in TestServer. Fast, in-memory testing
-    with full dependency injection support.
-  </Card>
-  <Card title="ASP.NET Classic Testing" icon="landmark" href="/guides/web/aspnet-classic-rest">
-    Test ASP.NET Web API 2 controllers on .NET Framework without a real HTTP server.
-    Create an HttpClient wired directly to your API's routing pipeline.
-  </Card>
-  <Card title="Snapshots Overview" icon="camera" href="/guides/web/snapshots/index">
-    Learn about Breakdance's "Test Real Things" philosophy and how snapshots
-    replace traditional mocking for API tests.
-  </Card>
-  <Card title="Request Snapshots" icon="arrow-up" href="/guides/web/snapshots/requests">
-    Write API tests using Visual Studio's `.http` file format. Supports variables,
-    environment files, and request chaining with response extraction.
-  </Card>
-  <Card title="Response Snapshots" icon="arrow-down" href="/guides/web/snapshots/responses">
-    Capture HTTP responses from real APIs and replay them in tests. Perfect for
-    testing against external services without network dependencies.
-  </Card>
-</Cards>
+### Controller-based
 
-## Related Packages
+In-memory HTTP. No Kestrel, no browser. The pipeline runs in-process.
 
-| Package | Purpose |
-|---------|---------|
-| `Breakdance.WebApi` | In-memory Web API 2 testing on .NET Framework |
-| `Breakdance.AspNetCore` | In-memory ASP.NET Core testing with TestServer |
-| `Breakdance.DotHttp` | `.http` file parsing and test base class |
-| `Breakdance.Assemblies` | Response snapshot handlers |
+<CardGroup cols={2}>
+  <Card title="ASP.NET Core" icon="bolt" href="/guides/web/aspnet-core-rest">
+    **Best for:** Controllers and minimal APIs you own
+
+    `TestServer` with full DI, no network
+  </Card>
+  <Card title="ASP.NET Classic" icon="landmark" href="/guides/web/aspnet-classic-rest">
+    **Best for:** Web API 2 on .NET Framework
+
+    `HttpClient` wired to the routing pipeline
+  </Card>
+</CardGroup>
+
+### Browser-based
+
+A real Kestrel loopback and a Starling page. Type, click, hover, and screenshot painted HTML.
+
+<CardGroup cols={2}>
+  <Card title="ASP.NET Core Headless" icon="window" href="/guides/web/aspnetcore-headless">
+    **Best for:** MVC, Razor Pages, and any app that paints HTML
+
+    Loopback Kestrel + Starling. Testers never see `PageSession`
+  </Card>
+</CardGroup>
+
+## Blazor
+
+### Controller-based
+
+In-process component and SSR tests. Clicks are bUnit or HTTP, not a live circuit.
+
+<CardGroup cols={2}>
+  <Card title="Blazor Controls" icon="puzzle-piece" href="/guides/web/blazor-controls">
+    **Best for:** Isolated Razor components and static SSR HTML
+
+    bUnit on Breakdance's `IHost`, or `BlazorWebAppBreakdanceTestBase` over TestServer
+  </Card>
+</CardGroup>
+
+### Browser-based
+
+A live Interactive Server circuit (and WASM when the Client is rebuilt with exception handling off).
+
+<CardGroup cols={2}>
+  <Card title="Blazor Headless" icon="hand-pointer" href="/guides/web/blazor-headless">
+    **Best for:** `@onclick`, `@oninput`, hover, and screenshots of a running circuit
+
+    Inherits the ASP.NET Core Headless driver and waits until the runtime is interactive
+  </Card>
+</CardGroup>
+
+| Mode | bUnit | TestServer SSR | Headless (Starling) |
+|---|---|---|---|
+| Static SSR | Simulated renderer | HTML and form POST | Painted HTML. `@onclick` has no runtime to call |
+| Interactive Server | Simulated | Prerender HTML | **Supported** live circuit |
+| Interactive Auto (cold) | Simulated | Prerender HTML | **Supported** as a Server circuit |
+| Interactive WebAssembly (stock) | Simulated | Prerender HTML | Setup throws (Starling WASM EH) |
+| Interactive WebAssembly (EH off) | Simulated | Prerender HTML | **Supported** when the Client sets `<WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>` |
+
+`@onclick` is a C# method on a component instance. Static SSR discards that instance when the HTTP response completes. Interactive Server and WASM keep it alive. Details: [Blazor Headless — What works](/guides/web/blazor-headless#what-works).
+
+## Related packages
+
+| Surface | Controller-based | Browser-based |
+|---------|------------------|---------------|
+| REST | `Breakdance.DotHttp`, `Breakdance.Assemblies` (snapshot handlers) | — |
+| ASP.NET | `Breakdance.AspNetCore`, `Breakdance.WebApi` | `Breakdance.AspNetCore.Headless` (net11) |
+| Blazor | `Breakdance.Blazor` | `Breakdance.Blazor.Headless` (net11) |

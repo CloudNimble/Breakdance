@@ -3,7 +3,7 @@ title: ColorConsole
 description: "Console Color Helper class that provides coloring to individual commands"
 icon: bolt
 tag: "STATIC"
-keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNimble.Breakdance.Tools', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNi
 **Assembly:** Breakdance.Tools.dll
 
 **Namespace:** CloudNimble.Breakdance.Tools
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -33,7 +31,7 @@ Write with color
 #### Syntax
 
 ```csharp
-public static void Write(string text, System.Nullable<System.ConsoleColor> color = null)
+public static void Write(string text, System.ConsoleColor? color = null)
 ```
 
 #### Parameters
@@ -41,7 +39,7 @@ public static void Write(string text, System.Nullable<System.ConsoleColor> color
 | Name | Type | Description |
 |------|------|-------------|
 | `text` | `string` | - |
-| `color` | `System.Nullable<System.ConsoleColor>` | - |
+| `color` | `System.ConsoleColor?` | - |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Write
 
@@ -68,7 +66,7 @@ This is [red]Red[/red] text and this is [cyan]Blue[/cyan] text
 #### Syntax
 
 ```csharp
-public static void WriteEmbeddedColorLine(string text, System.Nullable<System.ConsoleColor> baseTextColor = null)
+public static void WriteEmbeddedColorLine(string text, System.ConsoleColor? baseTextColor = null)
 ```
 
 #### Parameters
@@ -76,7 +74,7 @@ public static void WriteEmbeddedColorLine(string text, System.Nullable<System.Co
 | Name | Type | Description |
 |------|------|-------------|
 | `text` | `string` | Text to display |
-| `baseTextColor` | `System.Nullable<System.ConsoleColor>` | Base text color |
+| `baseTextColor` | `System.ConsoleColor?` | Base text color |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteError
 
@@ -117,7 +115,7 @@ WriteLine with color
 #### Syntax
 
 ```csharp
-public static void WriteLine(string text, System.Nullable<System.ConsoleColor> color = null)
+public static void WriteLine(string text, System.ConsoleColor? color = null)
 ```
 
 #### Parameters
@@ -125,7 +123,7 @@ public static void WriteLine(string text, System.Nullable<System.ConsoleColor> c
 | Name | Type | Description |
 |------|------|-------------|
 | `text` | `string` | - |
-| `color` | `System.Nullable<System.ConsoleColor>` | - |
+| `color` | `System.ConsoleColor?` | - |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteLine
 
@@ -187,7 +185,7 @@ and allows you to specify a color for the header. The dashes are colored
 #### Syntax
 
 ```csharp
-public static void WriteWrappedHeader(string headerText, char wrapperChar = '-', System.ConsoleColor headerColor = 14, System.ConsoleColor dashColor = 8)
+public static void WriteWrappedHeader(string headerText, char wrapperChar = '-', System.ConsoleColor headerColor = Yellow, System.ConsoleColor dashColor = DarkGray)
 ```
 
 #### Parameters

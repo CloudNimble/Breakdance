@@ -3,7 +3,7 @@ title: PackageUpgrader
 description: "Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code."
 icon: bolt
 tag: "STATIC"
-keywords: ['PackageUpgrader', 'CloudNimble.Breakdance.Tools.PackageUpgrader', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+keywords: ['PackageUpgrader', 'CloudNimble.Breakdance.Tools.PackageUpgrader', 'CloudNimble.Breakdance.Tools', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['PackageUpgrader', 'CloudNimble.Breakdance.Tools.PackageUpgrader', 'C
 **Assembly:** Breakdance.Tools.dll
 
 **Namespace:** CloudNimble.Breakdance.Tools
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -34,7 +32,7 @@ Applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.L
 #### Syntax
 
 ```csharp
-public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> UpgradeAsync(string solutionPath, System.Threading.CancellationToken cancellationToken = null)
+public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> UpgradeAsync(string solutionPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 ```
 
 #### Parameters

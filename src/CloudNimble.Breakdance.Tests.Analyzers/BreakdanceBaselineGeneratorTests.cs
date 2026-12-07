@@ -480,6 +480,103 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        [DataRow("Consumer.Outer+Inner", "public static class Inner", 42, DisplayName = "Public nested type")]
+        [DataRow("Consumer.Outer+Inner", "private static class Inner", 42, DisplayName = "Private nested type")]
+        public void EntryPoint_WithANestedStartupObject_ForwardsToItsMain(string startupObject, string innerDeclaration, int expectedExitCode)
+        {
+            BuildConsumer($"<TargetFramework>net10.0</TargetFramework><StartupObject>{startupObject}</StartupObject>", $$"""
+                namespace Consumer
+                {
+                    public static class Outer
+                    {
+                        {{innerDeclaration}}
+                        {
+                            private static int Main(string[] args) => {{expectedExitCode}};
+                        }
+                    }
+                }
+                """);
+
+            var (exitCode, output) = _testProject.RunDotNet(BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll"));
+
+            exitCode.Should().Be(expectedExitCode, output);
+        }
+
+        [TestMethod]
+        public void Build_WithAStartupObjectFromAReferencedAssembly_ReportsBreak2001()
+        {
+            // The compiler takes StartupObject only from the project's own code (CS1555), so Breakdance must not forward elsewhere.
+            var library = _testProject.WriteLibraryProject("Launcher", "namespace Launcher { public static class Program { public static int Main(string[] args) => 7; } }");
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework><StartupObject>Launcher.Program</StartupObject>", GeneratorSource, $"""
+                <Compile Remove="Launcher/**" />
+                <ProjectReference Include="{library}" />
+                """);
+
+            var (exitCode, output) = _testProject.Build();
+
+            exitCode.Should().NotBe(0, output);
+            output.Should().Contain("error BREAK2001: The project's StartupObject 'Launcher.Program' could not be found. Set StartupObject to a type with a static Main.");
+        }
+
+        [TestMethod]
+        [OSCondition(OperatingSystems.Windows)]
+        public void Build_AProjectThatReferencesANet48TestProject_UsesItsTypes()
+        {
+            // The takeover makes a net48 VSTest test project an executable that keeps its .dll name (spec 01 §18). A real one is a
+            // library at evaluation, since Microsoft.NET.Test.Sdk sets OutputType=Exe only for .NET, so this one is too.
+            BuildConsumer("<TargetFramework>net48</TargetFramework><OutputType>Library</OutputType>", """
+                namespace Consumer
+                {
+                    public static class Shared
+                    {
+                        public static int Answer => 42;
+                    }
+                }
+                """);
+
+            var referrer = Path.Combine(_testProject.Directory, "Referrer");
+            Directory.CreateDirectory(referrer);
+            File.WriteAllText(Path.Combine(referrer, "Program.cs"), "public static class Program { public static int Main() => Consumer.Shared.Answer; }");
+            File.WriteAllText(Path.Combine(referrer, "Referrer.csproj"), """
+                <Project Sdk="Microsoft.NET.Sdk">
+                    <PropertyGroup>
+                        <TargetFramework>net48</TargetFramework>
+                        <OutputType>Exe</OutputType>
+                    </PropertyGroup>
+                    <ItemGroup>
+                        <ProjectReference Include="..\Consumer.csproj" />
+                    </ItemGroup>
+                </Project>
+                """);
+
+            var (buildExitCode, buildOutput) = _testProject.RunDotNet($"build \"{Path.Combine(referrer, "Referrer.csproj")}\" -c {BreakdanceTestProject.Configuration} -nologo");
+            buildExitCode.Should().Be(0, buildOutput);
+
+            var referrerOutput = Path.Combine(referrer, BreakdanceTestProject.OutputPath("net48", string.Empty));
+            File.Exists(Path.Combine(referrerOutput, "Consumer.dll")).Should().BeTrue("the referenced test project is copied under its .dll name");
+            var (exitCode, output) = _testProject.Run(Path.Combine(referrerOutput, "Referrer.exe"), string.Empty);
+            exitCode.Should().Be(42, output);
+        }
+
+        [TestMethod]
+        [DataRow("net8.0")]
+        [DataRow("net9.0")]
+        public void GenerateBaselines_OnAVSTestProjectForAnOlderNet_TakesOverTheEntryPointAndGenerates(string targetFramework)
+        {
+            // Breakdance.Assemblies has no net8.0 or net9.0 build, so these consumers get netstandard2.0, as NuGet would choose. Only
+            // the .NET 10 and 11 runtimes are installed here, so the application runs with roll-forward.
+            _testProject.WriteSdkProject($"<TargetFramework>{targetFramework}</TargetFramework>", GeneratorSource, assembliesTargetFramework: "netstandard2.0");
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+
+            var (exitCode, output) = _testProject.RunDotNet($"exec --roll-forward Major \"{BreakdanceTestProject.OutputPath(targetFramework, "Consumer.dll")}\" --breakdance-generate");
+
+            exitCode.Should().Be(0, output);
+            output.Should().Contain($"[Breakdance] Generating baselines for {targetFramework}");
+            BaselineFiles("pertfm").Should().BeEquivalentTo([targetFramework]);
+        }
+
+        [TestMethod]
         public void EntryPoint_WithoutTheGenerateArgument_ForwardsToTheProjectsOwnMain()
         {
             BuildConsumer("<TargetFramework>net10.0</TargetFramework>", """

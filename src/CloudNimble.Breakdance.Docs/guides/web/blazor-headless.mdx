@@ -1,0 +1,254 @@
+---
+title: Blazor Headless
+sidebarTitle: Blazor Headless
+description: "Drive a live Blazor app on loopback Kestrel with Starling. Interactive Server is the supported circuit path. WASM and Auto have limits. Type, click, hover, and capture BrowserState without managing a browser."
+icon: hand-pointer
+tag: .NET 11
+---
+
+`Breakdance.Blazor.Headless` inherits `AspNetCoreHeadlessBreakdanceTestBase` from [ASP.NET Core Headless](/guides/web/aspnetcore-headless). Call `UseClientAssembly<T>(InteractiveMode)` to pick Server, WebAssembly, or Auto. Setup waits until that runtime is interactive. Tests then call `TypeAsync` and `ClickAsync`. They never see `PageSession`, `AdvanceAsync`, or WebSockets.
+
+Use this package when the behavior under test **needs a live interactive runtime**: `@oninput`, `@onclick`, SignalR `DispatchEvent`, CSS `:hover`, or a screenshot of the painted page. Interactive Server is the path that is product-ready today.
+
+<Note>
+Isolated controls belong on [Blazor Controls](/guides/web/blazor-controls) (bUnit). Static SSR HTML belongs on `BlazorWebAppBreakdanceTestBase` (TestServer). TestServer has no TCP port, so Starling cannot load it.
+</Note>
+
+## What works
+
+Blazor has four render modes. Headless drives a **live** page on Kestrel, so the mode has to actually run in Starling.
+
+| Render mode | Headless (`Blazor.Headless`) | What you can assert |
+|---|---|---|
+| **Static SSR** | Paints the HTML Starling already fetched | Markup, titles, links, form fields. C# `@onclick` needs an interactive runtime ([why](#why-static-ssr-cannot-run-onclick)). |
+| **Interactive Server** | **Supported.** Circuit opens, `setListener` applies, type and click cross SignalR | Typeahead, `@onclick`, hover, screenshots, `CircuitProbe` |
+| **Interactive Auto** (cold visit) | **Supported as Server.** First visit opens a circuit | Same as Interactive Server |
+| **Interactive Auto** (WASM after cache) | Blocked by the same WASM EH gap as stock WASM | Setup stays on the Server circuit |
+| **Interactive WebAssembly** (stock .NET 10/11) | Setup **throws**. Mono asserts missing WASM exception handling; Wasmtime 44 has no `exnref` | Fail-fast: `WebAssembly_ReportsMissingExceptionHandling` |
+| **Interactive WebAssembly** (`WasmEnableExceptionHandling=false`) | **Supported** when the Client is rebuilt with EH off (`wasm-tools`). Stock templates and the in-suite typeahead both click through | App-side native rebuild. Headless has no runtime switch. Stock (EH-on) Client still fail-fasts (`WebAssembly_ReportsMissingExceptionHandling`) |
+
+bUnit (`BlazorBreakdanceTestBase`) simulates a renderer and can invoke `@onclick` for any of these modes. That is in-process, not a circuit or Mono. TestServer (`BlazorWebAppBreakdanceTestBase`) returns static SSR HTML over HTTP.
+
+Standalone `blazorwasm` has no SSR. Stock EH-on is a blank shell in Starling until WASM boots. A Blazor Web App with WASM still prerenders, so Home and Counter HTML appear even while `@onclick` is dead.
+
+Starling tracking: [voltern-org/starling#331](https://github.com/voltern-org/starling/issues/331).
+
+## Why static SSR cannot run onclick
+
+`@onclick="IncrementCount"` is a **C# method on a component instance**. Static SSR creates that instance, writes HTML, and ends the HTTP request. The instance is then gone. The browser still has a `<button>`, and Starling can click it, but nothing in Blazor is listening: there is no SignalR circuit and no .NET WASM runtime.
+
+Interactive Server keeps the instance on a circuit after the HTML is sent. Interactive WebAssembly keeps it in the browser. Auto uses one of those two. Those are the modes that can dispatch `@oninput` and `@onclick`.
+
+Static SSR still handles **HTML form POSTs** (`[SupplyParameterFromForm]`, named handlers, enhanced navigation). That is a new request that renders C# again, not a live event on the previous instance.
+
+Use [Blazor Controls](/guides/web/blazor-controls#blazor-web-apps) for HTTP of that HTML, and this package when the test needs the instance to stay alive.
+
+## Prerequisites
+
+<Steps>
+  <Step title="Target net11.0">
+    Starling.Engine 0.5 currently ships `net11.0` only. The Headless package matches that.
+  </Step>
+  <Step title="Install the package">
+    ```bash
+    dotnet add package Breakdance.Blazor.Headless
+    ```
+  </Step>
+  <Step title="Use the Web SDK for the test project">
+    The test assembly is the hosted app (root `App`, static web assets, `blazor.web.js`):
+
+    ```xml
+    <Project Sdk="Microsoft.NET.Sdk.Web">
+      <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+      </PropertyGroup>
+    </Project>
+    ```
+  </Step>
+</Steps>
+
+Keep `[DoNotParallelize]` on classes that start Kestrel. Each test binds `http://127.0.0.1:0`, but circuit pumps share process-wide timing and are happier serialized.
+
+## Quick start
+
+Inherit `BlazorHeadlessBreakdanceTestBase<TRoot>` so the host maps your `App` with Interactive Server:
+
+```csharp TypeaheadTests.cs
+using CloudNimble.Breakdance.Blazor.Headless;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[TestClass]
+[DoNotParallelize]
+public class TypeaheadTests : BlazorHeadlessBreakdanceTestBase<App>
+{
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public async Task Typing_SelectsApple()
+    {
+        Circuit.ShouldHaveOpened();
+        await TypeAsync("input[role='combobox']", "ap");
+        await ShouldSeeAsync("[data-option='Apple']");
+        await ClickAsync("[data-option='Apple']");
+        await ShouldSeeAsync("[data-selected]", containing: "Apple");
+        Circuit.ShouldHaveHandledEvents();
+    }
+}
+```
+
+`TestSetupAsync` starts Kestrel, navigates Starling to `AppUrl`, and pumps until a circuit has been open long enough for the first `setListener` batches. Typing at `OnCircuitOpened` races an unarmed `EventDelegator`; the wait is the product.
+
+## Server, WebAssembly, and Auto
+
+Default `Mode` is Interactive Server. For a Client project, call `UseClientAssembly<T>` in the constructor:
+
+```csharp
+public TypeaheadTests()
+{
+    UseClientAssembly<Client._Imports>(InteractiveMode.Server);
+}
+```
+
+`InteractiveMode.Auto` on a cold visit opens a Server circuit and drives events the same way. `InteractiveMode.WebAssembly` on a stock .NET 10/11 Client throws during setup (`Starling does not support WASM exception handling`).
+
+Starling's Wasmtime 44 has no WASM exception handling (`exnref`). Until [starling#331](https://github.com/voltern-org/starling/issues/331) lands, rebuild the **Client** (the `Microsoft.NET.Sdk.BlazorWebAssembly` project) with EH off. That is a native rebuild; it needs the `wasm-tools` workload:
+
+```xml
+<PropertyGroup>
+  <WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>
+</PropertyGroup>
+```
+
+```bash
+dotnet workload install wasm-tools
+```
+
+Headless does not set this for you. The property bakes `dotnet.native.wasm` at compile time. A stock (EH-on) Client still fail-fasts; an EH-off Client boots Mono and `@onclick` runs (`WebAssembly_EhOff_TypeaheadSelectsApple`).
+
+## Circuit assertions
+
+`Circuit` is a fluent check over a `CircuitProbe` that a `CircuitHandler` fills in.
+
+```csharp
+Circuit.ShouldHaveOpened();
+var inbound = CircuitProbe.InboundActivities;
+await ClickAsync("[data-option='Apple']");
+Circuit.ShouldHaveHandledEvents(inbound);
+```
+
+`ShouldHaveHandledEvents` means inbound hub activity increased: `@onclick` / `@oninput` actually crossed SignalR. The library does not take a dependency on FluentAssertions.
+
+## Page actions
+
+Every action pumps the page event loop and yields wall-clock time for SignalR. Testers do not call `AdvanceAsync`.
+
+### Type, click, keys, forms
+
+| Method | Role |
+|---|---|
+| `TypeAsync(selector, text)` | Focus, type, pump, assert inbound events |
+| `ClickAsync(selector)` | Click the first match |
+| `ClickAtAsync(x, y)` | Click a viewport point in CSS pixels |
+| `PressAsync("Enter")` | Key on the focused element (`Tab`, `Escape`, `Backspace`, …) |
+| `CheckAsync(selector)` | Click a checkbox or radio |
+| `SubmitAsync()` | Click `button[type=submit]` |
+
+Blank selectors, negative click coordinates, NaN, and points on or past the viewport edge throw before the engine runs.
+
+### Navigation
+
+| Method | Role |
+|---|---|
+| `GoToAsync("/other")` | Host navigation relative to `AppUrl`, then wait until interactive |
+| `BackAsync` / `ForwardAsync` | Session history; throw when there is no entry that way |
+| `ReloadAsync` | Full document load, new circuit |
+| `ShouldBeOnAsync("/other")` | URL assertion; `"/"` means the app home path only |
+
+Set `RefuseAppNavigations = true` **in the constructor**, before `TestSetupAsync`. Page-started navigations (link clicks, form posts) then keep the current document. Host `GoToAsync` / `BackAsync` / `ReloadAsync` still load.
+
+```csharp
+public class StayOnPageTests : BlazorHeadlessBreakdanceTestBase<App>
+{
+    public StayOnPageTests()
+    {
+        RefuseAppNavigations = true;
+    }
+
+    [TestMethod]
+    public async Task ExternalLink_KeepsTheDocument()
+    {
+        await ClickAsync("#external-page");
+        await ShouldBeOnAsync("/");
+        await ShouldSeeAsync("h1", containing: "Typeahead");
+    }
+}
+```
+
+### Hover, CSS, layout
+
+```csharp
+var before = await StyleOfAsync("#hover-demo", "color");
+await HoverAsync("#hover-demo");
+(await StyleOfAsync("#hover-demo", "color")).Should().Be("rgb(0, 128, 0)");
+(await StyleOfAsync("#hover-demo", "text-decoration-line")).Should().Be("underline");
+
+await ResizeAsync(400, 300);
+(await StyleOfAsync("h1", "color")).Should().Be("rgb(255, 0, 0)");
+
+await SetScaleAsync(2);
+await ScrollToAsync(0, 400);
+```
+
+`StyleOfAsync` takes CSS names (`text-decoration-line`, `color`). Unknown names throw `ArgumentException` without talking to the page.
+
+## BrowserState
+
+`GetCurrentStateAsync` snapshots pixels, console, network, URL, title, viewport, scroll, frame size, and history (`CanGoBack`, `CanGoForward`, `HistoryIndex`).
+
+```csharp
+var state = await GetCurrentStateAsync();
+state.ShouldHaveNoErrors();
+state.Title.Should().Contain("Headless");
+
+var files = await state.SaveAsync("artifacts");
+// Screenshot_{timestamp}.png
+// BrowserState_{timestamp}.json
+```
+
+`SaveAsync` writes the PNG and a `BrowserState` JSON (console and network included, screenshot omitted). `SaveScreenshotAsync` / `SaveConsoleLogAsync` / `SaveNetworkLogAsync` still write a single artifact. Failed `ShouldSeeAsync` and circuit-wait dumps write the same pair under `screenshots/` next to the test host.
+
+`ScreenshotAsync()` returns PNG bytes. `ScreenshotAsync(path)` writes a file. `ShouldMatchScreenshotAsync(expectedPath)` compares a second capture to a golden; a missing golden is written and the assertion fails so the next run can compare.
+
+## Accessibility
+
+```csharp
+var tree = await AccessibilityTreeAsync();
+// Role, Name, Value, Checked, Focused, HeadingLevel, X/Y/Width/Height in document CSS pixels
+```
+
+`ClickAtAsync` is the hit-testing API. Selector clicks in the engine target `(0, 0)` of the first match. Prefer accessibility bounds when the geometric center matters.
+
+## What testers never see
+
+Starling's `PageSession`, `RenderedBitmap`, `AdvanceAsync`, negotiate/WebSocket, worker limits, and `file:` origin rules stay inside the library. The wait-for-`setListener` race lives in `WaitUntilInteractiveAsync`.
+
+## Related resources
+
+<CardGroup cols={2}>
+  <Card title="ASP.NET Core Headless" icon="window" href="/guides/web/aspnetcore-headless">
+    The Kestrel + Starling driver this package inherits
+  </Card>
+  <Card title="Blazor Controls" icon="puzzle-piece" href="/guides/web/blazor-controls">
+    Isolated component tests with bUnit on Breakdance's IHost
+  </Card>
+  <Card title="Starling" icon="globe" href="https://starlingbrowser.com">
+    The embeddable engine that paints the page and dispatches input
+  </Card>
+  <Card title="Baselines" icon="file-lines" href="/guides/baselines">
+    Pin the Headless public API per target framework
+  </Card>
+</CardGroup>

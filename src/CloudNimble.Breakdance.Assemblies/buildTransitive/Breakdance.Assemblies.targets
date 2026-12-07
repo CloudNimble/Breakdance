@@ -81,6 +81,11 @@
   <Target Name="BreakdanceCollectPublicApiReferences" AfterTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <_BreakdancePublicApiReference Include="@(ReferencePath->HasMetadata('BreakdancePublicApi'))" />
+      <!-- The compiler reads the metadata from a generated .editorconfig, where ';' starts a comment and would cut the filter
+           short without a word; ';' is taken as the list separator ',' instead. -->
+      <_BreakdancePublicApiReference>
+        <BreakdancePublicApi>$([System.String]::Copy('%(BreakdancePublicApi)').Replace(';', ','))</BreakdancePublicApi>
+      </_BreakdancePublicApiReference>
       <_BreakdanceTUnitReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'TUnit.Core'" />
       <AdditionalFiles Include="@(_BreakdancePublicApiReference)" />
     </ItemGroup>

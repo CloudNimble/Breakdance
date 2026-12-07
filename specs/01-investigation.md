@@ -729,20 +729,20 @@ All under `prototypes/` (uncommitted).
 | Item | Status |
 |---|---|
 | xUnit v3 packages that use MTP 1.x (e.g. plain `xunit.v3` without `-mtp-v2`) | Open for xUnit v3 itself; BREAK0100 rejects MTP 1.x assemblies, verified with NUnit3TestAdapter 5.2.0 |
-| TFMs older than net10.0 (other than net48) | Open |
+| TFMs older than net10.0 (other than net48) | Built and generated on net8.0 and net9.0 (spec 02 §17); run with roll-forward, because no .NET 8 or 9 runtime is installed |
 | A default TFM (Section 11) that is not in the project's `TargetFrameworks` | Done: falls back to the highest TFM (`GenerateBaselines_RunsPerTfmEverywhereAndTheRestOnTheDefaultTargetFramework`), and an explicit value warns with BREAK0300 |
-| TUnit and the MTP custom-`Main` projects against the packaged build (Section 20) | Open; both are tested against the repository's build output (`Tests.TUnit`, BREAK2100's tests) |
+| TUnit and the MTP custom-`Main` projects against the packaged build (Section 20) | Open; both are tested against the repository's build output (`Tests.TUnit`, BREAK2100's tests). MSTest MTP and VSTest consumers were re-verified against a packed build on 2026-12-05 (spec 02 §17) |
 | Consuming the package from an SDK older than the one that built it (the analyzer references Microsoft.CodeAnalysis.CSharp 4.8.0) | Open |
 | Registering an MTP tool via the internal `TestApplicationBuilder` | Not planned (spec 02 non-goal) |
 | Running generators from Test Explorer | Not planned (spec 02 non-goal) |
-| `BreakdancePublicApi` values containing `;` | Open |
+| `BreakdancePublicApi` values containing `;` | Done: `;` was cut off by the compiler's `.editorconfig` parser; the targets now turn it into `,` (spec 02 §9) |
 | `CompilerVisibleItemMetadata` values in Visual Studio design-time builds | Open |
 | A `[BreakdancePublicApi<T>]` attribute alternative | Done: built (spec 02 §7, §9) |
 | Generating Public API baseline methods or verification tests from `BreakdancePublicApi` | Done: built (spec 02 §9) |
 | Non-Windows hosts | Open |
 | Default-on takeover in Visual Studio Test Explorer and design-time builds | Open |
 | Default-on takeover in VSTest projects targeting net8.0 / net9.0 | Open |
-| A project that references a net48 VSTest test project (its output becomes an executable with a `.dll` name) | Open |
+| A project that references a net48 VSTest test project (its output becomes an executable with a `.dll` name) | Done: works (spec 02 §17) |
 | `EnableGenerators` on the real `BreakdanceTestAssemblyAttribute` (Section 17 used a stand-in attribute) | Not needed: `EnableGenerators` was removed (spec 02 §16 #8) |
-| Forwarding to a `StartupObject` that names a nested type (`Outer+Inner`) or a type in a referenced assembly | Open |
+| Forwarding to a `StartupObject` that names a nested type (`Outer+Inner`) or a type in a referenced assembly | Done: two bugs found and fixed (spec 02 §17) |
 | Fixie, Expecto, NUnitLite, and Reqnroll projects (not in the local NuGet cache) | Open |

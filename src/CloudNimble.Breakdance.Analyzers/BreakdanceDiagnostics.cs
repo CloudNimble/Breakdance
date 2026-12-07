@@ -68,6 +68,78 @@ namespace CloudNimble.Breakdance.Analyzers
         public const string GeneratorsCategory = "Breakdance.Generators";
 
         /// <summary>
+        /// BREAK5105: a WebAssembly Headless test asserts <c>CircuitProbe</c> activity.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessCircuitOnWebAssembly = new(
+            "BREAK5105",
+            "Circuit assertions on a WebAssembly test",
+            "The class '{0}' asserts CircuitProbe activity, which tracks Interactive Server. Remove the Circuit assertions from this WebAssembly test.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
+        /// BREAK5102: a Headless test class never calls <c>TestSetupAsync</c>.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessMissingAsyncSetup = new(
+            "BREAK5102",
+            "Headless test never calls TestSetupAsync",
+            "The class '{0}' never starts the Headless host. Call TestSetupAsync from an async [TestInitialize] method.",
+            UsageCategory,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
+        /// BREAK5100: a Headless MSTest class is missing <c>[DoNotParallelize]</c>.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessMissingDoNotParallelize = new(
+            "BREAK5100",
+            "Headless test class is missing DoNotParallelize",
+            "The class '{0}' starts Kestrel and shares process-wide circuit timing. Add [DoNotParallelize] to the class.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
+        /// BREAK5104: Headless host configuration runs inside a test method.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessModeConfiguredInTest = new(
+            "BREAK5104",
+            "Headless host is configured in a test method",
+            "The method '{0}' configures the Headless host after tests can run. Move {1} to the constructor.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
+        /// BREAK5101: a Headless test calls sync <c>TestSetup</c> or <c>TestTearDown</c>.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessSyncSetup = new(
+            "BREAK5101",
+            "Headless test calls TestSetup synchronously",
+            "The class '{0}' calls {1}, which blocks the thread on the async Headless host. Call {2} from an async test lifecycle method.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
+        /// BREAK5103: WebAssembly or Auto is armed without <c>UseClientAssembly</c>.
+        /// </summary>
+        public static readonly DiagnosticDescriptor HeadlessWasmWithoutClient = new(
+            "BREAK5103",
+            "Headless mode has no Client assembly",
+            "The class '{0}' arms {1} without a Client assembly. Call UseClientAssembly<TClient>({1}) in the constructor.",
+            UsageCategory,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+        /// <summary>
         /// BREAK0400: the project compiles with a C# version older than <see cref="BreakdanceLanguageVersionAnalyzer.MinimumLanguageVersion"/>.
         /// </summary>
         public static readonly DiagnosticDescriptor LanguageVersionTooLow = new(
@@ -240,6 +312,11 @@ namespace CloudNimble.Breakdance.Analyzers
             GeneratorsCategory,
             DiagnosticSeverity.Error,
             isEnabledByDefault: true);
+
+        /// <summary>
+        /// The category of the usage band, <c>BREAK5000</c> to <c>BREAK5999</c>.
+        /// </summary>
+        public const string UsageCategory = "Breakdance.Usage";
 
         #endregion
 

@@ -21,7 +21,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         /// <summary>
         /// Root directory for storing response snapshot files.
         /// </summary>
-        internal static string ResponseSnapshotsPath = "..\\..\\..\\..\\CloudNimble.Breakdance.Tests.Assemblies\\ResponseFiles";
+        internal static string ResponseSnapshotsPath = Path.Combine("..", "..", "..", "..", "CloudNimble.Breakdance.Tests.Assemblies", "ResponseFiles");
 
         /// <summary>
         /// Provides a set of URIs for testing functionality of the <see cref="ResponseSnapshotHandlerBase"/>.
@@ -91,7 +91,8 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
             var (DirectoryPath, FilePath) = ResponseSnapshotHandlerBase.GetPathInfo(request, ResponseSnapshotsPath);
 
             Path.GetFileName(FilePath).IndexOfAny(Path.GetInvalidFileNameChars()).Should().BeLessThan(0);
-            DirectoryPath.Should().Be(directoryPath);
+            // The test data writes paths with Windows separators; GetPathInfo uses this platform's.
+            DirectoryPath.Should().Be(directoryPath.Replace('\\', Path.DirectorySeparatorChar));
             FilePath.Should().Be($"{fileName}{ResponseSnapshotHandlerBase.GetFileExtensionString(request)}");
         }
 

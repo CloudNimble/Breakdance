@@ -4,36 +4,56 @@
 		<RootNamespace>CloudNimble.Breakdance.Blazor</RootNamespace>
 		<AssemblyName>CloudNimble.Breakdance.Blazor</AssemblyName>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<Title>Breakdance for Blazor</Title>
 		<Summary>
-			Breakdance is a testing framework for managing the dangerous dance of shipping public APIs. This package helps generate
-			public API reports for any .NET assembly, and compare them against a prior unit test run. That way, if something in the
-			API surface changed, the unit test will fail.
+			Breakdance is a testing framework for managing the dangerous dance of shipping public APIs. This package hosts bUnit's
+			BunitContext on top of Breakdance's IHost, so Blazor component tests get the same DI, configuration, and lifecycle as
+			the rest of the suite. It also ships probe components that component vendors can render to prove auth, JS constructor
+			interop, keyed DI, NotFound, persistent state, RendererInfo, and TimeProvider are wired.
 		</Summary>
 		<Description>
 			$(Summary)
+
+			Commonly used types:
+			CloudNimble.Breakdance.Blazor.BlazorBreakdanceTestBase
+			CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase
+			CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent
+			CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent
+			CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent
+			CloudNimble.Breakdance.Blazor.Components.NavigateToComponent
+			CloudNimble.Breakdance.Blazor.Components.NotFoundComponent
+			CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent
+			CloudNimble.Breakdance.Blazor.Components.RendererInfoComponent
+			CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent
+			CloudNimble.Breakdance.Blazor.Components.WebAppHome
 		</Description>
-		<PackageTags>$(PackageTags)blazor;netcore;netstandard;csharp;</PackageTags>
+		<PackageTags>$(PackageTags)blazor;bunit;razor;components;blazor-testing;jsinterop;razor-components;</PackageTags>
 		<PackageReleaseNotes>
 		</PackageReleaseNotes>
 	</PropertyGroup>
 
-	<ItemGroup> 
-		<PackageReference Include="bunit" Version="[2.*, 3.0.0)" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-		<PackageReference Include="Microsoft.AspNetCore.Components" Version="[11.*, 12.0.0)" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-		<PackageReference Include="Microsoft.AspNetCore.Components" Version="[10.*, 12.0.0)" />
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="bunit" Version="[2.15.2, 3.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="[11.*, 12.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="[10.*, 12.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.AspNetCore\Breakdance.AspNetCore.csproj" />
 		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
 	</ItemGroup>
 

@@ -1,5 +1,6 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
 # Summary
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Blazor` here.
+`CloudNimble.Breakdance.Blazor` hosts bUnit on Breakdance's `IHost` for isolated Razor component tests, and
+`BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer for static SSR. Live Interactive Server
+circuits live in the sibling `Breakdance.Blazor.Interactive` package.
 

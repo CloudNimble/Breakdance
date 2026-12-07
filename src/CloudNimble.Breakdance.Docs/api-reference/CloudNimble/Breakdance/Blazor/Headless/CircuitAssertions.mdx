@@ -1,0 +1,243 @@
+---
+title: CircuitAssertions
+description: "Fluent checks for Interactive Server circuit activity."
+icon: lock
+tag: "SEALED"
+keywords: ['CircuitAssertions', 'CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions', 'CloudNimble.Breakdance.Blazor.Headless', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions
+```
+
+## Summary
+
+Fluent checks for Interactive Server circuit activity.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Creates assertions over *probe*.
+
+#### Syntax
+
+```csharp
+public CircuitAssertions(CloudNimble.Breakdance.Blazor.Headless.CircuitProbe probe)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `probe` | `CloudNimble.Breakdance.Blazor.Headless.CircuitProbe` | The circuit probe. |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldHaveHandledEvents
+
+Asserts that inbound hub activity increased by at least *atLeast* since
+*previousInbound*.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveHandledEvents(int previousInbound, int atLeast = 1)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `previousInbound` | `int` | The inbound count before the action under test. |
+| `atLeast` | `int` | Minimum number of new inbound activities. |
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions`
+This instance.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *previousInbound* or *atLeast* is negative. |
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldHaveHandledEvents
+
+Asserts that the circuit has handled at least *atLeast* inbound hub activities.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveHandledEvents(int atLeast = 1)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `atLeast` | `int` | Minimum inbound count. |
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions`
+This instance.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *atLeast* is negative. |
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldHaveOpened
+
+Asserts that at least one Interactive Server circuit has opened.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveOpened()
+```
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions`
+This instance.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+

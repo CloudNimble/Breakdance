@@ -1,6 +1,6 @@
 ---
 title: "Breakdance Diagnostics"
-description: "Reference documentation for every diagnostic Breakdance reports when you build: project setup, baseline generators, entry points, Public API tests, .http files, and obsolete APIs."
+description: "Reference documentation for every diagnostic Breakdance reports when you build: project setup, baseline generators, entry points, Public API tests, .http files, Headless usage, and obsolete APIs."
 ---
 
 Breakdance checks your project when you build and reports problems as compiler diagnostics. Every message says what is
@@ -18,6 +18,7 @@ sub-bands of a hundred for the rules about one thing.
 | `BREAK2000`–`BREAK2999` | [Entry points](#entry-points) | `Breakdance.EntryPoint` | `StartupObject`, `Main`, or `BreakdanceEntryPoint` |
 | `BREAK3000`–`BREAK3999` | [Public API baselines](#public-api-baselines) | `Breakdance.PublicApi` | The `BreakdancePublicApi` metadata or attribute |
 | `BREAK4000`–`BREAK4999` | [HTTP files](#http-files) | `Breakdance.Http` | A `.http` file |
+| `BREAK5000`–`BREAK5999` | [Usage](#usage) | `Breakdance.Usage` | A call to a Breakdance test base |
 | `BREAK7000`–`BREAK7999` | [API lifecycle](#api-lifecycle) | `Breakdance.Lifecycle` | A use of an obsolete Breakdance API |
 
 Every rule in a band has the band's category, so one `.editorconfig` line sets the severity of the whole band:
@@ -454,6 +455,103 @@ Before Breakdance 10, these rules had their own ids. Replace the old ids in `<No
 | `DOTHTTP003` | [BREAK4200](#break4200) |
 | `DOTHTTP004` | [BREAK4101](#break4101) |
 | `DOTHTTP005` | [BREAK4001](#break4001) |
+
+---
+
+## Usage
+
+These rules report Headless test classes that skip setup, configure the host too late, or assert a Server circuit on a
+WebAssembly test.
+
+### Blazor
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK5100](#break5100) | Headless test class is missing DoNotParallelize | Warning |
+| [BREAK5101](#break5101) | Headless test calls TestSetup synchronously | Warning |
+| [BREAK5102](#break5102) | Headless test never calls TestSetupAsync | Error |
+| [BREAK5103](#break5103) | Headless mode has no Client assembly | Error |
+| [BREAK5104](#break5104) | Headless host is configured in a test method | Warning |
+| [BREAK5105](#break5105) | Circuit assertions on a WebAssembly test | Warning |
+
+#### BREAK5100
+
+A class derived from `AspNetCoreHeadlessBreakdanceTestBase` or `BlazorHeadlessBreakdanceTestBase` starts Kestrel. Circuit
+pumps share process-wide timing, so MSTest must not run those classes in parallel.
+
+**Fix:** add `[DoNotParallelize]` to the class.
+
+<CodeGroup>
+```csharp Correct
+[TestClass]
+[DoNotParallelize]
+public class HomeTests : BlazorHeadlessBreakdanceTestBase<App> { }
+```
+
+```csharp Incorrect
+[TestClass]
+public class HomeTests : BlazorHeadlessBreakdanceTestBase<App> { }
+```
+</CodeGroup>
+
+#### BREAK5101
+
+`TestSetup()` and `TestTearDown()` block on `TestSetupAsync` / `TestTearDownAsync`. Headless starts Kestrel and Starling
+on that async path.
+
+**Fix:** call `TestSetupAsync` from an async `[TestInitialize]` method.
+
+<CodeGroup>
+```csharp Correct
+[TestInitialize]
+public Task SetupAsync() => TestSetupAsync();
+```
+
+```csharp Incorrect
+[TestInitialize]
+public void Setup() => TestSetup();
+```
+</CodeGroup>
+
+#### BREAK5102
+
+The Headless host never starts, so the first `ClickAsync` or `TypeAsync` throws.
+
+**Fix:** call `TestSetupAsync` from an async `[TestInitialize]` method.
+
+#### BREAK5103
+
+`InteractiveMode.WebAssembly` and `InteractiveMode.Auto` load a Client assembly. Setup throws when it is missing.
+
+**Fix:** call `UseClientAssembly<TClient>(mode)` in the constructor.
+
+<CodeGroup>
+```csharp Correct
+public WasmTests()
+{
+    UseClientAssembly<Client._Imports>(InteractiveMode.WebAssembly);
+}
+```
+
+```csharp Incorrect
+public WasmTests()
+{
+    Mode = InteractiveMode.WebAssembly;
+}
+```
+</CodeGroup>
+
+#### BREAK5104
+
+`UseClientAssembly`, `UseRootComponent`, and `Mode` must run before `TestSetupAsync`. A `[TestMethod]` runs after setup.
+
+**Fix:** move the call to the constructor.
+
+#### BREAK5105
+
+`CircuitProbe` counts Interactive Server circuits. A WebAssembly test has none.
+
+**Fix:** remove the `Circuit` assertions from the WebAssembly test.
 
 ---
 

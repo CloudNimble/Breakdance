@@ -148,6 +148,23 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
         }
 
         [TestMethod]
+        public async Task BuildProperties_WithCommentCharacters_ReachTheGeneratorTheSameWayOnBothPaths()
+        {
+            // The compiler reads a property only up to its first ';' or '#', which start a comment in the .editorconfig MSBuild writes.
+            const string first = " one ; the rest is a comment";
+            const string second = "two#also a comment";
+            var expected = BuildPropertyGenerator.Render("one,two");
+
+            var test = CreateGeneratorTest<BuildPropertyGenerator>("class A { }");
+            test.TestState.AddBuildProperty("First", first).AddBuildProperty("Second", second);
+            test.TestState.GeneratedSources.Add((typeof(BuildPropertyGenerator), BuildPropertyGenerator.HintName, expected));
+            await test.RunAsync(CurrentTestContext.CancellationToken);
+
+            RunGenerator(new BuildPropertyGenerator(), "class A { }", new Dictionary<string, string> { ["First"] = first, ["Second"] = second })
+                .Results.Single().GeneratedSources.Single().SourceText.ToString().Should().Be(expected);
+        }
+
+        [TestMethod]
         public void RunGenerator_ReturnsWhatBreakdancesGeneratorProduced()
         {
             var result = RunGenerator(new BreakdanceTestContextGenerator(), "class A { }");
@@ -234,8 +251,8 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
         {
             var result = RunGenerator(new AdditionalFileNamesGenerator(), "class A { }", additionalFiles: new Dictionary<string, string>
             {
-                ["C:\\Project\\b.txt"] = "two",
-                ["C:\\Project\\a.txt"] = "one",
+                [Path.Combine("Project", "b.txt")] = "two",
+                [Path.Combine("Project", "a.txt")] = "one",
             });
 
             result.Results.Single().GeneratedSources.Single().SourceText.ToString().Should().Be("// a.txt,b.txt");

@@ -1,0 +1,783 @@
+---
+title: AspNetCoreHeadlessBreakdanceTestBase
+description: "Hosts an ASP.NET Core app on loopback Kestrel and drives it with Starling `PageSession`."
+icon: file-brackets-curly
+sidebarTitle: AspNetCoreHeadlessBreakdanceTestBase
+keywords: ['AspNetCoreHeadlessBreakdanceTestBase', 'CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.AspNetCore.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.AspNetCore.Headless
+
+**Inheritance:** CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase
+```
+
+## Summary
+
+Hosts an ASP.NET Core app on loopback Kestrel and drives it with Starling `PageSession`.
+
+## Remarks
+
+Set [AspNetCoreHeadlessBreakdanceTestBase.ConfigureApp](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#configureapp) (and optionally [AspNetCoreHeadlessBreakdanceTestBase.ConfigureHost](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#configurehost)) before
+[AspNetCoreHeadlessBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#testsetupasync). Setup starts the host, navigates, and calls
+`WaitUntilReadyAsync`. Tests then call [AspNetCoreHeadlessBreakdanceTestBase.TypeAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#typeasync) and
+[AspNetCoreHeadlessBreakdanceTestBase.ClickAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#clickasync); they do not manage the page session or the event loop.
+Blazor Interactive Server tests inherit this type and wait for a circuit.
+
+## Examples
+
+```csharp
+[TestClass]
+public class HomeTests : AspNetCoreHeadlessBreakdanceTestBase
+{
+    public HomeTests()
+    {
+        ConfigureApp = app => app.MapGet("/", () => Results.Content(html, "text/html"));
+    }
+
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public async Task Home_ShowsHeading()
+    {
+        await ShouldSeeAsync("h1", containing: "Home");
+    }
+}
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public AspNetCoreHeadlessBreakdanceTestBase()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ApplicationName
+
+The [ApplicationName](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationoptions.applicationname) used when the host is built.
+Defaults to the test class assembly name.
+
+#### Syntax
+
+```csharp
+public string ApplicationName { get; set; }
+```
+
+#### Property Value
+
+Type: `string?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AppUrl
+
+Loopback URL of the Kestrel host after [AspNetCoreHeadlessBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#testsetupasync).
+
+#### Syntax
+
+```csharp
+public System.Uri AppUrl { get; internal set; }
+```
+
+#### Property Value
+
+Type: `System.Uri?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConfigureApp
+
+Configures the [WebApplication](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplication) after it is built and before it starts.
+Map endpoints here.
+
+#### Syntax
+
+```csharp
+public System.Action<Microsoft.AspNetCore.Builder.WebApplication> ConfigureApp { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Action<Microsoft.AspNetCore.Builder.WebApplication>?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConfigureHost
+
+Configures the [WebApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationbuilder) before the host is built.
+
+#### Syntax
+
+```csharp
+public System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder> ConfigureHost { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RefuseAppNavigations
+
+When true, Starling refuses document navigations the page starts (links, forms). Host
+[AspNetCoreHeadlessBreakdanceTestBase.GoToAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#gotoasync), [AspNetCoreHeadlessBreakdanceTestBase.BackAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#backasync) and [AspNetCoreHeadlessBreakdanceTestBase.ReloadAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#reloadasync) still load.
+Set this before [AspNetCoreHeadlessBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#testsetupasync).
+
+#### Syntax
+
+```csharp
+public bool RefuseAppNavigations { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AccessibilityTreeAsync <Badge color="orange">Virtual</Badge>
+
+Returns the accessibility tree of the current page.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode> AccessibilityTreeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode>`
+The root accessibility node.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BackAsync <Badge color="orange">Virtual</Badge>
+
+Goes back in session history and waits until the page is ready again.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task BackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | Session history is at the first entry. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CheckAsync <Badge color="orange">Virtual</Badge>
+
+Clicks a checkbox or radio so it becomes checked.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task CheckAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClickAsync <Badge color="orange">Virtual</Badge>
+
+Clicks the first node matching *selector* and pumps the page.
+Page-started navigations that [AspNetCoreHeadlessBreakdanceTestBase.RefuseAppNavigations](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#refuseappnavigations) blocks keep the current document.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ClickAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClickAtAsync <Badge color="orange">Virtual</Badge>
+
+Clicks at a viewport point in CSS pixels.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ClickAtAsync(double x, double y, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `x` | `double` | Horizontal coordinate. |
+| `y` | `double` | Vertical coordinate. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *x* or *y* is not finite, is negative, or falls outside the viewport. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ForwardAsync <Badge color="orange">Virtual</Badge>
+
+Goes forward in session history and waits until the page is ready again.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ForwardAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | Session history is at the last entry. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetCurrentStateAsync <Badge color="orange">Virtual</Badge>
+
+Captures screenshot, console, network, URL, title, viewport, and scroll.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.BrowserState> GetCurrentStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<CloudNimble.Breakdance.AspNetCore.Headless.BrowserState>`
+The snapshot.
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedService <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override T GetKeyedService<T>(string key) where T : class
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `key` | `string` | - |
+
+#### Returns
+
+Type: `T`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedServices <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `key` | `string` | - |
+
+#### Returns
+
+Type: `System.Collections.Generic.IEnumerable<T>`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetService <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override T GetService<T>() where T : class
+```
+
+#### Returns
+
+Type: `T`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetServices <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
+```
+
+#### Returns
+
+Type: `System.Collections.Generic.IEnumerable<T>`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GoToAsync <Badge color="orange">Virtual</Badge>
+
+Navigates to *path* relative to [AspNetCoreHeadlessBreakdanceTestBase.AppUrl](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#appurl) and waits until the page is ready.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task GoToAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `path` | `string` | Absolute URL or path from the app root. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HoverAsync <Badge color="orange">Virtual</Badge>
+
+Moves the pointer over the first node matching *selector* so `:hover` styles apply.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task HoverAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> PressAsync <Badge color="orange">Virtual</Badge>
+
+Presses a key on the focused element. Use `Enter`, `Tab`, `Escape`, `Backspace`.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task PressAsync(string key, bool shift = false, bool ctrl = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `key` | `string` | Key name or a single character. |
+| `shift` | `bool` | Whether Shift is held. |
+| `ctrl` | `bool` | Whether Control is held. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueryAsync <Badge color="orange">Virtual</Badge>
+
+Queries the current page. Prefer [AspNetCoreHeadlessBreakdanceTestBase.ShouldSeeAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#shouldseeasync) in tests.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement>> QueryAsync(string selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement>>`
+Matching nodes.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReloadAsync <Badge color="orange">Virtual</Badge>
+
+Reloads the current document and waits until the page is ready.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ReloadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResizeAsync <Badge color="orange">Virtual</Badge>
+
+Sets the viewport in CSS pixels.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ResizeAsync(int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `width` | `int` | Width in CSS pixels. |
+| `height` | `int` | Height in CSS pixels. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *width* or *height* is not positive. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveCurrentStateAsync <Badge color="orange">Virtual</Badge>
+
+Captures [AspNetCoreHeadlessBreakdanceTestBase.GetCurrentStateAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/AspNetCoreHeadlessBreakdanceTestBase#getcurrentstateasync) and writes screenshot, console, and network files.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> SaveCurrentStateAsync(string directory = null, string pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `directory` | `string?` | Destination folder. Defaults to `browser-state` under the test host. |
+| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
+Paths of the files that were written.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScreenshotAsync <Badge color="orange">Virtual</Badge>
+
+Captures the current viewport as a PNG.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<byte[]> ScreenshotAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<byte[]>`
+PNG bytes of the current viewport.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScreenshotAsync <Badge color="orange">Virtual</Badge>
+
+Captures the current viewport as a PNG file. Parent directories are created when missing.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ScreenshotAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `path` | `string` | Destination path, typically ending in `.png`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScrollToAsync <Badge color="orange">Virtual</Badge>
+
+Scrolls the document to an absolute offset in CSS pixels.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ScrollToAsync(double x, double y, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `x` | `double` | Horizontal offset. |
+| `y` | `double` | Vertical offset. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *x* or *y* is not finite. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetScaleAsync <Badge color="orange">Virtual</Badge>
+
+Sets device pixels per CSS pixel (`window.devicePixelRatio`).
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task SetScaleAsync(double scale, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `scale` | `double` | Scale factor, for example `2`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentOutOfRangeException` | *scale* is not finite and positive. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldBeOnAsync <Badge color="orange">Virtual</Badge>
+
+Asserts that the current URL contains *pathFragment*.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ShouldBeOnAsync(string pathFragment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pathFragment` | `string` | Path or URL fragment, for example `/other`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldMatchScreenshotAsync <Badge color="orange">Virtual</Badge>
+
+Asserts that the current viewport PNG matches the file at *expectedPath*.
+When the file is missing, it is written and the assertion fails so the next run can compare.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ShouldMatchScreenshotAsync(string expectedPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `expectedPath` | `string` | Golden PNG path. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldSeeAsync <Badge color="orange">Virtual</Badge>
+
+Asserts that *selector* matches at least one node, optionally containing text.
+Pumps the page until the condition holds or a timeout elapses.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task ShouldSeeAsync(string selector, string containing = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `containing` | `string?` | Optional text that must appear in a match. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StyleOfAsync <Badge color="orange">Virtual</Badge>
+
+Returns the computed CSS value of *property* on the first match of *selector*.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task<string> StyleOfAsync(string selector, string property, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. |
+| `property` | `string` | CSS property name, for example `text-decoration` or `color`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<string>`
+The computed value as CSS text.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SubmitAsync <Badge color="orange">Virtual</Badge>
+
+Clicks the submit control matching *selector*.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task SubmitAsync(string selector = "button[type=submit]", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector. Defaults to `button[type=submit]`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override System.Threading.Tasks.Task TestSetupAsync()
+```
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDownAsync <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override System.Threading.Tasks.Task TestTearDownAsync()
+```
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TypeAsync <Badge color="orange">Virtual</Badge>
+
+Focuses *selector*, types *text*, and pumps the page.
+
+#### Syntax
+
+```csharp
+public virtual System.Threading.Tasks.Task TypeAsync(string selector, string text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `selector` | `string` | CSS selector of a text control. |
+| `text` | `string` | Text to type. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+

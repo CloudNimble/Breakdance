@@ -1,0 +1,42 @@
+---
+title: InteractiveMode
+description: "Which Blazor interactive runtime the headless host should arm."
+icon: list-ol
+tag: "ENUM"
+keywords: ['InteractiveMode', 'CloudNimble.Breakdance.Blazor.Headless.InteractiveMode', 'CloudNimble.Breakdance.Blazor.Headless', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Headless
+
+**Inheritance:** System.Enum
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Headless.InteractiveMode
+```
+
+## Summary
+
+Which Blazor interactive runtime the headless host should arm.
+
+## Values
+
+| Name | Value | Description |
+|------|-------|-------------|
+| `Server` | 0 | SignalR circuit. Events leave the browser. |
+| `WebAssembly` | 1 | .NET WASM in the page. Events stay in the browser. |
+| `Auto` | 2 | Server while WASM is uncached, WASM on later visits once the bundle is cached.
+Does not switch while a component instance is on the page. |
+
+## Related APIs
+
+- System.IComparable
+- System.ISpanFormattable
+- System.IFormattable
+- System.IConvertible
+

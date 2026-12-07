@@ -44,7 +44,7 @@ public class NamingAnalyzerTests : BreakdanceRoslynTestBase
     public async Task Analyze_ReportsTheBadName()
     {
         var expected = new DiagnosticResult(NamingAnalyzer.Rule).WithLocation(0).WithArguments("Bad");
-        await CreateAnalyzerTest&lt;NamingAnalyzer&gt;("class {|#0:Bad|} { }", expected).RunAsync(CurrentTestContext.CancellationToken);
+        await CreateAnalyzerTest<NamingAnalyzer>("class {|#0:Bad|} { }", expected).RunAsync(CurrentTestContext.CancellationToken);
     }
 
     [TestMethod]
@@ -74,7 +74,7 @@ Type: `Microsoft.CodeAnalysis.CSharp.LanguageVersion`
 #### Remarks
 
 Override it to change the version for a whole class. To change it for one Microsoft.CodeAnalysis.Testing test, call
-[LanguageVersion)](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.testing.roslyn_analyzertestextensions.setlanguageversion`-1(microsoft.codeanalysis.testing.analyzertest{`-0},microsoft.codeanalysis.csharp.languageversion)) on the test.
+[Roslyn_AnalyzerTestExtensions.SetLanguageVersion](/api-reference/Microsoft/CodeAnalysis/Testing/AnalyzerTest#setlanguageversion) on the test.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RuntimeReferences
 
@@ -201,7 +201,7 @@ The configured test. Add the expected generated files, then call `RunAsync`.
 
 #### Remarks
 
-To read the generated files instead of listing them in advance, use `String})`.
+To read the generated files instead of listing them in advance, use [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReferences <Badge color="orange">Virtual</Badge>
 
@@ -221,7 +221,7 @@ The metadata references.
 #### Examples
 
 ```csharp
-public override IEnumerable&lt;MetadataReference&gt; GetReferences() =&gt;
+public override IEnumerable<MetadataReference> GetReferences() =>
     base.GetReferences().Append(MetadataReference.CreateFromFile(typeof(MyLibraryType).Assembly.Location));
 ```
 
@@ -258,8 +258,8 @@ The run's result: each generator's sources, diagnostics, and tracked steps.
 #### Examples
 
 ```csharp
-var result = RunGenerator(new MyGenerator(), "partial class A { }", new Dictionary&lt;string, string&gt; { ["RootNamespace"] = "MyApp" });
-var source = result.Results.Single().GeneratedSources.Single(generated =&gt; generated.HintName == "A.g.cs").SourceText.ToString();
+var result = RunGenerator(new MyGenerator(), "partial class A { }", new Dictionary<string, string> { ["RootNamespace"] = "MyApp" });
+var source = result.Results.Single().GeneratedSources.Single(generated => generated.HintName == "A.g.cs").SourceText.ToString();
 ```
 
 #### Remarks
@@ -275,7 +275,7 @@ loads, so it works in `dotnet build` and not only in the IDE.
 #### Syntax
 
 ```csharp
-public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = null) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
+public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>(string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
 ```
 
 #### Parameters
@@ -305,8 +305,8 @@ A task that completes when the analyzer has run.
 
 ```csharp
 [TestMethod]
-public Task NamingAnalyzer_RunsInTheCommandLineCompiler() =&gt;
-    VerifyAnalyzerRunsWithoutWorkspacesAsync&lt;NamingAnalyzer&gt;("class Bad { }", cancellationToken: CurrentTestContext.CancellationToken);
+public Task NamingAnalyzer_RunsInTheCommandLineCompiler() =>
+    VerifyAnalyzerRunsWithoutWorkspacesAsync<NamingAnalyzer>("class Bad { }", cancellationToken: CurrentTestContext.CancellationToken);
 ```
 
 #### Remarks
@@ -345,7 +345,7 @@ public static void VerifyExportAttributes(System.Reflection.Assembly assembly, s
 
 ```csharp
 [TestMethod]
-public void Analyzers_AreAllExported() =&gt; VerifyExportAttributes(typeof(NamingAnalyzer).Assembly);
+public void Analyzers_AreAllExported() => VerifyExportAttributes(typeof(NamingAnalyzer).Assembly);
 ```
 
 #### Remarks
@@ -371,7 +371,7 @@ public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorD
 
 | Name | Type | Description |
 |------|------|-------------|
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
 
 #### Exceptions
 
@@ -383,7 +383,7 @@ public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorD
 
 The rules are Roslyn's own (`GeneratedCodeUtilities`): a hint name that ends with `.g.cs`, `.g.i.cs`,
 `.generated.cs` or `.designer.cs`, or starts with `TemporaryGeneratedFile_`; or a comment before the first
-line of code that contains `&lt;auto-generated` or `&lt;autogenerated`.
+line of code that contains `<auto-generated` or `<autogenerated`.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyGeneratorCaching
 
@@ -420,8 +420,8 @@ stays unchanged; a missing file is removed, and a new one is added. |
 A generator that reads only the names of its additional files must not run again when one file's text changes:
 ```csharp
 VerifyGeneratorCaching(new FileNamesGenerator(), "class A { }", "class A { }",
-    additionalFiles: new Dictionary&lt;string, string&gt; { ["a.txt"] = "one" },
-    editedAdditionalFiles: new Dictionary&lt;string, string&gt; { ["a.txt"] = "two" });
+    additionalFiles: new Dictionary<string, string> { ["a.txt"] = "one" },
+    editedAdditionalFiles: new Dictionary<string, string> { ["a.txt"] = "two" });
 ```
 
 #### Remarks
@@ -460,7 +460,7 @@ public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>(string source, Syst
 
 #### Remarks
 
-See `CancellationToken)`: the generator's assembly is loaded again in an isolated context
+See [BreakdanceRoslynTestBase.VerifyAnalyzerRunsWithoutWorkspacesAsync](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#verifyanalyzerrunswithoutworkspacesasync): the generator's assembly is loaded again in an isolated context
 that refuses every `Microsoft.CodeAnalysis.*` assembly `csc` does not ship. Only the code paths
 *source* reaches are checked.
 
@@ -471,7 +471,7 @@ Verifies that a source generator stops soon after its run is cancelled, as the I
 #### Syntax
 
 ```csharp
-public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.Nullable<System.TimeSpan> allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, string source, System.TimeSpan? allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
 ```
 
 #### Parameters
@@ -480,7 +480,7 @@ public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementa
 |------|------|-------------|
 | `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
 | `source` | `string` | Code that keeps the generator busy for longer than *allowed*. |
-| `allowed` | `System.Nullable<System.TimeSpan>` | How long the generator may keep running after cancellation. Defaults to 100 milliseconds. |
+| `allowed` | `System.TimeSpan?` | How long the generator may keep running after cancellation. Defaults to 100 milliseconds. |
 | `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
 
 #### Exceptions

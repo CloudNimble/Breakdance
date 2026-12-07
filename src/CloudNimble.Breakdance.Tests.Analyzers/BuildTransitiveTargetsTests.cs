@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FluentAssertions;
 using Microsoft.Build.Evaluation;
@@ -72,11 +73,12 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         {
             var project = LoadProject(string.Empty, """<None Include="Baselines\net10.0\MyLib.txt" /><None Include="Other\Notes.txt" />""");
 
+            // MSBuild writes item paths with this platform's separator.
             project.GetItems("None").ToDictionary(item => item.EvaluatedInclude, item => item.GetMetadataValue("CopyToOutputDirectory"))
                 .Should().BeEquivalentTo(new Dictionary<string, string>
                 {
-                    [@"Baselines\net10.0\MyLib.txt"] = "PreserveNewest",
-                    [@"Other\Notes.txt"] = string.Empty,
+                    [Path.Combine("Baselines", "net10.0", "MyLib.txt")] = "PreserveNewest",
+                    [Path.Combine("Other", "Notes.txt")] = string.Empty,
                 });
         }
 
@@ -92,7 +94,19 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             project.GetItems("AdditionalFiles").Should().ContainSingle()
                 .Which.Should().Match<ProjectItemInstance>(item =>
-                    item.EvaluatedInclude == @"C:\Refs\Marked.dll" && item.GetMetadataValue("BreakdancePublicApi") == "MyLib.Models.*,MyLib.Widget");
+                    item.EvaluatedInclude == @"C:\Refs\Marked.dll".Replace('\\', Path.DirectorySeparatorChar) && item.GetMetadataValue("BreakdancePublicApi") == "MyLib.Models.*,MyLib.Widget");
+        }
+
+        [TestMethod]
+        public void BreakdanceCollectPublicApiReferences_TurnsSemicolonsIntoCommas_SoTheCompilerSeesTheWholeFilter()
+        {
+            // The compiler reads AdditionalFiles metadata from a generated .editorconfig, where ';' starts a comment.
+            var project = LoadProject(string.Empty, """<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="MyLib.Models.*;MyLib.Widget" />""");
+
+            project.Build("BreakdanceCollectPublicApiReferences", null).Should().BeTrue();
+
+            project.GetItems("AdditionalFiles").Should().ContainSingle()
+                .Which.GetMetadataValue("BreakdancePublicApi").Should().Be("MyLib.Models.*,MyLib.Widget");
         }
 
         [TestMethod]

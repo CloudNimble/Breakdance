@@ -3,8 +3,23 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Blazor Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBase']
+keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBase', 'BlazorWebAppBreakdanceTestBase']
 ---
+
+## Summary
+
+# Summary
+
+`CloudNimble.Breakdance.Blazor` hosts bUnit on Breakdance's `IHost` for isolated Razor component tests, and
+`BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer for static SSR. Live Interactive Server
+circuits live in the sibling `Breakdance.Blazor.Interactive` package.
+
+## Usage
+
+# Usage
+
+See the [Blazor Controls](/guides/web/blazor-controls) guide for `BlazorBreakdanceTestBase` and
+`BlazorWebAppBreakdanceTestBase`, and [Blazor Interactive](/guides/web/blazor-interactive) for live circuits.
 
 ## Types
 
@@ -12,5 +27,7 @@ keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBa
 
 | Name | Summary |
 | ---- | ------- |
-| [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) | A base class for building BUnit unit tests for Blazor apps that automatically handles basic registration stuff for you. |
+| [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) | A base class for bUnit tests of Blazor components that hosts a `BunitContext` on top of  [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase)'s [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost). |
+| [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) | A base class for tests of Blazor Web Apps that hosts Razor Components on a  [WebApplication](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplication) with [BlazorWebAppBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testserver). |
+| [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) | A [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) that maps *TRoot* as the Razor Components root. |
 

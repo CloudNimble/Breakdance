@@ -30,7 +30,7 @@
 		<Description>
 			$(Summary)
 		</Description>
-		<PackageTags>$(PackageTags)roslyn;analyzers;sourcegenerators;codefixes;csharp;</PackageTags>
+		<PackageTags>$(PackageTags)roslyn;analyzers;source-generators;code-fix;codeanalysis;analyzer-testing;incremental-generators;csharp;</PackageTags>
 		<PackageReleaseNotes>
 		</PackageReleaseNotes>
 	</PropertyGroup>

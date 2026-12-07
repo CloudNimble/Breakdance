@@ -23,7 +23,7 @@
             CloudNimble.Breakdance.Assemblies.DependencyInjectionTestHelpers
             CloudNimble.Breakdance.Assemblies.PublicApiHelpers
         </Description>
-        <PackageTags>$(PackageTags)netcore;netstandard;csharp;</PackageTags>
+        <PackageTags>$(PackageTags)public-api;api-baseline;snapshot;dependency-injection;di;netstandard;netframework;csharp;host;</PackageTags>
         <PackageReleaseNotes>
             1.0.0-beta1:
             - Under new management. Namespace changes, usability improvements, more docs.

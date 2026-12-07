@@ -55,7 +55,7 @@ The same *state*, so calls can be chained.
 #### Examples
 
 ```csharp
-var test = CreateGeneratorTest&lt;MyGenerator&gt;(source);
+var test = CreateGeneratorTest<MyGenerator>(source);
 test.TestState.AddBuildProperty("RootNamespace", "MyApp").AddBuildProperty("Configuration", "Release");
 ```
 

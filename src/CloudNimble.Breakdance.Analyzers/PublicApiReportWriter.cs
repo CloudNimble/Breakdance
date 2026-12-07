@@ -354,12 +354,24 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Writes a parameter as C# declares it: <c>params</c> on a C# 13 params collection in place of the <c>scoped</c> it implies,
-        /// and an enum default value qualified with its type.
+        /// Writes a parameter as C# declares it: its attributes first, <c>params</c> on a C# 13 params collection in place of the
+        /// <c>scoped</c> it implies, and an enum default value qualified with its type.
+        /// </summary>
+        /// <param name="parameter">The parameter.</param>
+        /// <returns>The declaration, such as <c>[System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out string? value</c>.</returns>
+        private static string FormatParameter(IParameterSymbol parameter)
+        {
+            var attributes = string.Concat(GetAttributes(parameter).Select(attribute => attribute + " "));
+            return attributes + FormatParameterWithoutAttributes(parameter);
+        }
+
+        /// <summary>
+        /// Writes a parameter as C# declares it, without its attributes: <c>params</c> on a C# 13 params collection in place of the
+        /// <c>scoped</c> it implies, and an enum default value qualified with its type.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
         /// <returns>The declaration.</returns>
-        private static string FormatParameter(IParameterSymbol parameter)
+        private static string FormatParameterWithoutAttributes(IParameterSymbol parameter)
         {
             var text = parameter.ToDisplayString(ParameterFormat);
 
@@ -398,32 +410,15 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <summary>
         /// Gets the attributes of a symbol that belong in the report.
         /// </summary>
-        /// <param name="symbol">The type or member.</param>
+        /// <param name="symbol">The type, member or parameter.</param>
         /// <param name="keepUnionAttribute">Whether to keep <c>[Union]</c>, on a union type not written as a <c>union</c> declaration.</param>
         /// <returns>The attributes, in ordinal order.</returns>
         /// <remarks>
         /// Attributes the compiler writes to encode a language feature are left out, because the report shows the feature. So is the
         /// <c>[Obsolete]</c> the compiler adds, with <c>[CompilerFeatureRequired]</c>, to constructors of types with required members.
         /// </remarks>
-        private static IEnumerable<string> GetAttributes(ISymbol symbol, bool keepUnionAttribute = false)
-        {
-            var attributes = symbol.GetAttributes().Where(attribute => attribute.AttributeClass is not null).ToList();
-            var requiresFeature = attributes.Any(attribute => GetFullName(attribute.AttributeClass!) == CompilerFeatureRequiredAttributeName);
-
-            return attributes
-                .Where(attribute =>
-                {
-                    var name = GetFullName(attribute.AttributeClass!);
-                    if (name == UnionAttributeName)
-                    {
-                        return keepUnionAttribute;
-                    }
-
-                    return !HiddenAttributes.Contains(name) && !(requiresFeature && name == ObsoleteAttributeName);
-                })
-                .Select(FormatAttribute)
-                .OrderBy(text => text, StringComparer.Ordinal);
-        }
+        private static IEnumerable<string> GetAttributes(ISymbol symbol, bool keepUnionAttribute = false) =>
+            SelectReported(symbol.GetAttributes(), keepUnionAttribute).Select(FormatAttribute).OrderBy(text => text, StringComparer.Ordinal);
 
         /// <summary>
         /// Gets the constraint clauses of a type: the part of its display after its name.
@@ -580,6 +575,14 @@ namespace CloudNimble.Breakdance.Analyzers
                 .ConstructorArguments.FirstOrDefault().Value as string;
 
         /// <summary>
+        /// Gets the attribute lines written above a member: its own attributes, then a method's return attributes.
+        /// </summary>
+        /// <param name="member">The member.</param>
+        /// <returns>The attributes, each group in ordinal order.</returns>
+        private static IEnumerable<string> GetMemberAttributes(ISymbol member) =>
+            member is IMethodSymbol method ? GetAttributes(member).Concat(GetReturnAttributes(method)) : GetAttributes(member);
+
+        /// <summary>
         /// Gets the members of a type that belong in the report, in report order.
         /// </summary>
         /// <param name="type">The type.</param>
@@ -621,6 +624,16 @@ namespace CloudNimble.Breakdance.Analyzers
             GetMarkerName(member) is { } markerName
                 ? grouping.GetTypeMembers(markerName).FirstOrDefault()?.GetMembers(ExtensionMarkerMethodName).OfType<IMethodSymbol>().FirstOrDefault()?.Parameters.FirstOrDefault()
                 : null;
+
+        /// <summary>
+        /// Gets the attributes on a method's return value that belong in the report, written with the <c>return:</c> target.
+        /// </summary>
+        /// <param name="method">The method, or a delegate's <c>Invoke</c> method.</param>
+        /// <returns>The attributes, such as <c>[return: System.Diagnostics.CodeAnalysis.NotNullAttribute]</c>, in ordinal order.</returns>
+        private static IEnumerable<string> GetReturnAttributes(IMethodSymbol method) =>
+            SelectReported(method.GetReturnTypeAttributes(), keepUnionAttribute: false)
+                .Select(attribute => "[return: " + FormatAttribute(attribute).Substring(1))
+                .OrderBy(text => text, StringComparer.Ordinal);
 
         /// <summary>
         /// Gets a key for a type that is the same for an extension member's parameter and its implementation's, whatever the
@@ -767,13 +780,33 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether <see cref="FormatParameter"/> can write a parameter differently from Roslyn: an enum default value or a C# 13
-        /// params collection.
+        /// Whether <see cref="FormatParameter"/> can write a parameter differently from Roslyn: an enum default value, a C# 13
+        /// params collection, or attributes the report shows.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
         /// <returns><see langword="true"/> when it can.</returns>
         private static bool NeedsRewriting(IParameterSymbol parameter) =>
-            HasEnumDefault(parameter, out _) || IsParamsCollection(parameter);
+            HasEnumDefault(parameter, out _) || IsParamsCollection(parameter) || SelectReported(parameter.GetAttributes(), keepUnionAttribute: false).Any();
+
+        /// <summary>
+        /// Selects the attributes the report shows, leaving out those the compiler writes to encode a language feature.
+        /// </summary>
+        /// <param name="attributes">The attributes of a type, member, parameter or return value.</param>
+        /// <param name="keepUnionAttribute">Whether to keep <c>[Union]</c>, on a union type not written as a <c>union</c> declaration.</param>
+        /// <returns>The attributes to show, in their declared order.</returns>
+        private static IEnumerable<AttributeData> SelectReported(ImmutableArray<AttributeData> attributes, bool keepUnionAttribute)
+        {
+            var known = attributes.Where(attribute => attribute.AttributeClass is not null).ToList();
+            var requiresFeature = known.Any(attribute => GetFullName(attribute.AttributeClass!) == CompilerFeatureRequiredAttributeName);
+
+            return known.Where(attribute =>
+            {
+                var name = GetFullName(attribute.AttributeClass!);
+                return name == UnionAttributeName
+                    ? keepUnionAttribute
+                    : !HiddenAttributes.Contains(name) && !(requiresFeature && name == ObsoleteAttributeName);
+            });
+        }
 
         /// <summary>
         /// Writes the C# 14 extension blocks a static class declares, as <c>extension&lt;T&gt;(Receiver receiver)</c> blocks.
@@ -810,7 +843,7 @@ namespace CloudNimble.Breakdance.Analyzers
                         .OrderBy(entry => GetKindOrder(entry.Member))
                         .ThenBy(entry => entry.Member.Name, StringComparer.Ordinal)
                         .ThenBy(entry => entry.Text, StringComparer.Ordinal)
-                        .Select(entry => entry.Text)
+                        .Select(entry => string.Concat(GetMemberAttributes(entry.Member).Select(attribute => Rename(attribute) + "\n")) + entry.Text)
                         .ToList();
 
                     blocks.Add((header, memberLines));
@@ -822,7 +855,13 @@ namespace CloudNimble.Breakdance.Analyzers
                 sb.Append('\t').Append(header).Append("\n\t{\n\n");
                 foreach (var member in members)
                 {
-                    sb.Append("\t\t").Append(member).Append("\n\n");
+                    // A member's attribute lines come before its declaration, each indented like it.
+                    foreach (var line in member.Split('\n'))
+                    {
+                        sb.Append("\t\t").Append(line).Append('\n');
+                    }
+
+                    sb.Append('\n');
                 }
 
                 sb.Append("\t}\n\n");
@@ -841,6 +880,14 @@ namespace CloudNimble.Breakdance.Analyzers
             foreach (var attribute in GetAttributes(type, keepUnionAttribute: !isUnion))
             {
                 sb.Append(attribute).Append('\n');
+            }
+
+            if (type.TypeKind == TypeKind.Delegate && type.DelegateInvokeMethod is { } invoke)
+            {
+                foreach (var attribute in GetReturnAttributes(invoke))
+                {
+                    sb.Append(attribute).Append('\n');
+                }
             }
 
             sb.Append(GetDeclaration(type, isUnion)).Append('\n');
@@ -870,7 +917,7 @@ namespace CloudNimble.Breakdance.Analyzers
 
             foreach (var (member, text) in GetMembers(type, implementations))
             {
-                foreach (var attribute in GetAttributes(member))
+                foreach (var attribute in GetMemberAttributes(member))
                 {
                     sb.Append('\t').Append(attribute).Append('\n');
                 }

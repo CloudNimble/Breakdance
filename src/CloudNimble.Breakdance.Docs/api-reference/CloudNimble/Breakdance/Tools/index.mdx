@@ -14,7 +14,6 @@ keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunne
 | ---- | ------- |
 | [BaselineGenerationRunner](/api-reference/CloudNimble/Breakdance/Tools/BaselineGenerationRunner) | Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once. |
 | [ColorConsole](/api-reference/CloudNimble/Breakdance/Tools/ColorConsole) | Console Color Helper class that provides coloring to individual commands |
-| [DirectoryBuildTargetsChange](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) | What `String)` or `String)` did to  the `Directory.Build.targets` file. |
 | [DirectoryBuildTargetsWriter](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter) | Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated  with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate` does in VSTest mode, the block keeps test  projects that do not use Breakdance from running their tests. VSTest mode still builds them. |
 | [PackageUpgrader](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader) | Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code. |
 | [Program](/api-reference/CloudNimble/Breakdance/Tools/Program) | The `dotnet breakdance` command-line tool. |
@@ -25,5 +24,5 @@ keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunne
 
 | Name | Summary |
 | ---- | ------- |
-| [DirectoryBuildTargetsChange](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) | What `String)` or `String)` did to  the `Directory.Build.targets` file. |
+| [DirectoryBuildTargetsChange](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) | What [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remove](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#remove) did to  the `Directory.Build.targets` file. |
 

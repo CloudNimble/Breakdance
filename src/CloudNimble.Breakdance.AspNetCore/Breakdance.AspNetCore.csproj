@@ -20,7 +20,7 @@
 			CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers
 			CloudNimble.Breakdance.AspNetCore.HttpClientHelpers
 		</Description>
-		<PackageTags>$(PackageTags)aspnetcore;</PackageTags>
+		<PackageTags>$(PackageTags)aspnetcore;asp.net-core;testserver;httpclient;mvc;minimal-apis;web-api;kestrel;</PackageTags>
 		<PackageReleaseNotes>
 			1.0.0-alpha1:
 			- Initial release.

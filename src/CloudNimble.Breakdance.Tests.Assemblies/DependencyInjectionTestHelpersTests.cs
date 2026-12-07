@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace CloudNimble.Breakdance.Tests.Assemblies
@@ -16,7 +17,11 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
     public class DependencyInjectionTestHelpersTests
     {
 
-        private const string projectPath = "..//..//..//";
+#if NET11_0
+        private const string TargetFramework = "net11.0";
+#else
+        private const string TargetFramework = "net10.0";
+#endif
 
         [TestMethod]
         public void DependencyInjection_ServiceCollection_WritesCorrectly()
@@ -25,8 +30,8 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             var result = collection.GetContainerContentsLog();
             result.Should().NotBeNullOrWhiteSpace();
 
-            var baseline = File.ReadAllText(Path.Combine(projectPath, "Baselines/ServiceCollection.txt"));
-            result.Should().Be(baseline);
+            var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, "ServiceCollection.txt"));
+            result.Should().Be(baseline, "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
         }
 
         [TestMethod]
@@ -36,49 +41,29 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             var result = host.GetContainerContentsLog();
             result.Should().NotBeNullOrWhiteSpace();
 
-            //RWM: If we're in a .NET Core test, remove the Core crap.
-            //result = result.Replace("Core", "");
-#if NET11_0_OR_GREATER
-            var baseline = File.ReadAllText(Path.Combine(projectPath, "Baselines/HostBuilder_NET11.txt"));
-#else
-            var baseline = File.ReadAllText(Path.Combine(projectPath, "Baselines/HostBuilder_NET10.txt"));
-#endif
-            result.Should().Be(baseline);
+            var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "HostBuilder.txt"));
+            // Microsoft.Extensions.Hosting registers the Event Log logger's services only on Windows, where the baseline is written.
+            WithoutEventLog(result).Should().Be(WithoutEventLog(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
         }
 
-        //[DataRow(projectPath)]
-        //[TestMethod]
         [BreakdanceBaseline]
         public async Task WriteServiceCollectionOutputLog_Async(string projectPath)
         {
             var collection = GetServiceCollection();
             var result = collection.GetContainerContentsLog();
-            var fullPath = Path.Combine(projectPath, "Baselines//ServiceCollection.txt");
-
-            if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            }
+            var fullPath = Path.Combine(projectPath, PublicApiBaselineHelpers.BaselinesFolderName, "ServiceCollection.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, result);
             await Task.FromResult(0);
         }
 
-        //[DataRow(projectPath)]
-        //[TestMethod]
         [BreakdanceBaseline(PerTfm = true)]
-        public void WriteHostBuilderOutputLog(string projectPath)
+        public void WriteHostBuilderOutputLog(string projectPath, string tfm)
         {
             var host = GetSimpleMessageBusHost();
             var result = host.GetContainerContentsLog();
-#if NET11_0_OR_GREATER
-            var fullPath = Path.Combine(projectPath, "Baselines//HostBuilder_NET11.txt");
-#else
-            var fullPath = Path.Combine(projectPath, "Baselines//HostBuilder_NET10.txt");
-#endif
-            if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            }
+            var fullPath = Path.Combine(projectPath, PublicApiBaselineHelpers.BaselinesFolderName, tfm, "HostBuilder.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, result);
         }
 
@@ -116,6 +101,13 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             return builder;
         }
 
+        /// <summary>
+        /// Removes the lines of a container log that describe the Windows Event Log logger's registrations.
+        /// </summary>
+        /// <param name="log">The container log.</param>
+        /// <returns>The log without those lines, with <c>\n</c> line endings.</returns>
+        private static string WithoutEventLog(string log) =>
+            string.Join("\n", log.Replace("\r\n", "\n").Split('\n').Where(line => !line.Contains("EventLog", StringComparison.Ordinal)));
 
     }
 }

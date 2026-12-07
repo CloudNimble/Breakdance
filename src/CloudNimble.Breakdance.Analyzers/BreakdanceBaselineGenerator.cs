@@ -217,15 +217,17 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <remarks>
         /// The project's own StartupObject decides which type's Main runs, as the compiler would have. Without one, the single
         /// Main in the compilation is used; more than one would have been CS0017, so none is chosen. Top-level statements
-        /// compile to <c>Program.&lt;Main&gt;$</c>. An accessible Main is called directly. A private one (C#'s default) or
-        /// <c>&lt;Main&gt;$</c> is invoked through reflection, and the original exception is rethrown unwrapped.
+        /// compile to <c>Program.&lt;Main&gt;$</c>. A Main the generated code can see is called directly. A private one (C#'s
+        /// default), one in a private nested type, or <c>&lt;Main&gt;$</c> is invoked through reflection, and the original exception
+        /// is rethrown unwrapped. A type the generated code cannot name is found through the assembly by its metadata name.
         /// </remarks>
         private static string? BuildForwardToOriginalMain(Compilation compilation, string startupObject)
         {
             List<IMethodSymbol> candidates;
             if (!string.IsNullOrWhiteSpace(startupObject))
             {
-                var type = compilation.GetTypeByMetadataName(startupObject);
+                // Only the project's own code, as the compiler requires (CS1555); BREAK2001 reports a type found nowhere else.
+                var type = compilation.Assembly.GetTypeByMetadataName(startupObject);
                 candidates = type is null ? [] : type.GetMembers().OfType<IMethodSymbol>().Where(IsEntryPointShape).ToList();
             }
             else
@@ -248,6 +250,11 @@ namespace CloudNimble.Breakdance.Analyzers
             var typeName = main.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             var hasArgs = main.Parameters.Length == 1;
 
+            // A Main in a private nested type cannot be named from the generated code, so its type is found by its metadata name.
+            var typeExpression = compilation.IsSymbolAccessibleWithin(main.ContainingType, compilation.Assembly)
+                ? $"typeof({typeName})"
+                : $"typeof(global::{EntryPointTypeName}).Assembly.GetType({Literal(GetMetadataName(main.ContainingType))}, true)";
+
             // The return types C# allows for Main besides void: int, Task, and Task<int>.
             var returnType = main.ReturnType;
             var returnsInt = returnType.SpecialType == SpecialType.System_Int32;
@@ -256,14 +263,14 @@ namespace CloudNimble.Breakdance.Analyzers
 
             string? result;
             var prefix = string.Empty;
-            if (main.DeclaredAccessibility != Accessibility.Private && main.CanBeReferencedByName)
+            if (compilation.IsSymbolAccessibleWithin(main, compilation.Assembly) && main.CanBeReferencedByName)
             {
                 result = $"{typeName}.{main.Name}({(hasArgs ? "args" : string.Empty)})";
             }
             else
             {
                 prefix =
-                    $"var original = typeof({typeName}).GetMethod({Literal(main.Name)}, global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic, null, {(hasArgs ? "new[] { typeof(string[]) }" : "global::System.Type.EmptyTypes")}, null);\n" +
+                    $"var original = {typeExpression}.GetMethod({Literal(main.Name)}, global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic, null, {(hasArgs ? "new[] { typeof(string[]) }" : "global::System.Type.EmptyTypes")}, null);\n" +
                     "            object result;\n" +
                     $"            try {{ result = original.Invoke(null, {(hasArgs ? "new object[] { args }" : "null")}); }}\n" +
                     "            catch (global::System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null) { global::System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw(); throw; }\n" +
@@ -461,12 +468,30 @@ namespace CloudNimble.Breakdance.Analyzers
                 return null;
             }
 
-            return compilation.GetTypeByMetadataName(properties.OriginalStartupObject) switch
+            // The compiler looks only in the project's own code (CS1555), so a type in a referenced assembly is not found either.
+            return compilation.Assembly.GetTypeByMetadataName(properties.OriginalStartupObject) switch
             {
                 null => "could not be found",
                 var type when !type.GetMembers().OfType<IMethodSymbol>().Any(IsEntryPointShape) => "does not contain a suitable static 'Main' method",
                 _ => null,
             };
+        }
+
+        /// <summary>
+        /// Gets the name reflection finds a type by, such as <c>Consumer.Outer+Inner</c> for a nested type.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns>The namespace, the containing types joined with <c>+</c>, and the type's metadata name.</returns>
+        private static string GetMetadataName(INamedTypeSymbol type)
+        {
+            if (type.ContainingType is { } containingType)
+            {
+                return GetMetadataName(containingType) + "+" + type.MetadataName;
+            }
+
+            return type.ContainingNamespace is { IsGlobalNamespace: false } containingNamespace
+                ? containingNamespace.ToDisplayString() + "." + type.MetadataName
+                : type.MetadataName;
         }
 
         /// <summary>

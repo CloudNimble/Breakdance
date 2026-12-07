@@ -1,0 +1,74 @@
+---
+title: JsConstructorComponent
+description: "A probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync) on first ..."
+icon: file-brackets-curly
+keywords: ['JsConstructorComponent', 'CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent
+```
+
+## Summary
+
+A probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync) on first render
+so a vendor can assert bUnit JSInterop against .NET 10 constructor interop.
+
+## Examples
+
+```csharp
+TestSetup();
+var cut = Render<JsConstructorComponent>();
+JSInterop.VerifyInvoke(JsConstructorComponent.ConstructorIdentifier);
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public JsConstructorComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Created
+
+The object reference returned by the constructor call, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the call was skipped or disconnected.
+
+#### Syntax
+
+```csharp
+public Microsoft.JSInterop.IJSObjectReference Created { get; private set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.JSInterop.IJSObjectReference?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> JS
+
+The JS runtime used to invoke the constructor.
+
+#### Syntax
+
+```csharp
+public Microsoft.JSInterop.IJSRuntime JS { get; set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.JSInterop.IJSRuntime`
+

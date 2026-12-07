@@ -1,0 +1,15 @@
+@inject BlazorHeadlessOptions Headless
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>Headless WASM EH-off tests</title>
+    <HeadOutlet @rendermode="Headless.RootRenderMode" />
+</head>
+<body>
+    <CloudNimble.Breakdance.Tests.Blazor.Headless.Client.Routes @rendermode="Headless.RootRenderMode" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

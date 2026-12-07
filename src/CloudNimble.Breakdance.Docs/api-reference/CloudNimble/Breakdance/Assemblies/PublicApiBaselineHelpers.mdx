@@ -3,7 +3,7 @@ title: PublicApiBaselineHelpers
 description: "Writes and reads Public API surface baselines that are portable between machines."
 icon: bolt
 tag: "STATIC"
-keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Object']
+keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.Public
 **Assembly:** CloudNimble.Breakdance.Assemblies.dll
 
 **Namespace:** CloudNimble.Breakdance.Assemblies
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -26,10 +24,10 @@ Writes and reads Public API surface baselines that are portable between machines
 
 ## Remarks
 
-Baselines live at `Baselines/&lt;tfm&gt;/&lt;assembly name&gt;.txt` in the test project, and the Breakdance build
+Baselines live at `Baselines/<tfm>/<assembly name>.txt` in the test project, and the Breakdance build
 integration copies the `Baselines` folder to the output directory, so tests read them next to the test assembly.
 
-Unlike `String)`, the report header holds the assembly's file name
+Unlike [PublicApiHelpers.GetPublicApiSurfaceReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers#getpublicapisurfacereport), the report header holds the assembly's file name
 instead of the path it was loaded from, and lines end with `\n` on every platform.
 
 ## Examples
@@ -70,7 +68,7 @@ public static string GetBaselinePath(string rootPath, string targetFramework, st
 #### Returns
 
 Type: `string`
-`&lt;rootPath&gt;/Baselines/&lt;targetFramework&gt;/&lt;assembly name&gt;.txt`.
+`<rootPath>/Baselines/<targetFramework>/<assembly name>.txt`.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReport
 
@@ -149,7 +147,7 @@ public static string WriteBaseline(string projectPath, string targetFramework, s
 | `projectPath` | `string` | The test project directory. |
 | `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
 | `assemblyFileName` | `string` | The file name of the assembly in [BaseDirectory](https://learn.microsoft.com/dotnet/api/system.appcontext.basedirectory), such as `MyLib.dll`. |
-| `filter` | `string` | The type filter; see `String)`. |
+| `filter` | `string` | The type filter; see [PublicApiBaselineHelpers.GetReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#getreport). |
 
 #### Returns
 
@@ -159,7 +157,7 @@ The path of the baseline that was written.
 #### Remarks
 
 Do not use it for an assembly marked with `BreakdancePublicApi`: the generated test compares the report written at
-compile time with the same file, and the two reports differ. Breakdance writes that baseline itself (`String)`).
+compile time with the same file, and the two reports differ. Breakdance writes that baseline itself ([PublicApiBaselineHelpers.WriteReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#writereport)).
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteReport
 
@@ -195,5 +193,5 @@ The path of the baseline that was written.
 
 The Breakdance generators call this for every assembly marked with `BreakdancePublicApi`. Their report is written by
 the compiler from the assembly's metadata, so it shows every C# feature the compiler knows, which the reflection-based
-`String)` does not.
+[PublicApiBaselineHelpers.GetReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#getreport) does not.
 

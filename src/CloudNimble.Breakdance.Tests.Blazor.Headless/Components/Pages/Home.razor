@@ -1,0 +1,47 @@
+@page "/"
+
+<style>
+    .menu a { text-decoration: none; color: rgb(0, 0, 255); }
+    .menu a:hover { text-decoration: underline; color: rgb(0, 128, 0); }
+    @@media (max-width: 500px) {
+        h1 { color: rgb(255, 0, 0); }
+    }
+</style>
+
+<h1>Typeahead circuit probe</h1>
+<p data-renderer="@RendererInfo.Name" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
+    @RendererInfo.Name @(RendererInfo.IsInteractive ? "interactive" : "static")
+</p>
+<nav class="menu">
+    <a id="hover-demo" href="#">Hover me</a>
+    <a id="other-page" href="/other">Other</a>
+    <a id="external-page" href="https://example.com/">External</a>
+</nav>
+<Typeahead Options="Fruit" Debounce="TimeSpan.FromMilliseconds(50)" Placeholder="Search fruit" />
+<form @onsubmit="OnSubmit" @onsubmit:preventDefault>
+    <label>
+        <input id="agree" type="checkbox" @bind="Agreed" />
+        Agree
+    </label>
+    <button type="submit">Save</button>
+</form>
+<p data-agreed="">@(Agreed ? "yes" : "no")</p>
+<p data-submitted="">@(Submitted ? "yes" : "no")</p>
+<div id="scroll-pad" style="height: 2000px"></div>
+
+@code {
+    private static readonly IReadOnlyList<string> Fruit =
+    [
+        "Apple",
+        "Apricot",
+        "Banana",
+        "Blueberry",
+        "Cherry"
+    ];
+
+    private bool Agreed { get; set; }
+
+    private bool Submitted { get; set; }
+
+    private void OnSubmit() => Submitted = true;
+}

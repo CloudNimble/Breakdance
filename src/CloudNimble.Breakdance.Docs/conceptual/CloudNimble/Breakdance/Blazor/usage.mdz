@@ -1,5 +1,5 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
 # Usage
 
-Describe how to use `CloudNimble.Breakdance.Blazor` here.
+See the [Blazor Controls](/guides/web/blazor-controls) guide for `BlazorBreakdanceTestBase` and
+`BlazorWebAppBreakdanceTestBase`, and [Blazor Interactive](/guides/web/blazor-interactive) for live circuits.
 

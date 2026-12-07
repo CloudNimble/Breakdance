@@ -219,6 +219,11 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             // CloudNimble.Breakdance.Tests.MSTest covers this on Microsoft.Testing.Platform. This test adds what that project
             // cannot: VSTest, which the solution's dotnet test mode does not run, and [Retry], whose deliberately failing first
             // attempt MSTest reports as a failed result.
+            if (DefaultTargetFrameworkResolver.IsNetFramework(targetFramework) && !OperatingSystem.IsWindows())
+            {
+                Assert.Inconclusive(".NET Framework tests run on Windows only.");
+            }
+
             _testProject.WriteSdkProject($"<TargetFramework>{targetFramework}</TargetFramework>{propertyXml}", MSTestLifecycleSource, $"""
                 {BreakdanceTestProject.TestingPlatformReference}
                 {packagesXml}

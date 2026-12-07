@@ -6,6 +6,7 @@
 		<PackAsTool>True</PackAsTool>
 		<OutputType>Exe</OutputType>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+		<PackageTags>$(PackageTags)dotnet-cli;dotnet-tool;cli;public-api;baseline;</PackageTags>
 	</PropertyGroup>
 
 	<ItemGroup>

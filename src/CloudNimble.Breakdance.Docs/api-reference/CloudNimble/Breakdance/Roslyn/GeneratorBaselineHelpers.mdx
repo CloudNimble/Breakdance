@@ -3,7 +3,7 @@ title: GeneratorBaselineHelpers
 description: "Writes a source generator's output to baseline files, and compares later runs with them, one folder per generator."
 icon: bolt
 tag: "STATIC"
-keywords: ['GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn', 'class', 'System.Object']
+keywords: ['GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn.GeneratorB
 **Assembly:** CloudNimble.Breakdance.Roslyn.dll
 
 **Namespace:** CloudNimble.Breakdance.Roslyn
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -26,9 +24,9 @@ Writes a source generator's output to baseline files, and compares later runs wi
 
 ## Remarks
 
-Each generated file is written to `Baselines/Generators/&lt;name&gt;/&lt;generator type&gt;/&lt;hint name&gt;.txt`. The
+Each generated file is written to `Baselines/Generators/<name>/<generator type>/<hint name>.txt`. The
 `.txt` keeps the build from compiling the baselines as code, and the Breakdance build integration copies the
-`Baselines` folder next to the test assembly, where `String)` reads it. Lines end with `\n`
+`Baselines` folder next to the test assembly, where [GeneratorBaselineHelpers.VerifyBaseline](/api-reference/CloudNimble/Breakdance/Roslyn/GeneratorBaselineHelpers#verifybaseline) reads it. Lines end with `\n`
 on every platform.
 
 A run with several generators gets one folder per generator, so each one's output is compared on its own (roslyn-sdk
@@ -44,11 +42,11 @@ public class NamesGeneratorTests : BreakdanceRoslynTestBase
     private const string Source = "class A { } class B { }";
 
     [BreakdanceBaseline]
-    public void WriteNamesBaseline(string projectPath) =&gt;
+    public void WriteNamesBaseline(string projectPath) =>
         GeneratorBaselineHelpers.WriteBaseline(projectPath, "TwoClasses", RunGenerator(new NamesGenerator(), Source));
 
     [TestMethod]
-    public void NamesGenerator_MatchesItsBaseline() =&gt;
+    public void NamesGenerator_MatchesItsBaseline() =>
         GeneratorBaselineHelpers.VerifyBaseline("TwoClasses", RunGenerator(new NamesGenerator(), Source));
 }
 ```
@@ -75,7 +73,7 @@ public static string GetBaselineFolder(string rootPath, string name)
 #### Returns
 
 Type: `string`
-`&lt;rootPath&gt;/Baselines/Generators/&lt;name&gt;`.
+`<rootPath>/Baselines/Generators/<name>`.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyBaseline
 
@@ -92,7 +90,7 @@ public static void VerifyBaseline(string name, Microsoft.CodeAnalysis.GeneratorD
 | Name | Type | Description |
 |------|------|-------------|
 | `name` | `string` | The name the baselines were written under. |
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
 | `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
 | `rootPath` | `string` | Where the `Baselines` folder is. Defaults to the test output directory. |
 
@@ -119,7 +117,7 @@ public static string WriteBaseline(string projectPath, string name, Microsoft.Co
 |------|------|-------------|
 | `projectPath` | `string` | The test project directory, which a `[BreakdanceBaseline]` method receives. |
 | `name` | `string` | The name to keep the baselines under, such as `TwoClasses`. |
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from `String})`. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
 | `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
 
 #### Returns

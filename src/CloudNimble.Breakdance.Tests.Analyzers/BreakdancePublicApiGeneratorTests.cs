@@ -85,9 +85,23 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        [OSCondition(OperatingSystems.Windows)]
         public void GeneratedPublicApiTest_FromTheNonGenericAttributeOnNet48_PassesOnTheBaselineAndFailsWhenItChanges()
         {
             VerifyGeneratedTest("MSTest (VSTest, net48)", MSTestVSTestPackages, string.Empty, true, PublicApiOptIn.NonGenericAttribute, "net48");
+        }
+
+        [TestMethod]
+        public void GenerateBaselines_WithASemicolonInTheFilter_UsesEveryEntry()
+        {
+            // Without the targets' ';' to ',' conversion the compiler would see only 'SampleLib.Nope', select nothing, and write no baseline.
+            var (exitCode, output) = TryBuildConsumer("<EnableMSTestRunner>true</EnableMSTestRunner>", """<PackageReference Include="MSTest" Version="4.*" />""", "SampleLib.Nope;SampleLib.Widget");
+            exitCode.Should().Be(0, output);
+
+            var (generateExitCode, generateOutput) = _testProject.RunDotNet($"\"{BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll")}\" --breakdance-generate");
+
+            generateExitCode.Should().Be(0, generateOutput);
+            File.ReadAllText(Path.Combine(_testProject.Directory, "Baselines", "net10.0", "SampleLib.txt")).Should().Contain("public class SampleLib.Widget");
         }
 
         [TestMethod]

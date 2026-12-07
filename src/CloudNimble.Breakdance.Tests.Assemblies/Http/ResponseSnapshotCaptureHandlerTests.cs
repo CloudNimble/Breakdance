@@ -71,7 +71,8 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
             var content = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
             content.Should().NotBeNullOrEmpty();
 
-            File.Exists(Path.Combine(ResponseSnapshotsPath, directoryPath, $"{fileName}{ResponseSnapshotHandlerBase.GetFileExtensionString(request)}")).Should().BeTrue();
+            // The test data writes paths with Windows separators.
+            File.Exists(Path.Combine(ResponseSnapshotsPath, directoryPath.Replace('\\', Path.DirectorySeparatorChar), $"{fileName}{ResponseSnapshotHandlerBase.GetFileExtensionString(request)}")).Should().BeTrue();
         }
 
         /// <summary>

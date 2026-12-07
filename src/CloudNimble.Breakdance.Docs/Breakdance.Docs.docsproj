@@ -1,4 +1,4 @@
-﻿<Project Sdk="DotNetDocs.Sdk/1.5.4">
+﻿<Project Sdk="DotNetDocs.Sdk/2.0.1">
 
 	<PropertyGroup>
 		<DocumentationType>Mintlify</DocumentationType>
@@ -32,15 +32,28 @@
                             <Pages>
 								guides/index;
 								guides/baselines;
-								guides/test-context;
-								guides/testing-azure-storage
+								guides/test-context
 							</Pages>
                             <Groups>
+                                <Group Name="Cloud" Icon="cloud">
+                                    <Pages>
+										guides/cloud/index;
+										guides/cloud/testing-azure-storage
+									</Pages>
+                                </Group>
+                                <Group Name="Superintelligence" Icon="sparkles">
+                                    <Pages>
+										guides/superintelligence/index
+									</Pages>
+                                </Group>
                                 <Group Name="Web" Icon="globe">
                                     <Pages>
 										guides/web/index;
 										guides/web/aspnet-classic-rest;
-										guides/web/aspnet-core-rest
+										guides/web/aspnet-core-rest;
+										guides/web/aspnetcore-headless;
+										guides/web/blazor-controls;
+										guides/web/blazor-headless
 									</Pages>
                                     <Groups>
                                         <Group Name="Snapshots" Icon="camera">

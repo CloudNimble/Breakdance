@@ -20,4 +20,10 @@ BREAK3000 | Breakdance.PublicApi | Error | BreakdanceDiagnostics
 BREAK3001 | Breakdance.PublicApi | Warning | BreakdanceDiagnostics
 BREAK3100 | Breakdance.PublicApi | Warning | BreakdanceDiagnostics
 BREAK3101 | Breakdance.PublicApi | Warning | BreakdanceDiagnostics
+BREAK5100 | Breakdance.Usage | Warning | BreakdanceDiagnostics
+BREAK5101 | Breakdance.Usage | Warning | BreakdanceDiagnostics
+BREAK5102 | Breakdance.Usage | Error | BreakdanceDiagnostics
+BREAK5103 | Breakdance.Usage | Error | BreakdanceDiagnostics
+BREAK5104 | Breakdance.Usage | Warning | BreakdanceDiagnostics
+BREAK5105 | Breakdance.Usage | Warning | BreakdanceDiagnostics
 BREAK7001 | Breakdance.Lifecycle | Warning | BreakdanceDiagnostics

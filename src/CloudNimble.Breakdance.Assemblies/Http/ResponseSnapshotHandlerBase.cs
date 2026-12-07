@@ -135,6 +135,10 @@ namespace CloudNimble.Breakdance.Assemblies.Http
             directory = Regex.Replace(directory, GroupingCharacterPattern, "");
             fileName = Regex.Replace(fileName, GroupingCharacterPattern, "");
 
+            // The segments are joined with '\' above, because InvalidCharacterPattern removes '/'. Only Windows reads '\' as a
+            // separator, so it becomes this platform's; elsewhere the whole path would be one file name.
+            directory = directory.Replace('\\', Path.DirectorySeparatorChar);
+
             fileName = string.IsNullOrEmpty(fileName) ? "root" : fileName;
 
             var fullPath = Path.Combine(Path.GetFullPath(responseSnapshotsPath), directory, $"{fileName}{GetFileExtensionString(request)}");

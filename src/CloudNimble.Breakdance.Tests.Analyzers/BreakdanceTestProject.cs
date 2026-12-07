@@ -203,13 +203,18 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// <param name="propertyXml">Property elements to set in the project, such as <c>TargetFrameworks</c>.</param>
         /// <param name="source">The C# source of the project's single code file.</param>
         /// <param name="itemXml">Item elements to add, such as test framework <c>PackageReference</c> items.</param>
+        /// <param name="assembliesTargetFramework">
+        /// The Breakdance.Assemblies build to reference: by default the one for the project's own target framework. A project that
+        /// targets a framework Breakdance.Assemblies does not build, such as <c>net8.0</c>, references <c>netstandard2.0</c>, as
+        /// NuGet would choose.
+        /// </param>
         /// <returns>The project file path.</returns>
         /// <remarks>
         /// <c>IsTestProject</c> is set, so without a test framework the build integration takes over the entry point and the
         /// project needs no package restore beyond the targeting packs. <c>OutputType</c> is <c>Exe</c> at evaluation, as
         /// Microsoft.NET.Test.Sdk sets it in real VSTest projects, so the build writes the runtimeconfig.json the host needs.
         /// </remarks>
-        public string WriteSdkProject(string propertyXml, string source, string itemXml = "")
+        public string WriteSdkProject(string propertyXml, string source, string itemXml = "", string assembliesTargetFramework = "$(TargetFramework)")
         {
             var assembliesOutput = Path.Combine(SourceRoot, "CloudNimble.Breakdance.Assemblies", "bin", Configuration);
             var analyzerPath = Path.Combine(AppContext.BaseDirectory, "CloudNimble.Breakdance.Analyzers.dll");
@@ -229,7 +234,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     </PropertyGroup>
                     <ItemGroup>
                         <Reference Include="CloudNimble.Breakdance.Assemblies">
-                            <HintPath>{assembliesOutput}{Path.DirectorySeparatorChar}$(TargetFramework){Path.DirectorySeparatorChar}CloudNimble.Breakdance.Assemblies.dll</HintPath>
+                            <HintPath>{assembliesOutput}{Path.DirectorySeparatorChar}{assembliesTargetFramework}{Path.DirectorySeparatorChar}CloudNimble.Breakdance.Assemblies.dll</HintPath>
                         </Reference>
                         <Analyzer Include="{analyzerPath}" />
                         {itemXml}

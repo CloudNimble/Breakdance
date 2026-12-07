@@ -70,6 +70,9 @@ MyLib.dll
 public static class MyLib.Tools
 {
 
+	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute("text")]
+	public static string? Echo(string? text, [System.Runtime.CompilerServices.CallerMemberNameAttribute] string caller = "")
+
 	[System.ObsoleteAttribute("Use Pick.")]
 	public static void Old()
 
@@ -88,7 +91,7 @@ public static class MyLib.Tools
 - Types in ordinal order of their full names; nested types as their own entries (`MyLib.Outer<T>.Inner`). Public, protected and protected internal types and members, in types that are visible too.
 - Declarations: accessibility, `static`/`closed`/`abstract`/`sealed`, `readonly`/`ref` for structs, `record`, `union`, `enum` with a non-`int` underlying type, `delegate` with its signature; the base class unless `object`, then directly implemented interfaces in ordinal order; constraints.
 - Members: fields, constructors, properties, events, methods, operators; within a kind by name, then by text; enum members by value. Each as Roslyn writes it: `const` values, `static readonly`, `required`, `init`, `ref`/`in`/`out`/`ref readonly`/`scoped`, default values (enum defaults qualified), `this` for extension methods, nullable annotations.
-- Attributes on types and members, with their arguments, in ordinal order. Left out, by an explicit list: those the compiler writes to encode a feature the report shows (`Nullable`, `CompilerGenerated`, `Extension`, `IsReadOnly`, `RequiredMember`, `ParamCollection`, `ExtensionMarker`, `IsClosedType`, state machine attributes and the like), `ParamArray`, `DefaultMember`, debugger and `SuppressMessage` attributes, and the `[Obsolete]` the compiler adds to constructors of types with required members. Contract attributes in `System.Runtime.CompilerServices`, such as `[OverloadResolutionPriority]` and `[InlineArray]`, are kept.
+- Attributes on types and members, with their arguments, in ordinal order, on the lines above the declaration; members of extension blocks included. A method's or delegate's return-value attributes follow, as `[return: …]` lines. A parameter's attributes are written before it, inside the parameter list, as C# declares them, and the extension block's receiver is a parameter too. Left out, by an explicit list: those the compiler writes to encode a feature the report shows (`Nullable`, `CompilerGenerated`, `Extension`, `IsReadOnly`, `RequiredMember`, `ParamCollection`, `ExtensionMarker`, `IsClosedType`, state machine attributes and the like), `ParamArray`, `DefaultMember`, debugger and `SuppressMessage` attributes, and the `[Obsolete]` the compiler adds to constructors of types with required members. Contract attributes in `System.Runtime.CompilerServices`, such as `[OverloadResolutionPriority]` and `[InlineArray]`, are kept.
 - Left out: accessors, compiler-generated members (names with `<` or `$`), static constructors, the parameterless constructors Roslyn synthesizes for structs and enums, and the record `IEquatable<T>` of itself.
 - `\n` line endings; the header is the assembly's file name.
 
@@ -99,7 +102,7 @@ Verified: `Write_CSharp12Features_AsCSharpDeclarations` (`ExpectedReports/CSharp
 | Limit | Status |
 |---|---|
 | A `record struct` is written as `struct`: nothing in metadata marks it, unlike a record class's `<Clone>$` method | Open |
-| Attributes on parameters and return values (`[NotNullWhen]`, `[CallerMemberName]`, `[EnumeratorCancellation]`) are not written | Open |
+| Attributes on parameters and return values (`[NotNullWhen]`, `[CallerMemberName]`, `[EnumeratorCancellation]`) were not written | Done (2026-12-05), in this report only: a parameter's attributes come before it, as C# writes them, and a return value's are a `[return: …]` line above the member or delegate. The compiler's encodings (`in`, `scoped`, `ref readonly`, nullability, params collections) stay hidden. The reflection report is unchanged |
 | A record's compiler-generated public members (`EqualityContract`, `PrintMembers`, `Deconstruct`, `==`) are listed; they are part of its API | Accepted |
 | A union type written by hand as a class with `[Union]` is written as a class with the attribute, since only union declarations are structs | Accepted |
 | The extension block and closed-class encodings are the compiler's, not the language's. If a compiler changes them, the report shows the raw generated types, and the C# 15 test fails. Spec 07 is the plan for reading them with Roslyn 5.12's API instead | Accepted; spec 07 is the fallback |

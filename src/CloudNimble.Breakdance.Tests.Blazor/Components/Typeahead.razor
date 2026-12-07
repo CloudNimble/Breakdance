@@ -1,0 +1,39 @@
+@namespace CloudNimble.Breakdance.Tests.Blazor.Components
+
+<div class="typeahead">
+    <label>
+        Search
+        <input role="combobox"
+               aria-expanded="@IsOpen"
+               aria-autocomplete="list"
+               placeholder="@Placeholder"
+               value="@Query"
+               @oninput="OnQueryInput" />
+    </label>
+    @if (IsLoading)
+    {
+        <div role="status">Searching</div>
+    }
+    else if (IsOpen)
+    {
+        <ul role="listbox">
+            @if (Matches.Count == 0)
+            {
+                <li>No matches</li>
+            }
+            else
+            {
+                @foreach (var match in Matches)
+                {
+                    <li role="option">
+                        <button type="button" data-option="@match" @onclick="() => Select(match)">@match</button>
+                    </li>
+                }
+            }
+        </ul>
+    }
+    @if (!string.IsNullOrEmpty(Selected))
+    {
+        <p data-selected="">@Selected</p>
+    }
+</div>

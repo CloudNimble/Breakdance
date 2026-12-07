@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<AssemblyName>CloudNimble.Breakdance.Tests.Blazor.Headless.EhOff</AssemblyName>
+		<RootNamespace>CloudNimble.Breakdance.Tests.Blazor.Headless.EhOff</RootNamespace>
+		<TargetFramework>net11.0</TargetFramework>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.Blazor.Headless\Breakdance.Blazor.Headless.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Tests.Blazor.Headless.Client.EhOff\Breakdance.Tests.Blazor.Headless.Client.EhOff.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+	</ItemGroup>
+
+</Project>

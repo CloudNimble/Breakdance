@@ -95,6 +95,9 @@ public record Lib.Point
 
 }
 
+[return: System.Diagnostics.CodeAnalysis.MaybeNullAttribute]
+public delegate T Lib.Produce<T>([System.Diagnostics.CodeAnalysis.DisallowNullAttribute] T seed)
+
 public abstract class Lib.Shape : Lib.IShape, System.IComparable<Lib.Shape>
 {
 
@@ -145,12 +148,17 @@ public sealed class Lib.Square : Lib.Shape
 public static class Lib.Tools
 {
 
+	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute("text")]
+	public static string? Echo(string? text, [System.Runtime.CompilerServices.CallerMemberNameAttribute] string caller = "")
+
 	[System.ObsoleteAttribute("Use Pick.")]
 	public static void Old()
 
 	public static T Pick<T, TKey>(System.Collections.Generic.IEnumerable<T> items, TKey key, int count = 3, string? label = null, Lib.Size size = Lib.Size.Large, params int[] values) where T : class, new() where TKey : notnull
 
 	public static void Refs(ref int a, in int b, out int c, ref readonly int d, scoped System.Span<int> e)
+
+	public static bool TryRead(string key, [System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out string? value)
 
 	public static int Twice(this int value)
 

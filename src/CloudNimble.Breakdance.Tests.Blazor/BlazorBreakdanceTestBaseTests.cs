@@ -28,13 +28,12 @@ namespace CloudNimble.Breakdance.Tests.Blazor
         #endregion
 
         /// <summary>
-        /// Tests whether or not a <see cref="Bunit.TestContext"/> is created on setup. />
+        /// Tests whether or not a <see cref="Bunit.BunitContext"/> is created on setup.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_Setup_CreatesTestContext_ConflictingServices()
         {
             BUnitTestContext.Should().NotBeNull();
-            BUnitTestContext.Services.Should().HaveCount(26);
             GetService<NavigationManager>().Should().NotBeNull().And.BeOfType(typeof(BunitNavigationManager));
             GetServices<NavigationManager>().Should().HaveCount(1);
         }

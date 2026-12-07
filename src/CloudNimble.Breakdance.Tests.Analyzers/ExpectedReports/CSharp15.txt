@@ -102,9 +102,10 @@ public static class Lib.Helpers
 
 	public static int Put<T>(this System.Collections.Generic.List<T> list, int value) where T : class
 
-	extension(string text)
+	extension([System.Diagnostics.CodeAnalysis.NotNullAttribute] string? text)
 	{
 
+		[System.ObsoleteAttribute("Use Length.")]
 		public int Twice { get; }
 
 	}
@@ -118,11 +119,12 @@ public static class Lib.Helpers
 
 		public void AddTwice(T item)
 
+		[return: System.Diagnostics.CodeAnalysis.NotNullAttribute]
 		public static System.Collections.Generic.List<T> Empty()
 
 		public void Put(T item)
 
-		public void Put(string text)
+		public void Put([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Regex")] string text)
 
 	}
 

@@ -30,22 +30,27 @@ namespace CloudNimble.Breakdance.Benchmarks
         /// </summary>
         /// <param name="classCount">The number of classes, each in its own file with a few members.</param>
         /// <param name="generatorCount">How many of the classes declare a <c>[BreakdanceBaseline]</c> method.</param>
+        /// <param name="publicApiFilter">
+        /// The <c>Filter</c> of the <c>[BreakdancePublicApi&lt;BreakdanceTestBase&gt;]</c> opt-in, or <see langword="null"/> for a
+        /// project that marks no assembly.
+        /// </param>
         /// <returns>The compilation.</returns>
         /// <remarks><c>Class0</c> never has a generator and <c>Class1</c> always does, so <see cref="Edit"/> can edit either kind.</remarks>
-        public static CSharpCompilation Create(int classCount, int generatorCount)
+        public static CSharpCompilation Create(int classCount, int generatorCount, string publicApiFilter = "Assembly")
         {
-            var trees = new List<SyntaxTree>(classCount + 1)
+            var trees = new List<SyntaxTree>(classCount + 1);
+            if (publicApiFilter is not null)
             {
-                Parse("PublicApi.cs", """
+                trees.Add(Parse("PublicApi.cs", $$"""
                     using CloudNimble.Breakdance.Assemblies;
 
                     namespace Bench
                     {
-                        [BreakdancePublicApi<BreakdanceTestBase>]
+                        [BreakdancePublicApi<BreakdanceTestBase>(Filter = "{{publicApiFilter}}")]
                         public class PublicApiTests { }
                     }
-                    """),
-            };
+                    """));
+            }
 
             for (var i = 0; i < classCount; i++)
             {

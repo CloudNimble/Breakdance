@@ -1,0 +1,470 @@
+---
+title: BrowserState
+description: "A point-in-time snapshot of the driven page: pixels, console, network, and navigation."
+icon: lock
+tag: "SEALED"
+keywords: ['BrowserState', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserState', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.AspNetCore.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.AspNetCore.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.AspNetCore.Headless.BrowserState
+```
+
+## Summary
+
+A point-in-time snapshot of the driven page: pixels, console, network, and navigation.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public BrowserState()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CanGoBack
+
+Whether session history has an entry before the current one.
+
+#### Syntax
+
+```csharp
+public bool CanGoBack { get; init; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CanGoForward
+
+Whether session history has an entry after the current one.
+
+#### Syntax
+
+```csharp
+public bool CanGoForward { get; init; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConsoleLog
+
+Page console lines, newest last, capped by the session.
+
+#### Syntax
+
+```csharp
+public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry> ConsoleLog { get; init; }
+```
+
+#### Property Value
+
+Type: `System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> FrameHeight
+
+Pixel height of the next CPU frame.
+
+#### Syntax
+
+```csharp
+public int FrameHeight { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> FrameWidth
+
+Pixel width of the next CPU frame.
+
+#### Syntax
+
+```csharp
+public int FrameWidth { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HistoryIndex
+
+Zero-based index of the current session-history entry.
+
+#### Syntax
+
+```csharp
+public int HistoryIndex { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NetworkLog
+
+Network requests observed by the session.
+
+#### Syntax
+
+```csharp
+public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry> NetworkLog { get; init; }
+```
+
+#### Property Value
+
+Type: `System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry>`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Screenshot
+
+PNG of the current viewport.
+
+#### Syntax
+
+```csharp
+public byte[] Screenshot { get; init; }
+```
+
+#### Property Value
+
+Type: `byte[]`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScrollX
+
+Horizontal document scroll offset in CSS pixels.
+
+#### Syntax
+
+```csharp
+public double ScrollX { get; init; }
+```
+
+#### Property Value
+
+Type: `double`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScrollY
+
+Vertical document scroll offset in CSS pixels.
+
+#### Syntax
+
+```csharp
+public double ScrollY { get; init; }
+```
+
+#### Property Value
+
+Type: `double`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Title
+
+Document title.
+
+#### Syntax
+
+```csharp
+public string Title { get; init; }
+```
+
+#### Property Value
+
+Type: `string?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
+
+Current document URL.
+
+#### Syntax
+
+```csharp
+public string Url { get; init; }
+```
+
+#### Property Value
+
+Type: `string?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ViewportHeight
+
+Viewport height in CSS pixels.
+
+#### Syntax
+
+```csharp
+public int ViewportHeight { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ViewportWidth
+
+Viewport width in CSS pixels.
+
+#### Syntax
+
+```csharp
+public int ViewportWidth { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveAsync
+
+Writes the screenshot as a PNG and this instance as JSON (screenshot omitted) using
+`{object}_{timestamp}` as the default file stem.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> SaveAsync(string directory = null, string pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
+| `pattern` | `string?` | File stem pattern. Tokens: `{object}` (Screenshot, BrowserState) and `{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
+Paths of the files that were written.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveConsoleLogAsync
+
+Writes [BrowserState.ConsoleLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#consolelog) as JSON.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<string> SaveConsoleLogAsync(string directory = null, string pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
+| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<string>`
+The file that was written.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveNetworkLogAsync
+
+Writes [BrowserState.NetworkLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#networklog) as JSON.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<string> SaveNetworkLogAsync(string directory = null, string pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
+| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<string>`
+The file that was written.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveScreenshotAsync
+
+Writes [BrowserState.Screenshot](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#screenshot) as a PNG.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<string> SaveScreenshotAsync(string directory = null, string pattern = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
+| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<string>`
+The file that was written.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldHaveNoErrors
+
+Asserts that the console has no error-level lines and the network log has no failed requests.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.AspNetCore.Headless.BrowserState ShouldHaveNoErrors()
+```
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.AspNetCore.Headless.BrowserState`
+This instance.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+

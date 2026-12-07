@@ -1,0 +1,116 @@
+---
+title: NavigateToComponent
+description: "A probe component that calls [NavigateTo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.navigateto) during initial..."
+icon: file-brackets-curly
+keywords: ['NavigateToComponent', 'CloudNimble.Breakdance.Blazor.Components.NavigateToComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.NavigateToComponent
+```
+
+## Summary
+
+A probe component that calls [NavigateTo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.navigateto) during initialize
+so a vendor can assert enhanced navigation versus a full-page load.
+
+## Examples
+
+```csharp
+TestSetup();
+Render<NavigateToComponent>(p => p.Add(c => c.ForceLoad, true));
+LastNavigation.Options.ForceLoad;
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public NavigateToComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ForceLoad
+
+When [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), bypasses enhanced navigation and forces a full-page load.
+
+#### Syntax
+
+```csharp
+public bool ForceLoad { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HistoryEntryState
+
+State stored on the history entry for this navigation.
+
+#### Syntax
+
+```csharp
+public string HistoryEntryState { get; set; }
+```
+
+#### Property Value
+
+Type: `string?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Navigation
+
+The navigation manager used to navigate.
+
+#### Syntax
+
+```csharp
+public Microsoft.AspNetCore.Components.NavigationManager Navigation { get; set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.AspNetCore.Components.NavigationManager`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReplaceHistoryEntry
+
+When [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), replaces the current history entry instead of pushing a new one.
+
+#### Syntax
+
+```csharp
+public bool ReplaceHistoryEntry { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Uri
+
+The destination URI.
+
+#### Syntax
+
+```csharp
+public string Uri { get; set; }
+```
+
+#### Property Value
+
+Type: `string`
+

@@ -23,7 +23,7 @@
             Commonly used types:
             Microsoft.VisualStudio.TestTools.UnitTesting.TestContextExtensions
         </Description>
-        <PackageTags>$(PackageTags)mstest2;</PackageTags>
+        <PackageTags>$(PackageTags)mstest2;mstest3;testcontext;visual-studio;</PackageTags>
         <PackageReleaseNotes>
             1.0.0-alpha1:
             - Initial release.

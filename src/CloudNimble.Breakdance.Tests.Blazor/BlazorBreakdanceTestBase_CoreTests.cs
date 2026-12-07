@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.IO;
 
 namespace CloudNimble.Breakdance.Tests.Blazor
@@ -20,23 +21,15 @@ namespace CloudNimble.Breakdance.Tests.Blazor
     public class BlazorBreakdanceTestBase_CoreTests : BlazorBreakdanceTestBase
     {
 
-        private const string projectPath = "..//..//..//";
-
-        /// <summary>
-        /// The number of services the default Blazor test host registers before a test adds its own.
-        /// </summary>
-        /// <remarks>
-        /// Microsoft.Extensions.Hosting 11 adds four default registrations over 10: IAsyncStartupValidator, StartupValidator,
-        /// and the EventLogSettings options configuration and change-token source. See Baselines/BlazorTestHost_NET*.txt.
-        /// </remarks>
-#if NET11_0_OR_GREATER
-        private const int DefaultHostServiceCount = 47;
+#if NET11_0
+        private const string TargetFramework = "net11.0";
 #else
-        private const int DefaultHostServiceCount = 43;
+        private const string TargetFramework = "net10.0";
 #endif
 
+
         /// <summary>
-        /// Tests whether or not a <see cref="Bunit.TestContext"/> is created on setup.
+        /// Tests whether or not a <see cref="Bunit.BunitContext"/> is created on setup.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_Setup_CreatesTestContext_NoServices()
@@ -50,14 +43,14 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             TestHost.Should().NotBeNull();
             BUnitTestContext.Should().NotBeNull();
-            TestHost.Services.GetAllServiceDescriptors().Should().HaveCount(DefaultHostServiceCount);
-            BUnitTestContext.Services.Should().HaveCount(26);
+            GetService<IConfiguration>().Should().NotBeNull();
+            GetService<TimeProvider>().Should().NotBeNull();
             GetService<NavigationManager>().Should().NotBeNull().And.BeOfType(typeof(BunitNavigationManager));
             BUnitTestContext.Services.GetService<IConfiguration>().Should().NotBeNull();
         }
 
         /// <summary>
-        /// Tests that DI works property when configuring the <see cref="Bunit.TestContext"/>.
+        /// Tests that DI works properly when configuring the <see cref="Bunit.BunitContext"/>.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_TestSetup_CreatesTestContext_ConflictingServices()
@@ -70,13 +63,12 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             TestHost.Should().NotBeNull();
             BUnitTestContext.Should().NotBeNull();
-            BUnitTestContext.Services.Should().HaveCount(26);
             GetService<NavigationManager>().Should().NotBeNull().And.BeOfType(typeof(BunitNavigationManager));
             GetServices<NavigationManager>().Should().HaveCount(1);
         }
 
         /// <summary>
-        /// Tests that DI works property when configuring the <see cref="Bunit.TestContext"/>.
+        /// Tests that DI works properly when configuring the <see cref="Bunit.BunitContext"/>.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_TestSetup_CreatesTestContext_Services()
@@ -89,12 +81,11 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             TestHost.Should().NotBeNull();
             BUnitTestContext.Should().NotBeNull();
-            BUnitTestContext.Services.Should().HaveCount(26);
             GetServices<NavigationManager>().Should().HaveCount(1);
         }
 
         /// <summary>
-        /// Tests that services registered specifically on the <see cref="IHost"/> will not be registered on the <see cref="Bunit.TestContext"/>.
+        /// Tests that services registered specifically on the <see cref="IHost"/> are available through the <see cref="Bunit.BunitContext"/> fallback provider.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_GetServices_ReturnsServiceOnlyInTestContext()
@@ -108,15 +99,13 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             TestHost.Should().NotBeNull();
             BUnitTestContext.Should().NotBeNull();
-            BUnitTestContext.Services.Should().HaveCount(26);
             BUnitTestContext.Services.GetService<DummyService>().Should().NotBeNull();
-            TestHost.Services.GetAllServiceDescriptors().Should().HaveCount(DefaultHostServiceCount + 1);
             TestHost.Services.GetService<DummyService>().Should().NotBeNull();
             GetService<DummyService>().Should().NotBeNull();
         }
 
         /// <summary>
-        /// Tests that services registered specifically on the <see cref="IHost"/> will not be registered on the <see cref="Bunit.TestContext"/>.
+        /// Tests that services registered specifically on the <see cref="IHost"/> are available through the <see cref="Bunit.BunitContext"/> fallback provider.
         /// </summary>
         [TestMethod]
         public void BlazorBreakdanceTestBase_DI_InjectsIJSRuntime_FromTestHost()
@@ -130,33 +119,41 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             TestHost.Should().NotBeNull();
             BUnitTestContext.Should().NotBeNull();
-            BUnitTestContext.Services.Should().HaveCount(26);
             BUnitTestContext.Services.GetService<TestJavaScriptService>().Should().NotBeNull();
-            TestHost.Services.GetAllServiceDescriptors().Should().HaveCount(DefaultHostServiceCount + 1);
             TestHost.Services.GetService<TestJavaScriptService>().Should().NotBeNull();
             var service = GetService<TestJavaScriptService>();
             service.Should().NotBeNull();
             service.JSRuntime.Should().NotBeNull();
         }
 
-        //[DataRow(projectPath)]
-        //[TestMethod]
-        [BreakdanceBaseline(PerTfm = true)]
-        public void WriteHostBuilderOutputLog(string projectPath)
+        /// <summary>
+        /// The host container log must match the per-TFM baseline.
+        /// </summary>
+        [TestMethod]
+        public void BlazorBreakdanceTestBase_HostBuilder_MatchesBaseline()
         {
             TestHostBuilder.ConfigureServices((context, services) => services.AddSingleton<TestJavaScriptService>());
             TestSetup();
 
             var result = TestHost.Services.GetContainerContentsLog();
-#if NET11_0_OR_GREATER
-            var fullPath = Path.Combine(projectPath, "Baselines//BlazorTestHost_NET11.txt");
-#else
-            var fullPath = Path.Combine(projectPath, "Baselines//BlazorTestHost_NET10.txt");
-#endif
-            if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            }
+            var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "BlazorTestHost.txt"));
+            result.Should().Be(baseline, "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
+        }
+
+        /// <summary>
+        /// Writes <c>Baselines/&lt;tfm&gt;/BlazorTestHost.txt</c> when baselines are generated.
+        /// </summary>
+        /// <param name="projectPath">The test project directory.</param>
+        /// <param name="tfm">The target framework being generated.</param>
+        [BreakdanceBaseline(PerTfm = true)]
+        public void WriteHostBuilderOutputLog(string projectPath, string tfm)
+        {
+            TestHostBuilder.ConfigureServices((context, services) => services.AddSingleton<TestJavaScriptService>());
+            TestSetup();
+
+            var result = TestHost.Services.GetContainerContentsLog();
+            var fullPath = Path.Combine(projectPath, PublicApiBaselineHelpers.BaselinesFolderName, tfm, "BlazorTestHost.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, result);
         }
 

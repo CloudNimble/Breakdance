@@ -119,6 +119,12 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK4100` | Headers and bodies | A header error in a `.http` file | Error | `DOTHTTP002` | Built |
 | `BREAK4101` | Headers and bodies | A body problem in a `.http` file | Warning | `DOTHTTP004` | Built |
 | `BREAK4200` | Variables | A variable error in a `.http` file | Error | `DOTHTTP003` | Built |
+| `BREAK5100` | Blazor | A Headless MSTest class is missing `[DoNotParallelize]` | Warning | (new) | Built |
+| `BREAK5101` | Blazor | A Headless test calls sync `TestSetup` or `TestTearDown` | Warning | (new) | Built |
+| `BREAK5102` | Blazor | A Headless test class never calls `TestSetupAsync` | Error | (new) | Built |
+| `BREAK5103` | Blazor | WebAssembly or Auto is armed without `UseClientAssembly` | Error | (new) | Built |
+| `BREAK5104` | Blazor | `UseClientAssembly`, `UseRootComponent`, or `Mode` is set in a test method | Warning | (new) | Built |
+| `BREAK5105` | Blazor | A WebAssembly Headless test asserts `CircuitProbe` activity | Warning | (new) | Built |
 | `BREAK7000` | Obsolete members | `[BreakdanceManifestGenerator]` is used; a code fix replaces it with `[BreakdanceBaseline]` | Warning | `CS0618` (and the proposed `BREAK0010`) | Built |
 | `BREAK7001` | Obsolete members | A class derives from `BreakdanceMSTestBase`; a code fix moves it to `BreakdanceTestBase` and the generated `CurrentTestContext` | Warning | (new) | Built |
 `BREAK7000` is the attribute's own `[Obsolete(DiagnosticId = "BREAK7000")]`, reported by the compiler, so it has no descriptor and no `AnalyzerReleases` entry. `DiagnosticId` exists only on .NET 5 and later, so `Breakdance.Assemblies` compiles `Polyfills/ObsoleteAttribute.cs` for net48 and netstandard2.0: the compiler recognizes an obsolete attribute by its full name and reads `DiagnosticId` from it, so consumers on .NET Framework get `BREAK7000` too (verified by a net48 consumer build). The polyfill shadows mscorlib's attribute inside that assembly, so those two builds suppress `CS0436`; the assembly's other `[Obsolete]` members still report `CS0618` because they set no id. The code fix is `CodeFixes/BreakdanceManifestGeneratorCodeFixProvider` in `CloudNimble.Breakdance.Analyzers`. Code fixes need `Microsoft.CodeAnalysis.Workspaces`, which the command-line compiler does not load, so Roslyn's `RS1038` warns against referencing it from an assembly with generators or analyzers. The project suppresses `RS1038` deliberately: a prototype showed a command-line build of a consumer still loads and runs the generators, because the compiler only loads the types it runs. The rule that keeps this safe is that no generator or analyzer code touches a Workspaces type.
@@ -148,7 +154,7 @@ The next id in each sub-band:
 | | Headers and bodies | `BREAK4102` |
 | | Variables | `BREAK4201` |
 | Usage | ASP.NET Core and Web API | `BREAK5000` |
-| | Blazor | `BREAK5100` |
+| | Blazor | `BREAK5106` |
 | | Azurite | `BREAK5200` |
 | | DotHttp | `BREAK5300` |
 | API lifecycle | Obsolete members | `BREAK7001` |

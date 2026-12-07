@@ -3,7 +3,7 @@ title: BaselineGenerationRunner
 description: "Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once."
 icon: bolt
 tag: "STATIC"
-keywords: ['BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools.BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+keywords: ['BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools.BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools.BaselineGen
 **Assembly:** Breakdance.Tools.dll
 
 **Namespace:** CloudNimble.Breakdance.Tools
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -26,12 +24,12 @@ Generates the baselines of the Breakdance test projects in a solution by running
 
 ## Remarks
 
-In Microsoft.Testing.Platform mode the command is `dotnet test --solution &lt;solution&gt; -c &lt;configuration&gt;
+In Microsoft.Testing.Platform mode the command is `dotnet test --solution <solution> -c <configuration>
 --breakdance-generate`. `dotnet test` passes the option to every test application it starts. A test application
 that uses Breakdance runs its baseline generators instead of its tests; one that does not rejects the unknown option with
 exit code 5 before running any test.
 
-In VSTest mode, which rejects that option, the command is `dotnet test &lt;solution&gt; -c &lt;configuration&gt;
+In VSTest mode, which rejects that option, the command is `dotnet test <solution> -c <configuration>
 -p:BreakdanceGenerate=true`. Every test in the solution also runs.
 
 Either way the `dotnet test` exit code does not say whether generation worked, so the result is read from the summary
@@ -46,7 +44,7 @@ Runs `dotnet test` on a solution with baseline generation turned on.
 #### Syntax
 
 ```csharp
-public static System.Threading.Tasks.Task<(int, System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<string>)> RunAsync(string solutionPath, string configuration, bool useTestingPlatform, System.Threading.CancellationToken cancellationToken = null)
+public static System.Threading.Tasks.Task<(int ExitCode, System.Collections.Generic.IReadOnlyList<string> Succeeded, System.Collections.Generic.IReadOnlyList<string> Failed)> RunAsync(string solutionPath, string configuration, bool useTestingPlatform, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 ```
 
 #### Parameters
@@ -60,7 +58,7 @@ public static System.Threading.Tasks.Task<(int, System.Collections.Generic.IRead
 
 #### Returns
 
-Type: `System.Threading.Tasks.Task<(int, System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<string>)>`
+Type: `System.Threading.Tasks.Task<(int ExitCode, System.Collections.Generic.IReadOnlyList<string> Succeeded, System.Collections.Generic.IReadOnlyList<string> Failed)>`
 The `dotnet test` exit code, and the test applications whose baseline generation succeeded or failed, each named
 as `Assembly (tfm)`.
 
