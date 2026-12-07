@@ -24,8 +24,9 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.*" />
 	</ItemGroup>
 
-	<!-- The BREAK7002 code fix and the upgrade command remove [BreakdanceTestAssembly] items the same way. -->
+	<!-- The BREAK7002 code fix and the upgrade command edit MSBuild files the same way. -->
 	<ItemGroup>
+		<Compile Include="..\CloudNimble.Breakdance.Analyzers\MSBuildText.cs" Link="MSBuildText.cs" />
 		<Compile Include="..\CloudNimble.Breakdance.Analyzers\TestAssemblyAttributeItems.cs" Link="TestAssemblyAttributeItems.cs" />
 	</ItemGroup>
 

@@ -61,10 +61,47 @@ The attribute fails the build with BREAK7002. Its code fix removes the item in t
 change a project file, so this is how a whole solution is fixed from the command line. An attribute written in a C#
 file is reported on that line, where the code fix removes it. Files under `bin` and `obj` are skipped.
 
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TryReplaceLegacyPackage
+
+Replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with [PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid) in an MSBuild file's text.
+
+#### Syntax
+
+```csharp
+public static bool TryReplaceLegacyPackage(string text, out string updated)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `text` | `string` | The file's text. |
+| `updated` | `string` | When this method returns [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), the changed text; otherwise, *text*. |
+
+#### Returns
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the text had a `PackageReference` or `PackageVersion` item for [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid); otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `XmlException` | *text* is not well-formed XML. |
+
+#### Remarks
+
+Each item keeps everything but its name, so its version stays exactly as written: a number, a property such as
+`$(BreakdanceVersion)`, a child element, a `VersionOverride`, or nothing under central package management,
+where `Directory.Packages.props` is changed the same way. When the file already has an item of that kind for
+[PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), the legacy item is removed instead.
+
+Only the package name changes; every other character of the file is kept.
+
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UpgradeAsync
 
 Asynchronously applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
-[PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), at the same version, in every project file under the solution's folder.
+[PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), at the same version, in every MSBuild file under the solution's folder.
 
 #### Syntax
 
@@ -82,16 +119,23 @@ public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyLi
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
-A task object that, when awaited, produces the paths of the project files that were upgraded.
+A task object that, when awaited, produces the paths of the files that were upgraded.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | A `dotnet` command failed. This exception is stored into the returned task. |
+| `InvalidOperationException` | `dotnet format` failed. This exception is stored into the returned task. |
+| `XmlException` | An MSBuild file is not well-formed XML. Nothing has been changed. This exception is stored into the returned task. |
 
 #### Remarks
 
-The code fix runs first, because a class still deriving from `BreakdanceMSTestBase` stops compiling once the package
-is gone. A reference in an imported file, such as `Directory.Build.props`, is not changed.
+Every project file, `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props`
+under the solution's folder is read and its new text worked out first ([PackageUpgrader.TryReplaceLegacyPackage](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#tryreplacelegacypackage)), so a
+file that cannot be parsed stops the upgrade before anything changes. The code fix runs next, because a class still
+deriving from `BreakdanceMSTestBase` stops compiling once the package is gone; it changes only C# files. Then the
+MSBuild files are written.
+
+The package is renamed in place rather than removed and added with `dotnet`, which cannot add a package whose
+version is an MSBuild property and would leave the project with neither package.
 

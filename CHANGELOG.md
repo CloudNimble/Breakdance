@@ -98,7 +98,7 @@ features, then fixed bugs. A release without an entry for one of these has nothi
 - The reflection Public API report wrote optional parameters as `params`, dropped `params` from arrays, dropped generic
   method type parameters, wrote ``List`1<T>``, and left out the colon before a base list.
 - Response snapshot paths were one file name with backslashes on Linux and macOS.
-- Stopping Azurite took about eight seconds and leaked the process and its ports; reading its output could starve the
+- Stopping Azurite leaked the process and its ports; reading its output could starve the
   thread pool before .NET 11; `azurite-table` reported the wrong port.
 
 ## 9.0.0

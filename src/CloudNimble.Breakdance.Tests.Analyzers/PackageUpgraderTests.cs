@@ -30,9 +30,12 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         public void TestCleanup() => _testProject.Dispose();
 
         [TestMethod]
-        public void Upgrade_MovesTheCodeOffBreakdanceMSTestBase_SwapsThePackages_AndTheTestsStillPass()
+        [DataRow(false, DisplayName = "Literal version")]
+        [DataRow(true, DisplayName = "Version from an MSBuild property")]
+        public void Upgrade_MovesTheCodeOffBreakdanceMSTestBase_SwapsThePackages_AndTheTestsStillPass(bool versionFromProperty)
         {
-            var version = WriteConsumer();
+            var version = WriteConsumer(versionFromProperty);
+            var versionText = versionFromProperty ? "$(BreakdanceVersion)" : version;
             var consumer = Path.Combine(_testProject.Directory, "Consumer.Tests");
 
             var (beforeExitCode, beforeOutput) = _testProject.RunDotNet($"build -c {BreakdanceTestProject.Configuration}");
@@ -43,7 +46,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             exitCode.Should().Be(0, output);
             output.Should().Contain($"Replaced {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}");
             var projectFile = File.ReadAllText(Path.Combine(consumer, "Consumer.Tests.csproj"));
-            projectFile.Should().Contain($"<PackageReference Include=\"{PackageUpgrader.AssembliesPackageId}\" Version=\"{version}\" />")
+            projectFile.Should().Contain($"<PackageReference Include=\"{PackageUpgrader.AssembliesPackageId}\" Version=\"{versionText}\" />")
                 .And.NotContain(PackageUpgrader.LegacyPackageId);
 
             var source = File.ReadAllText(Path.Combine(consumer, "OrdersTests.cs"));
@@ -80,12 +83,16 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// Packs Breakdance.Assemblies, Breakdance.DotHttp and Breakdance.Extensions.MSTest2 under a version no other build uses,
         /// and writes a solution whose MSTest project uses <c>BreakdanceMSTestBase</c> from that package.
         /// </summary>
+        /// <param name="versionFromProperty">
+        /// <see langword="true"/> to reference the package with <c>Version="$(BreakdanceVersion)"</c>, a property the project sets;
+        /// <see langword="false"/> to write the version itself.
+        /// </param>
         /// <returns>The packed version.</returns>
         /// <remarks>
         /// The unique version, the test folder's own NuGet cache and the local feed keep NuGet from reusing a Breakdance package from
         /// an earlier build; the user's cache is a fallback for everything else.
         /// </remarks>
-        private string WriteConsumer()
+        private string WriteConsumer(bool versionFromProperty)
         {
             var version = $"9.9.9-test.{Guid.NewGuid():N}";
             var feed = Path.Combine(_testProject.Directory, "feed");
@@ -125,9 +132,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     <TargetFramework>net10.0</TargetFramework>
                     <OutputType>Exe</OutputType>
                     <EnableMSTestRunner>true</EnableMSTestRunner>
+                    <BreakdanceVersion>{version}</BreakdanceVersion>
                   </PropertyGroup>
                   <ItemGroup>
-                    <PackageReference Include="{PackageUpgrader.LegacyPackageId}" Version="{version}" />
+                    <PackageReference Include="{PackageUpgrader.LegacyPackageId}" Version="{(versionFromProperty ? "$(BreakdanceVersion)" : version)}" />
                     <PackageReference Include="MSTest" Version="4.*" />
                   </ItemGroup>
                 </Project>

@@ -42,8 +42,8 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             result.Should().NotBeNullOrWhiteSpace();
 
             var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "HostBuilder.txt"));
-            // Microsoft.Extensions.Hosting registers the Event Log logger's services only on Windows, where the baseline is written.
-            WithoutEventLog(result).Should().Be(WithoutEventLog(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
+            // The logging registrations depend on the platform; the baseline is written on Windows.
+            WithoutPlatformLogging(result).Should().Be(WithoutPlatformLogging(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
         }
 
         [BreakdanceBaseline]
@@ -102,12 +102,18 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         }
 
         /// <summary>
-        /// Removes the lines of a container log that describe the Windows Event Log logger's registrations.
+        /// Removes the lines of a container log that differ between Windows, Linux and macOS.
         /// </summary>
         /// <param name="log">The container log.</param>
         /// <returns>The log without those lines, with <c>\n</c> line endings.</returns>
-        private static string WithoutEventLog(string log) =>
-            string.Join("\n", log.Replace("\r\n", "\n").Split('\n').Where(line => !line.Contains("EventLog", StringComparison.Ordinal)));
+        /// <remarks>
+        /// Microsoft.Extensions.Hosting registers the Event Log logger only on Windows. The log shows one registration per
+        /// service type, the last, so the <c>ILoggerProvider</c> line names the Event Log provider on Windows and the
+        /// EventSource provider elsewhere.
+        /// </remarks>
+        private static string WithoutPlatformLogging(string log) =>
+            string.Join("\n", log.Replace("\r\n", "\n").Split('\n').Where(line => !line.Contains("EventLog", StringComparison.Ordinal)
+                && !line.Contains("ServiceType: Microsoft.Extensions.Logging.ILoggerProvider ", StringComparison.Ordinal)));
 
     }
 }

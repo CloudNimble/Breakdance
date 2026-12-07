@@ -47,7 +47,7 @@
 		<!-- Contact email address for NuGet packages and Linux installers. -->
 		<MaintainerEmail>opensource@nimbleapps.cloud</MaintainerEmail>
 
-		<PackageProjectUrl>https://easyaf.dev/breakdance</PackageProjectUrl>
+		<PackageProjectUrl>https://easyaf.nimbleapps.cloud/breakdance</PackageProjectUrl>
 		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 		<PackageTags>breakdance;testing;unit-testing;integration-testing;mstest;xunit;nunit;tunit;testhost;cloudnimble;fluentassertions</PackageTags>
 		<Serviceable>true</Serviceable>

@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Linq;
 
 namespace CloudNimble.Breakdance.Tests.Blazor
 {
@@ -137,7 +138,8 @@ namespace CloudNimble.Breakdance.Tests.Blazor
 
             var result = TestHost.Services.GetContainerContentsLog();
             var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "BlazorTestHost.txt"));
-            result.Should().Be(baseline, "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
+            // The logging registrations depend on the platform; the baseline is written on Windows.
+            WithoutPlatformLogging(result).Should().Be(WithoutPlatformLogging(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
         }
 
         /// <summary>
@@ -156,6 +158,20 @@ namespace CloudNimble.Breakdance.Tests.Blazor
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, result);
         }
+
+        /// <summary>
+        /// Removes the lines of a container log that differ between Windows, Linux and macOS.
+        /// </summary>
+        /// <param name="log">The container log.</param>
+        /// <returns>The log without those lines, with <c>\n</c> line endings.</returns>
+        /// <remarks>
+        /// Microsoft.Extensions.Hosting registers the Event Log logger only on Windows. The log shows one registration per
+        /// service type, the last, so the <c>ILoggerProvider</c> line names the Event Log provider on Windows and the
+        /// EventSource provider elsewhere.
+        /// </remarks>
+        private static string WithoutPlatformLogging(string log) =>
+            string.Join("\n", log.Replace("\r\n", "\n").Split('\n').Where(line => !line.Contains("EventLog", StringComparison.Ordinal)
+                && !line.Contains("ServiceType: Microsoft.Extensions.Logging.ILoggerProvider ", StringComparison.Ordinal)));
 
     }
 

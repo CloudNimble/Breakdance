@@ -18,7 +18,7 @@ Before you begin, ensure you have:
     Azurite runs on Node.js. Install it from [nodejs.org](https://nodejs.org/) or via your package manager.
   </Step>
   <Step title="Azurite installed globally">
-    Install Azurite globally using npm:
+    Breakdance requires Azurite 3.38.0 or later. When the project builds, the package's build target installs or upgrades the global Azurite package automatically if it is missing or older than 3.38.0. You can also install it yourself:
     ```bash
     npm install -g azurite
     ```
@@ -33,15 +33,17 @@ Before you begin, ensure you have:
 
 ## Quick Start
 
-The simplest way to get started is to create a test class that inherits from `AzuriteTestBase`:
+The simplest way to get started is to create a test class that inherits from `AzuriteBreakdanceTestBase`:
 
 ```csharp MyStorageTests.cs
+using Azure.Storage.Blobs;
 using CloudNimble.Breakdance.Azurite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 [TestClass]
-public class MyStorageTests : AzuriteTestBase
+public class MyStorageTests : AzuriteBreakdanceTestBase
 {
     private static AzuriteInstance _azurite;
 
@@ -205,7 +207,7 @@ var config = new AzuriteConfiguration
 
 ## Accessing Azurite
 
-Once your test class is set up, `AzuriteTestBase` provides convenient properties for connecting to the services:
+Once your test class is set up, `AzuriteBreakdanceTestBase` provides convenient properties for connecting to the services:
 
 ```csharp
 [TestMethod]
@@ -349,7 +351,7 @@ Then reference it in your test classes:
 
 ```csharp
 [TestClass]
-public class MyTests : AzuriteTestBase
+public class MyTests : AzuriteBreakdanceTestBase
 {
     protected override AzuriteInstance Azurite => AssemblySetup.SharedAzurite;
 
@@ -401,7 +403,7 @@ public async Task TestWithDependencyInjection()
     node --version
     npx azurite --version
     ```
-    If Azurite is not found, install it globally: `npm install -g azurite`
+    If Azurite is not found or is older than 3.38.0, install or upgrade it globally: `npm install -g azurite@latest`. The package's build target also does this automatically when you build the test project.
   </Accordion>
 
   <Accordion title="Port conflicts">

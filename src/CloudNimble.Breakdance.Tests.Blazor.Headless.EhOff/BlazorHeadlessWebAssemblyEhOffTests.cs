@@ -11,8 +11,14 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless.EhOff
     /// <summary>
     /// Interactive WebAssembly with <c>WasmEnableExceptionHandling=false</c> boots in Starling.
     /// </summary>
+    /// <remarks>
+    /// Windows only until https://github.com/voltern-org/starling/issues/364 is fixed: on Linux, Starling runs a re-entrant
+    /// WebAssembly export on a new thread, and Wasmtime traps with "call stack exhausted" because the store's stack limit
+    /// came from the outer call's thread.
+    /// </remarks>
     [TestClass]
     [DoNotParallelize]
+    [OSCondition(OperatingSystems.Windows)]
     public class BlazorHeadlessWebAssemblyEhOffTests : BlazorHeadlessBreakdanceTestBase<WasmApp>
     {
 

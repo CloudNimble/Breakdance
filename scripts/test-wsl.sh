@@ -70,7 +70,10 @@ ensure_dotnet() {
 
 # The Azurite tests install Azurite with npm, as the Breakdance.Azurite package does for its consumers.
 ensure_node() {
-	if ! command -v npm >/dev/null
+	# WSL puts Windows' PATH after Linux's, so a missing Linux npm finds Windows' copy under /mnt, which cannot run Azurite here.
+	local npm_path
+	npm_path="$(command -v npm || true)"
+	if [[ -z "$npm_path" || "$npm_path" == /mnt/* ]]
 	then
 		echo "The Azurite tests need Node.js and npm. From Windows: wsl -u root -- apt-get install -y nodejs npm" >&2
 		exit 1

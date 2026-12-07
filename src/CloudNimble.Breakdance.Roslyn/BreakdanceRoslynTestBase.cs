@@ -648,7 +648,7 @@ namespace CloudNimble.Breakdance.Roslyn
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
-                var stoppedAfter = Stopwatch.GetElapsedTime(Volatile.Read(ref cancelledAt));
+                var stoppedAfter = GetTimeSinceCancelled();
                 if (stoppedAfter > limit)
                 {
                     throw new InvalidOperationException(
@@ -659,16 +659,26 @@ namespace CloudNimble.Breakdance.Roslyn
                 return;
             }
 
-            if (Volatile.Read(ref cancelledAt) != 0)
+            if (cancellation.IsCancellationRequested)
             {
                 throw new InvalidOperationException(
-                    $"The generator '{name}' ran to the end {Stopwatch.GetElapsedTime(Volatile.Read(ref cancelledAt)).TotalMilliseconds:N0} ms after it was cancelled, instead of stopping. " +
+                    $"The generator '{name}' ran to the end {GetTimeSinceCancelled().TotalMilliseconds:N0} ms after it was cancelled, instead of stopping. " +
                     "Pass the CancellationToken it is given to every long loop and call, and check it with ThrowIfCancellationRequested.");
             }
 
             throw new InvalidOperationException(
                 $"The generator '{name}' took {measured.Elapsed.TotalMilliseconds:N0} ms, but finished before it could be cancelled halfway through the next run. " +
                 "Give it a source that keeps it busy for longer.");
+
+            // The token reports cancellation before its callbacks run, so a generator that checks it promptly can stop before
+            // the callback records the time. Disposing the registration waits for a callback that is running; one that never
+            // ran means the generator stopped before cancellation finished, so no time passed.
+            TimeSpan GetTimeSinceCancelled()
+            {
+                registration.Dispose();
+                var timestamp = Volatile.Read(ref cancelledAt);
+                return timestamp == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(timestamp);
+            }
         }
 
         #endregion
