@@ -17,21 +17,49 @@ namespace CloudNimble.Breakdance.AspNetCore
 {
 
     /// <summary>
-    /// A base class for building unit tests for AspNetCore APIs that automatically maintains a <see cref="TestServer"/> with configuration and a Dependency Injection containers for you.
+    /// Provides a base for ASP.NET Core API tests that maintains an in-memory <see cref="TestServer"/> with its own configuration and dependency injection container.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// [TestClass]
+    /// public class OrdersApiTests : AspNetCoreBreakdanceTestBase
+    /// {
+    ///     [TestInitialize]
+    ///     public void Setup()
+    ///     {
+    ///         AddApis();
+    ///         TestSetup();
+    ///     }
+    ///
+    ///     [TestMethod]
+    ///     public async Task GetOrders_ReturnsOk()
+    ///     {
+    ///         var client = GetHttpClient();
+    ///         var response = await client.GetAsync("orders");
+    ///         response.IsSuccessStatusCode.Should().BeTrue();
+    ///     }
+    /// }
+    /// </code>
+    /// </example>
     public class AspNetCoreBreakdanceTestBase : BreakdanceTestBase
     {
 
         #region Properties
 
         /// <summary>
-        /// The <see cref="TestServer"/> for handling requests.
+        /// Gets the in-memory server that handles requests for the test.
         /// </summary>
+        /// <value>
+        /// The <see cref="TestServer"/> built from <see cref="TestHostBuilder"/>, or <see langword="null"/> until the test environment is set up.
+        /// </value>
         public TestServer TestServer { get; internal set; }
 
         /// <summary>
-        /// Replaces the <see cref="TestHostBuilder"/> from the <see cref="BreakdanceTestBase"/> with an <see cref="IHostBuilder"/> implementation configured for web hosting.
+        /// Gets the host builder, configured for web hosting, that produces the <see cref="TestServer"/>.
         /// </summary>
+        /// <value>
+        /// An <see cref="IHostBuilder"/> that hides the <see cref="BreakdanceTestBase.TestHostBuilder"/> of the base class.
+        /// </value>
         public new IHostBuilder TestHostBuilder { get; internal set; }
 
         #endregion
@@ -39,9 +67,11 @@ namespace CloudNimble.Breakdance.AspNetCore
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="AspNetCoreBreakdanceTestBase"/> instance.
+        /// Initializes a new instance of the <see cref="AspNetCoreBreakdanceTestBase"/> class.
         /// </summary>
-        /// <remarks>Uses the modern <see cref="IHostBuilder"/> pattern for web hosting instead of the deprecated WebHostBuilder.</remarks>
+        /// <remarks>
+        /// The host is built with the generic <see cref="IHostBuilder"/> rather than the deprecated <c>WebHostBuilder</c>.
+        /// </remarks>
         public AspNetCoreBreakdanceTestBase()
         {
             // Use the modern HostBuilder pattern instead of deprecated WebHost.CreateDefaultBuilder()
@@ -53,17 +83,15 @@ namespace CloudNimble.Breakdance.AspNetCore
         #region Public Methods
 
         /// <summary>
-        /// Adds minimal MVC services to the <see cref="TestHostBuilder"/>.
+        /// Adds the minimum MVC services needed to route requests and invoke controllers to the <see cref="TestHostBuilder"/>.
         /// </summary>
-        /// <param name="options"></param>
-        /// <param name="app"></param>
+        /// <param name="options">A delegate that configures the <see cref="MvcOptions"/>, or <see langword="null"/> to use the defaults.</param>
+        /// <param name="app">A delegate that configures the request pipeline, or <see langword="null"/> to use routing and map controllers.</param>
         /// <remarks>
-        /// Calls AddMvcCore() on the <see cref="IServiceCollection"/> which does the following, according to the Microsoft docs:
-        ///    will register the minimum set of services necessary to route requests and invoke
-        ///     controllers. It is not expected that any application will satisfy its requirements
-        ///     with just a call to Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection).
-        ///     Additional configuration using the Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder
-        ///     will be required.
+        /// Calls <c>MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)</c> on the <see cref="IServiceCollection"/>. According to the
+        /// Microsoft docs, it registers the minimum set of services needed to route requests and invoke controllers, and no application is
+        /// expected to meet its requirements with that call alone: more configuration through <c>IMvcCoreBuilder</c> is required. Register
+        /// those services on <see cref="TestHostBuilder"/> yourself, or use <see cref="AddApis"/> instead.
         /// </remarks>
         public void AddMinimalMvc(Action<MvcOptions> options = default, Action<IApplicationBuilder> app = default)
         {
@@ -77,18 +105,18 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Adds Controller services to the <see cref="TestHostBuilder"/>.
+        /// Adds the services for API controllers to the <see cref="TestHostBuilder"/>.
         /// </summary>
-        /// <param name="options"></param>
-        /// <param name="app"></param>
+        /// <param name="options">A delegate that configures the <see cref="MvcOptions"/>, or <see langword="null"/> to use the defaults.</param>
+        /// <param name="app">A delegate that configures the request pipeline, or <see langword="null"/> to use routing and map controllers.</param>
         /// <remarks>
-        /// Calls AddControllers() on the <see cref="IServiceCollection"/> which does the following, according to the Microsoft docs:
-        ///     combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-        ///     Microsoft.Extensions.DependencyInjection.MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCorsMvcCoreBuilderExtensions.AddCors(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     and Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+        /// Calls <c>AddControllers()</c> on the <see cref="IServiceCollection"/>. According to the Microsoft docs, it combines the effects of
+        /// <c>MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)</c>,
+        /// <c>MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(IMvcCoreBuilder)</c>,
+        /// <c>MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)</c>,
+        /// <c>MvcCorsMvcCoreBuilderExtensions.AddCors(IMvcCoreBuilder)</c>,
+        /// <c>MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)</c>,
+        /// and <c>MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(IMvcCoreBuilder)</c>.
         /// </remarks>
         public void AddApis(Action<MvcOptions> options = default, Action<IApplicationBuilder> app = default)
         {
@@ -102,21 +130,21 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Adds support for Controllers and Razor views to the <see cref="TestHostBuilder"/>.
+        /// Adds the services for controllers and Razor views to the <see cref="TestHostBuilder"/>.
         /// </summary>
-        /// <param name="options"></param>
-        /// <param name="app"></param>
+        /// <param name="options">A delegate that configures the <see cref="MvcOptions"/>, or <see langword="null"/> to use the defaults.</param>
+        /// <param name="app">A delegate that configures the request pipeline, or <see langword="null"/> to use routing and map controllers.</param>
         /// <remarks>
-        /// Calls AddControllersWithViews() on the <see cref="IServiceCollection"/> which does the following, according to the Microsoft docs:
-        ///     combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-        ///     Microsoft.Extensions.DependencyInjection.MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCorsMvcCoreBuilderExtensions.AddCors(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.TagHelperServicesExtensions.AddCacheTagHelper(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcViewFeaturesMvcCoreBuilderExtensions.AddViews(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     and Microsoft.Extensions.DependencyInjection.MvcRazorMvcCoreBuilderExtensions.AddRazorViewEngine(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+        /// Calls <c>AddControllersWithViews()</c> on the <see cref="IServiceCollection"/>. According to the Microsoft docs, it combines the effects of
+        /// <c>MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)</c>,
+        /// <c>MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(IMvcCoreBuilder)</c>,
+        /// <c>MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)</c>,
+        /// <c>MvcCorsMvcCoreBuilderExtensions.AddCors(IMvcCoreBuilder)</c>,
+        /// <c>MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)</c>,
+        /// <c>MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(IMvcCoreBuilder)</c>,
+        /// <c>TagHelperServicesExtensions.AddCacheTagHelper(IMvcCoreBuilder)</c>,
+        /// <c>MvcViewFeaturesMvcCoreBuilderExtensions.AddViews(IMvcCoreBuilder)</c>,
+        /// and <c>MvcRazorMvcCoreBuilderExtensions.AddRazorViewEngine(IMvcCoreBuilder)</c>.
         /// </remarks>
         public void AddViews(Action<MvcOptions> options = default, Action<IApplicationBuilder> app = default)
         {
@@ -130,15 +158,17 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Adds support for Controllers and Razor views to the <see cref="TestHostBuilder"/>.
+        /// Adds the services for Razor Pages to the <see cref="TestHostBuilder"/>.
         /// </summary>
+        /// <param name="options">A delegate that configures the <see cref="RazorPagesOptions"/>, or <see langword="null"/> to use the defaults.</param>
+        /// <param name="app">A delegate that configures the request pipeline, or <see langword="null"/> to use routing and map controllers.</param>
         /// <remarks>
-        /// Calls AddRazorPages() on the <see cref="IServiceCollection"/> which does the following, according to the Microsoft docs:
-        ///     combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-        ///     Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     Microsoft.Extensions.DependencyInjection.TagHelperServicesExtensions.AddCacheTagHelper(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-        ///     and Microsoft.Extensions.DependencyInjection.MvcRazorPagesMvcCoreBuilderExtensions.AddRazorPages(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+        /// Calls <c>AddRazorPages()</c> on the <see cref="IServiceCollection"/>. According to the Microsoft docs, it combines the effects of
+        /// <c>MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)</c>,
+        /// <c>MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)</c>,
+        /// <c>MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)</c>,
+        /// <c>TagHelperServicesExtensions.AddCacheTagHelper(IMvcCoreBuilder)</c>,
+        /// and <c>MvcRazorPagesMvcCoreBuilderExtensions.AddRazorPages(IMvcCoreBuilder)</c>.
         /// </remarks>
         public void AddRazorPages(Action<RazorPagesOptions> options = default, Action<IApplicationBuilder> app = default)
         {
@@ -152,12 +182,12 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Retrieves an <see cref="HttpClient"/> instance from the <see cref="TestServer"/> and properly configures the <see cref="HttpClient.BaseAddress"/>.
+        /// Creates an <see cref="HttpClient"/> from the <see cref="TestServer"/> with its <see cref="HttpClient.BaseAddress"/> set to the route prefix.
         /// </summary>
-        /// <param name="routePrefix">
-        /// The string to append to the <see cref="HttpClient.BaseAddress"/> for all requests. Defaults to <see cref="WebApiConstants.RoutePrefix"/>.
-        /// </param>
-        /// <returns>A properly configured <see cref="HttpClient"/>instance from the <see cref="TestServer"/>.</returns>
+        /// <param name="routePrefix">The path appended to <see cref="WebApiConstants.Localhost"/> to form the base address. The default is <see cref="WebApiConstants.RoutePrefix"/>.</param>
+        /// <returns>
+        /// A client that sends its requests to the in-memory <see cref="TestServer"/>.
+        /// </returns>
         public HttpClient GetHttpClient(string routePrefix = WebApiConstants.RoutePrefix)
         {
             var client = TestServer.CreateClient();
@@ -166,13 +196,16 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Retrieves an <see cref="HttpClient"/> instance from the <see cref="TestServer"/> and properly configures the <see cref="HttpClient.BaseAddress"/>.
+        /// Creates an <see cref="HttpClient"/> from the <see cref="TestServer"/> that sends the specified authorization header with every request.
         /// </summary>
-        /// <param name="authHeader"></param>
-        /// <param name="routePrefix">
-        /// The string to append to the <see cref="HttpClient.BaseAddress"/> for all requests. Defaults to <see cref="WebApiConstants.RoutePrefix"/>.
-        /// </param>
-        /// <returns>A properly configured <see cref="HttpClient"/>instance from the <see cref="TestServer"/>.</returns>
+        /// <param name="authHeader">The authorization header to set on <see cref="HttpRequestHeaders.Authorization"/>.</param>
+        /// <param name="routePrefix">The path appended to <see cref="WebApiConstants.Localhost"/> to form the base address. The default is <see cref="WebApiConstants.RoutePrefix"/>.</param>
+        /// <returns>
+        /// A client that sends its requests, with the authorization header, to the in-memory <see cref="TestServer"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="authHeader"/> is <see langword="null"/>.
+        /// </exception>
         public HttpClient GetHttpClient(AuthenticationHeaderValue authHeader, string routePrefix = WebApiConstants.RoutePrefix)
         {
             if (authHeader is null)
@@ -186,52 +219,61 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Get service of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets the service of type <typeparamref name="T"/> from the <see cref="TestServer"/>, falling back to the base container.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>A service object of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered service, or <see langword="null"/> if neither container registers one.
+        /// </returns>
         public override T GetService<T>() where T : class => TestServer?.Services.GetService<T>() ?? base.GetService<T>();
 
         /// <summary>
-        /// Get an enumeration of services of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets all services of type <typeparamref name="T"/> from the <see cref="TestServer"/>, falling back to the base container.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>An enumeration of services of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered services of type <typeparamref name="T"/>.
+        /// </returns>
         public override IEnumerable<T> GetServices<T>() where T : class => TestServer?.Services.GetServices<T>() ?? base.GetServices<T>();
 
         /// <summary>
-        /// Get service of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets the keyed service of type <typeparamref name="T"/> from the <see cref="TestServer"/>, falling back to the base container.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The key of the service to get.</param>
-        /// <returns>A service object of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the service was registered with.</param>
+        /// <returns>
+        /// The registered service, or <see langword="null"/> if neither container registers one for <paramref name="key"/>.
+        /// </returns>
         public override T GetKeyedService<T>(string key) where T : class => TestServer?.Services.GetKeyedService<T>(key) ?? base.GetKeyedService<T>(key);
 
         /// <summary>
-        /// Get services of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets all keyed services of type <typeparamref name="T"/> from the <see cref="TestServer"/>, falling back to the base container.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The </param>
-        /// <returns>An <see cref="IEnumerable{T}"/> of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the services were registered with.</param>
+        /// <returns>
+        /// The services of type <typeparamref name="T"/> registered for <paramref name="key"/>.
+        /// </returns>
         public override IEnumerable<T> GetKeyedServices<T>(string key)  where T : class => TestServer?.Services.GetKeyedServices<T>(key) ?? base.GetKeyedServices<T>(key);
 
         /// <summary>
-        /// Method used by test assemblies to setup the environment.
+        /// Sets up the environment for a test assembly and starts the <see cref="TestServer"/>.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [AssemblyInitialize].
-        /// With NUnit, use [OneTimeSetup].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from <c>[AssemblyInitialize]</c> in MSTest or <c>[OneTimeSetUp]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override void AssemblySetup() => AssemblySetupAsync().GetAwaiter().GetResult();
 
         /// <summary>
-        /// Method used by test assemblies to setup the environment asynchronously.
+        /// Asynchronously sets up the environment for a test assembly and starts the <see cref="TestServer"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous setup.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [AssemblyInitialize].
-        /// With NUnit, use [OneTimeSetUp].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from <c>[AssemblyInitialize]</c> in MSTest or <c>[OneTimeSetUp]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public async override Task AssemblySetupAsync()
         {
@@ -240,22 +282,23 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Method used by test classes to setup the environment.
+        /// Sets up the environment for a test and starts the <see cref="TestServer"/>.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestInitialize].
-        /// With NUnit, use [Setup].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from <c>[TestInitialize]</c> in MSTest or <c>[SetUp]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override void TestSetup() => TestSetupAsync().GetAwaiter().GetResult();
 
         /// <summary>
-        /// Method used by test classes to setup the environment asynchronously.
+        /// Asynchronously sets up the environment for a test and starts the <see cref="TestServer"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous setup.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [TestInitialize].
-        /// With NUnit, use [SetUp].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from <c>[TestInitialize]</c> in MSTest or <c>[SetUp]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public async override Task TestSetupAsync()
         {
@@ -264,12 +307,11 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Method used by test classes to clean up the environment.
+        /// Cleans up the environment after a test and disposes the <see cref="TestServer"/>.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestCleanup].
-        /// With NUnit, use [TearDown].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from <c>[TestCleanup]</c> in MSTest or <c>[TearDown]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override void TestTearDown()
         {
@@ -282,9 +324,15 @@ namespace CloudNimble.Breakdance.AspNetCore
         #region Internal Methods
 
         /// <summary>
-        /// Ensures that the <see cref="TestServer"/> has been constructed.
+        /// Builds and starts the host and assigns its <see cref="TestServer"/>, if that has not happened yet.
         /// </summary>
-        /// <remarks>Builds the host using <see cref="IHostBuilder"/>, starts it, and retrieves the <see cref="TestServer"/> from the host services.</remarks>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestHostBuilder"/> has no web application configured.
+        /// </exception>
+        /// <remarks>
+        /// This API is obsolete. Use <see cref="EnsureTestServerAsync"/> instead.
+        /// It builds the host from the <see cref="IHostBuilder"/>, starts it, and takes the <see cref="TestServer"/> from the host's services.
+        /// </remarks>
         [Obsolete("Please use EnsureTestServerAsync instead.", false)]
         internal void EnsureTestServer()
         {
@@ -292,9 +340,19 @@ namespace CloudNimble.Breakdance.AspNetCore
         }
 
         /// <summary>
-        /// Ensures that the <see cref="TestServer"/> has been constructed asynchronously.
+        /// Asynchronously builds and starts the host and assigns its <see cref="TestServer"/>, if that has not happened yet.
         /// </summary>
-        /// <remarks>Builds the host using <see cref="IHostBuilder"/>, starts it, and retrieves the <see cref="TestServer"/> from the host services.</remarks>
+        /// <returns>
+        /// A task that represents the asynchronous start.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestHostBuilder"/> has no web application configured. This exception is stored into the returned task.
+        /// </exception>
+        /// <remarks>
+        /// It builds the host from the <see cref="IHostBuilder"/>, starts it, and takes the <see cref="TestServer"/> from the host's services.
+        /// Configure the host first with <see cref="AddMinimalMvc"/>, <see cref="AddApis"/>, <see cref="AddViews"/>, <see cref="AddRazorPages"/>,
+        /// or directly on <see cref="TestHostBuilder"/>.
+        /// </remarks>
         internal async Task EnsureTestServerAsync()
         {
             if (TestServer is null)

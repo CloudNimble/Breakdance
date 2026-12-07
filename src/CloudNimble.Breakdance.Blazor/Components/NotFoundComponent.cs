@@ -4,8 +4,8 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that calls <see cref="NavigationManager.NotFound"/> during initialize so a vendor can assert
-    /// .NET 10 not-found handling under bUnit's navigation manager.
+    /// Represents a probe component that calls <see cref="NavigationManager.NotFound"/> during initialization, so component vendors can verify
+    /// .NET 10 not-found handling under the bUnit navigation manager.
     /// </summary>
     /// <example>
     /// <code>
@@ -19,8 +19,11 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Properties
 
         /// <summary>
-        /// The navigation manager used to signal not-found.
+        /// Gets or sets the navigation manager used to signal that the location was not found.
         /// </summary>
+        /// <value>
+        /// The injected <see cref="NavigationManager"/>.
+        /// </value>
         [Inject]
         public NavigationManager Navigation { get; set; } = null!;
 

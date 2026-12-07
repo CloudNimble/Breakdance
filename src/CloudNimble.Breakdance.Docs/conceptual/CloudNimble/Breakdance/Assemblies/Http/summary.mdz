@@ -1,5 +1,15 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.Assemblies.Http` holds the response snapshot handlers. `ResponseSnapshotCaptureHandler`
+records real HTTP responses to files, and `ResponseSnapshotReplayHandler` serves them back, so tests that call external
+APIs run fast and deterministically without mocks. Both derive from `ResponseSnapshotHandlerBase`, which maps each
+request to a file under `ResponseSnapshotsPath`. See [Response snapshots](/guides/web/snapshots/responses).
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Assemblies.Http` here.
+<Warning>
+  The `TestCache*` handlers are obsolete. Use the `ResponseSnapshot*` handlers instead:
 
+  | Obsolete | Replacement |
+  |---|---|
+  | `TestCacheDelegatingHandlerBase` | `ResponseSnapshotHandlerBase` |
+  | `TestCacheDelegatingHandlerBase.ResponseFilesPath` | `ResponseSnapshotHandlerBase.ResponseSnapshotsPath` |
+  | `TestCacheReadDelegatingHandler` | `ResponseSnapshotReplayHandler` |
+  | `TestCacheWriteDelegatingHandler` | `ResponseSnapshotCaptureHandler` |
+</Warning>

@@ -135,6 +135,65 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        public void Build_WithAnEmptyMetadataValue_TreatsTheReferenceAsUnmarked()
+        {
+            // MSBuild cannot tell BreakdancePublicApi="" from no metadata at all, so an empty value marks nothing (user decision).
+            var (exitCode, output) = TryBuildConsumer("<EnableMSTestRunner>true</EnableMSTestRunner>", """<PackageReference Include="MSTest" Version="4.*" />""", string.Empty);
+
+            exitCode.Should().Be(0, output);
+            output.Should().NotContain("BREAK3");
+            Directory.EnumerateFiles(Path.Combine(_testProject.Directory, "obj"), "*PublicApi*", SearchOption.AllDirectories).Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void Build_WithAFilterThatSelectsNoType_ReportsBreak3002_AndTheGeneratedTestSaysWhy()
+        {
+            var (exitCode, output) = TryBuildConsumer("<EnableMSTestRunner>true</EnableMSTestRunner>", """<PackageReference Include="MSTest" Version="4.*" />""", "SampleLib.Missing*");
+
+            exitCode.Should().Be(0, output);
+            output.Should().Contain("warning BREAK3002: The BreakdancePublicApi value 'SampleLib.Missing*' selects no public type of SampleLib.dll, so its Public API test can only fail. Change the value to match the full name of at least one public type.")
+                .And.NotContain("BREAK3001");
+
+            var (testExitCode, testOutput) = RunTests(isVSTest: false, "net10.0");
+            testExitCode.Should().NotBe(0, testOutput);
+            testOutput.Should().Contain("No Public API report was written for SampleLib.dll").And.Contain("BREAK3002");
+        }
+
+        [TestMethod]
+        public void GenerateBaselines_WithTheMetadataOnAPlainReference_GeneratesAPassingTest()
+        {
+            // Breakdance collects marked ReferencePath items, which a <Reference> with a HintPath produces as well as a ProjectReference.
+            var library = _testProject.WriteLibraryProject("SampleLib", LibrarySource);
+            var (libraryExitCode, libraryOutput) = _testProject.RunDotNet($"build \"{library}\" -c {BreakdanceTestProject.Configuration}");
+            libraryExitCode.Should().Be(0, libraryOutput);
+
+            _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner>", GetConsumerSource(PublicApiOptIn.Metadata, "Assembly"), $"""
+                <Compile Remove="SampleLib/**" />
+                <None Remove="SampleLib/**" />
+                <Reference Include="SampleLib" BreakdancePublicApi="Assembly">
+                    <HintPath>{Path.Combine("SampleLib", BreakdanceTestProject.OutputPath("net10.0", "SampleLib.dll"))}</HintPath>
+                </Reference>
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="MSTest" Version="4.*" />
+                """);
+
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+            buildOutput.Should().NotContain("BREAK3");
+
+            var testApplication = BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll");
+            var (generateExitCode, generateOutput) = _testProject.RunDotNet($"\"{testApplication}\" --breakdance-generate");
+            generateExitCode.Should().Be(0, generateOutput);
+            generateOutput.Should().Contain("[Breakdance] OK   BreakdancePublicApiBaselines.WriteSampleLib");
+            File.ReadAllText(Path.Combine(_testProject.Directory, "Baselines", "net10.0", "SampleLib.txt")).Should().Contain("SampleLib.dll").And.Contain("Widget");
+
+            var (rebuildExitCode, rebuildOutput) = _testProject.Build();
+            rebuildExitCode.Should().Be(0, rebuildOutput);
+            var (testExitCode, testOutput) = RunTests(isVSTest: false, "net10.0");
+            testExitCode.Should().Be(0, testOutput);
+        }
+
+        [TestMethod]
         public void Build_WithAnInvalidAttributeFilter_ReportsBreak3000AtTheAttribute()
         {
             var (exitCode, output) = TryBuildConsumer(string.Empty, """<PackageReference Include="MSTest.TestFramework" Version="4.*" />""", "Sample Lib.*", PublicApiOptIn.GenericAttribute);

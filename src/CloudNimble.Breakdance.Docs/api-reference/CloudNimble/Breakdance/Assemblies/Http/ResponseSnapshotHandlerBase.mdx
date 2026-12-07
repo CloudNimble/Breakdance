@@ -1,6 +1,6 @@
 ---
 title: ResponseSnapshotHandlerBase
-description: "Base class for Response Snapshot handlers that enable testing with real captured HTTP responses."
+description: "Provides the base for handlers that capture HTTP responses to snapshot files and replay them in tests."
 icon: file-brackets-curly
 keywords: ['ResponseSnapshotHandlerBase', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'System.Net.Http.DelegatingHandler', 'System.IDisposable']
 ---
@@ -21,22 +21,22 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
 
 ## Summary
 
-Base class for Response Snapshot handlers that enable testing with real captured HTTP responses.
+Provides the base for handlers that capture HTTP responses to snapshot files and replay them in tests.
 
 ## Remarks
 
-Response Snapshots are real HTTP responses captured from actual API calls and stored as files.
-This allows testing against real response data without hitting live endpoints or polluting
-third-party services with test data.
+A response snapshot is a real HTTP response captured from a live API and stored as a file. Tests that replay snapshots
+run against real response data without calling live endpoints or filling third-party services with test data.
 
-Use [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) to capture responses from live APIs,
-then use [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) to replay those responses in tests.
+Use [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) to capture responses from live APIs, then use
+[ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) to replay them in tests.
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) with the specified snapshot storage path.
+Initializes a new instance of the [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) class that stores snapshots under the
+specified folder.
 
 #### Syntax
 
@@ -48,7 +48,7 @@ public ResponseSnapshotHandlerBase(string responseSnapshotsPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseSnapshotsPath` | `string` | Root folder path for storing response snapshot files. |
+| `responseSnapshotsPath` | `string` | The root folder for response snapshot files, absolute or relative to the current directory. |
 
 #### Examples
 
@@ -121,7 +121,7 @@ Type: `System.Net.Http.HttpMessageHandler?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResponseSnapshotsPath
 
-Gets the root folder path where response snapshot files are stored.
+Gets the root folder where response snapshot files are stored.
 
 #### Syntax
 
@@ -132,6 +132,7 @@ public string ResponseSnapshotsPath { get; private set; }
 #### Property Value
 
 Type: `string`
+The path passed to the constructor, which may be relative to the current directory.
 
 ## Methods
 
@@ -220,7 +221,7 @@ Type: `bool`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetFileExtensionString
 
-Maps the MediaType header in the [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to a known list of file extensions.
+Gets the file extension that matches the first media type in the `Accept` header of a request.
 
 #### Syntax
 
@@ -232,18 +233,20 @@ public static string GetFileExtensionString(System.Net.Http.HttpRequestMessage r
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The request to examine. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request whose `Accept` header is mapped. |
 
 #### Returns
 
 Type: `string`
-The file extension string for the request's Accept header.
+The file extension, including the leading period, such as `.json` for `application/json`, or an empty string
+when the request has no `Accept` header.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` | Thrown when request is null. |
+| `ArgumentNullException` | *request* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | The first media type in the `Accept` header is not registered. |
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 
@@ -261,7 +264,7 @@ Type: `int`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResponseMediaTypeString
 
-Maps the file extension in the specified path to a known list of media types.
+Gets the media type that matches the extension of a file path.
 
 #### Syntax
 
@@ -273,12 +276,12 @@ public static string GetResponseMediaTypeString(string filePath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `filePath` | `string` | The file path to examine. |
+| `filePath` | `string` | The path of the file whose extension is mapped. |
 
 #### Returns
 
 Type: `string`
-The MIME type string for the file extension.
+The media type, such as `application/json` for a `.json` file.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
 

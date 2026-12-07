@@ -11,13 +11,23 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
 {
 
     /// <summary>
-    /// A point-in-time snapshot of the driven page: pixels, console, network, and navigation.
+    /// Represents a point-in-time snapshot of the driven page: its pixels, console, network activity, and navigation state. This class cannot be inherited.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var state = await GetCurrentStateAsync();
+    /// state.ShouldHaveNoErrors();
+    /// await state.SaveAsync();
+    /// </code>
+    /// </example>
     public sealed class BrowserState
     {
 
         #region Fields
 
+        /// <summary>
+        /// Specifies the serializer options used for the JSON files, which indent their output.
+        /// </summary>
         internal static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
         #endregion
@@ -25,74 +35,116 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Properties
 
         /// <summary>
-        /// Whether session history has an entry before the current one.
+        /// Gets or initializes a value that indicates whether session history has an entry before the current one.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if the page can go back; otherwise, <see langword="false"/>.
+        /// </value>
         public bool CanGoBack { get; init; }
 
         /// <summary>
-        /// Whether session history has an entry after the current one.
+        /// Gets or initializes a value that indicates whether session history has an entry after the current one.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if the page can go forward; otherwise, <see langword="false"/>.
+        /// </value>
         public bool CanGoForward { get; init; }
 
         /// <summary>
-        /// Page console lines, newest last, capped by the session.
+        /// Gets or initializes the page's console output.
         /// </summary>
+        /// <value>
+        /// The console entries, newest last, up to the cap the session keeps. The default is an empty list.
+        /// </value>
         public IReadOnlyList<BrowserConsoleEntry> ConsoleLog { get; init; } = [];
 
         /// <summary>
-        /// Pixel height of the next CPU frame.
+        /// Gets or initializes the height of the next rendered frame.
         /// </summary>
+        /// <value>
+        /// The frame height, in device pixels.
+        /// </value>
         public int FrameHeight { get; init; }
 
         /// <summary>
-        /// Pixel width of the next CPU frame.
+        /// Gets or initializes the width of the next rendered frame.
         /// </summary>
+        /// <value>
+        /// The frame width, in device pixels.
+        /// </value>
         public int FrameWidth { get; init; }
 
         /// <summary>
-        /// Zero-based index of the current session-history entry.
+        /// Gets or initializes the position of the current entry in session history.
         /// </summary>
+        /// <value>
+        /// The zero-based index of the current entry.
+        /// </value>
         public int HistoryIndex { get; init; }
 
         /// <summary>
-        /// Network requests observed by the session.
+        /// Gets or initializes the network requests the session observed.
         /// </summary>
+        /// <value>
+        /// The requests in the order they were made. The default is an empty list.
+        /// </value>
         public IReadOnlyList<BrowserNetworkEntry> NetworkLog { get; init; } = [];
 
         /// <summary>
-        /// PNG of the current viewport.
+        /// Gets or initializes the screenshot of the current viewport.
         /// </summary>
+        /// <value>
+        /// The PNG-encoded bytes. The default is an empty array. It is not included in the JSON file.
+        /// </value>
         [JsonIgnore]
         public byte[] Screenshot { get; init; } = [];
 
         /// <summary>
-        /// Horizontal document scroll offset in CSS pixels.
+        /// Gets or initializes the horizontal scroll offset of the document.
         /// </summary>
+        /// <value>
+        /// The offset, in CSS pixels.
+        /// </value>
         public double ScrollX { get; init; }
 
         /// <summary>
-        /// Vertical document scroll offset in CSS pixels.
+        /// Gets or initializes the vertical scroll offset of the document.
         /// </summary>
+        /// <value>
+        /// The offset, in CSS pixels.
+        /// </value>
         public double ScrollY { get; init; }
 
         /// <summary>
-        /// Document title.
+        /// Gets or initializes the title of the document.
         /// </summary>
+        /// <value>
+        /// The document title, or <see langword="null"/> if the document has none.
+        /// </value>
         public string? Title { get; init; }
 
         /// <summary>
-        /// Current document URL.
+        /// Gets or initializes the URL of the current document.
         /// </summary>
+        /// <value>
+        /// The document URL, or <see langword="null"/> if no document is loaded.
+        /// </value>
         public string? Url { get; init; }
 
         /// <summary>
-        /// Viewport height in CSS pixels.
+        /// Gets or initializes the height of the viewport.
         /// </summary>
+        /// <value>
+        /// The viewport height, in CSS pixels.
+        /// </value>
         public int ViewportHeight { get; init; }
 
         /// <summary>
-        /// Viewport width in CSS pixels.
+        /// Gets or initializes the width of the viewport.
         /// </summary>
+        /// <value>
+        /// The viewport width, in CSS pixels.
+        /// </value>
         public int ViewportWidth { get; init; }
 
         #endregion
@@ -100,13 +152,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Public Methods
 
         /// <summary>
-        /// Writes the screenshot as a PNG and this instance as JSON (screenshot omitted) using
-        /// <c>{object}_{timestamp}</c> as the default file stem.
+        /// Asynchronously writes <see cref="Screenshot"/> as a PNG file and this instance, without the screenshot, as a JSON file.
         /// </summary>
-        /// <param name="directory">Destination folder. Created when missing. Defaults to <c>browser-state</c> under the test host.</param>
-        /// <param name="pattern">File stem pattern. Tokens: <c>{object}</c> (Screenshot, BrowserState) and <c>{timestamp}</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Paths of the files that were written.</returns>
+        /// <param name="directory">The folder to write to, created if missing, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <param name="pattern">The file name stem, which may contain the <c>{object}</c> token (<c>Screenshot</c> or <c>BrowserState</c>) and the <c>{timestamp}</c> token, or <see langword="null"/> for <c>{object}_{timestamp}</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the paths of the two files written.
+        /// </returns>
         public async Task<IReadOnlyList<string>> SaveAsync(string? directory = null, string? pattern = null, CancellationToken cancellationToken = default)
         {
             var timestamp = UtcTimestamp();
@@ -116,39 +169,56 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Writes <see cref="ConsoleLog"/> as JSON.
+        /// Asynchronously writes <see cref="ConsoleLog"/> as a JSON file.
         /// </summary>
-        /// <param name="directory">Destination folder. Created when missing. Defaults to <c>browser-state</c> under the test host.</param>
-        /// <param name="pattern">File stem pattern. Tokens: <c>{object}</c>, <c>{timestamp}</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, created if missing, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <param name="pattern">The file name stem, which may contain the <c>{object}</c> and <c>{timestamp}</c> tokens, or <see langword="null"/> for <c>{object}_{timestamp}</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
+        /// <remarks>
+        /// When <paramref name="pattern"/> has no <c>{object}</c> token, the file ends in <c>.console.json</c> so it does not collide with the network log.
+        /// </remarks>
         public Task<string> SaveConsoleLogAsync(string? directory = null, string? pattern = null, CancellationToken cancellationToken = default) =>
             SaveConsoleLogAsync(directory, pattern, UtcTimestamp(), cancellationToken);
 
         /// <summary>
-        /// Writes <see cref="NetworkLog"/> as JSON.
+        /// Asynchronously writes <see cref="NetworkLog"/> as a JSON file.
         /// </summary>
-        /// <param name="directory">Destination folder. Created when missing. Defaults to <c>browser-state</c> under the test host.</param>
-        /// <param name="pattern">File stem pattern. Tokens: <c>{object}</c>, <c>{timestamp}</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, created if missing, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <param name="pattern">The file name stem, which may contain the <c>{object}</c> and <c>{timestamp}</c> tokens, or <see langword="null"/> for <c>{object}_{timestamp}</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
+        /// <remarks>
+        /// When <paramref name="pattern"/> has no <c>{object}</c> token, the file ends in <c>.network.json</c> so it does not collide with the console log.
+        /// </remarks>
         public Task<string> SaveNetworkLogAsync(string? directory = null, string? pattern = null, CancellationToken cancellationToken = default) =>
             SaveNetworkLogAsync(directory, pattern, UtcTimestamp(), cancellationToken);
 
         /// <summary>
-        /// Writes <see cref="Screenshot"/> as a PNG.
+        /// Asynchronously writes <see cref="Screenshot"/> as a PNG file.
         /// </summary>
-        /// <param name="directory">Destination folder. Created when missing. Defaults to <c>browser-state</c> under the test host.</param>
-        /// <param name="pattern">File stem pattern. Tokens: <c>{object}</c>, <c>{timestamp}</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, created if missing, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <param name="pattern">The file name stem, which may contain the <c>{object}</c> and <c>{timestamp}</c> tokens, or <see langword="null"/> for <c>{object}_{timestamp}</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
         public Task<string> SaveScreenshotAsync(string? directory = null, string? pattern = null, CancellationToken cancellationToken = default) =>
             SaveScreenshotAsync(directory, pattern, UtcTimestamp(), cancellationToken);
 
         /// <summary>
-        /// Asserts that the console has no error-level lines and the network log has no failed requests.
+        /// Asserts that the console log has no <c>Error</c> or <c>Critical</c> entries and the network log has no failed requests.
         /// </summary>
-        /// <returns>This instance.</returns>
+        /// <returns>
+        /// This instance, so further assertions can be chained.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The console log has an error entry, or a request failed or returned a status code of 400 or higher.
+        /// </exception>
         public BrowserState ShouldHaveNoErrors()
         {
             var errors = ConsoleLog
@@ -173,10 +243,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Private Methods
 
         /// <summary>
-        /// Resolves the destination folder, creating it when missing.
+        /// Resolves the folder to write to and creates it if it is missing.
         /// </summary>
-        /// <param name="directory">Optional destination.</param>
-        /// <returns>The folder to write into.</returns>
+        /// <param name="directory">The requested folder, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <returns>
+        /// The path of the folder to write to.
+        /// </returns>
         internal static string EnsureDirectory(string? directory)
         {
             directory ??= Path.Combine(AppContext.BaseDirectory, "browser-state");
@@ -185,13 +257,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// File extension for a named artifact. Screenshot is <c>.png</c>. BrowserState is
-        /// <c>.json</c>. Console and network share <c>.json</c> when <c>{object}</c> is in the
-        /// stem, otherwise they use distinct suffixes.
+        /// Gets the file extension for a named artifact.
         /// </summary>
-        /// <param name="pattern">Stem pattern.</param>
-        /// <param name="objectName">Artifact name.</param>
-        /// <returns>The extension, including the leading dot.</returns>
+        /// <param name="pattern">The file name stem pattern, or <see langword="null"/> for the default.</param>
+        /// <param name="objectName">The name of the artifact, such as <c>Screenshot</c> or <c>ConsoleLog</c>.</param>
+        /// <returns>
+        /// The extension, including the leading dot.
+        /// </returns>
+        /// <remarks>
+        /// <c>Screenshot</c> uses <c>.png</c> and <c>BrowserState</c> uses <c>.json</c>. The console and network logs use <c>.json</c> when
+        /// the stem contains <c>{object}</c>, and <c>.console.json</c> or <c>.network.json</c> otherwise.
+        /// </remarks>
         internal static string ExtensionFor(string? pattern, string objectName)
         {
             if (objectName == nameof(Screenshot))
@@ -214,25 +290,29 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Builds a file stem from <paramref name="pattern"/>.
+        /// Builds a file name stem by replacing the tokens in <paramref name="pattern"/>.
         /// </summary>
-        /// <param name="pattern">Optional pattern with <c>{object}</c> and <c>{timestamp}</c>.</param>
-        /// <param name="objectName">Token value for <c>{object}</c>.</param>
-        /// <param name="timestamp">Token value for <c>{timestamp}</c>.</param>
-        /// <returns>The resolved stem.</returns>
+        /// <param name="pattern">The pattern, which may contain <c>{object}</c> and <c>{timestamp}</c>, or <see langword="null"/> for <c>{object}_{timestamp}</c>.</param>
+        /// <param name="objectName">The value for the <c>{object}</c> token.</param>
+        /// <param name="timestamp">The value for the <c>{timestamp}</c> token.</param>
+        /// <returns>
+        /// The stem with both tokens replaced.
+        /// </returns>
         internal static string ResolveStem(string? pattern, string objectName, string timestamp) =>
             (pattern ?? "{object}_{timestamp}")
                 .Replace("{object}", objectName, StringComparison.OrdinalIgnoreCase)
                 .Replace("{timestamp}", timestamp, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Writes this instance as JSON, omitting <see cref="Screenshot"/>.
+        /// Asynchronously writes this instance as a JSON file, without <see cref="Screenshot"/>, using a shared timestamp.
         /// </summary>
-        /// <param name="directory">Destination folder.</param>
-        /// <param name="pattern">File stem pattern.</param>
-        /// <param name="timestamp">Shared timestamp token.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, or <see langword="null"/> for the default.</param>
+        /// <param name="pattern">The file name stem pattern, or <see langword="null"/> for the default.</param>
+        /// <param name="timestamp">The value for the <c>{timestamp}</c> token, shared by the files of one save.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
         internal async Task<string> SaveBrowserStateAsync(string? directory, string? pattern, string timestamp, CancellationToken cancellationToken)
         {
             var path = Path.Combine(EnsureDirectory(directory), ResolveStem(pattern, nameof(BrowserState), timestamp) + ExtensionFor(pattern, nameof(BrowserState)));
@@ -241,13 +321,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Writes <see cref="ConsoleLog"/> using a shared timestamp.
+        /// Asynchronously writes <see cref="ConsoleLog"/> as a JSON file using a shared timestamp.
         /// </summary>
-        /// <param name="directory">Destination folder.</param>
-        /// <param name="pattern">File stem pattern.</param>
-        /// <param name="timestamp">Shared timestamp token.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, or <see langword="null"/> for the default.</param>
+        /// <param name="pattern">The file name stem pattern, or <see langword="null"/> for the default.</param>
+        /// <param name="timestamp">The value for the <c>{timestamp}</c> token, shared by the files of one save.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
         internal async Task<string> SaveConsoleLogAsync(string? directory, string? pattern, string timestamp, CancellationToken cancellationToken)
         {
             var path = Path.Combine(EnsureDirectory(directory), ResolveStem(pattern, nameof(ConsoleLog), timestamp) + ExtensionFor(pattern, nameof(ConsoleLog)));
@@ -256,13 +338,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Writes <see cref="NetworkLog"/> using a shared timestamp.
+        /// Asynchronously writes <see cref="NetworkLog"/> as a JSON file using a shared timestamp.
         /// </summary>
-        /// <param name="directory">Destination folder.</param>
-        /// <param name="pattern">File stem pattern.</param>
-        /// <param name="timestamp">Shared timestamp token.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, or <see langword="null"/> for the default.</param>
+        /// <param name="pattern">The file name stem pattern, or <see langword="null"/> for the default.</param>
+        /// <param name="timestamp">The value for the <c>{timestamp}</c> token, shared by the files of one save.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
         internal async Task<string> SaveNetworkLogAsync(string? directory, string? pattern, string timestamp, CancellationToken cancellationToken)
         {
             var path = Path.Combine(EnsureDirectory(directory), ResolveStem(pattern, nameof(NetworkLog), timestamp) + ExtensionFor(pattern, nameof(NetworkLog)));
@@ -271,13 +355,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Writes <see cref="Screenshot"/> using a shared timestamp.
+        /// Asynchronously writes <see cref="Screenshot"/> as a PNG file using a shared timestamp.
         /// </summary>
-        /// <param name="directory">Destination folder.</param>
-        /// <param name="pattern">File stem pattern.</param>
-        /// <param name="timestamp">Shared timestamp token.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The file that was written.</returns>
+        /// <param name="directory">The folder to write to, or <see langword="null"/> for the default.</param>
+        /// <param name="pattern">The file name stem pattern, or <see langword="null"/> for the default.</param>
+        /// <param name="timestamp">The value for the <c>{timestamp}</c> token, shared by the files of one save.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the path of the file written.
+        /// </returns>
         internal async Task<string> SaveScreenshotAsync(string? directory, string? pattern, string timestamp, CancellationToken cancellationToken)
         {
             var path = Path.Combine(EnsureDirectory(directory), ResolveStem(pattern, nameof(Screenshot), timestamp) + ExtensionFor(pattern, nameof(Screenshot)));
@@ -286,9 +372,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// UTC timestamp token <c>yyyyMMddTHHmmssfffZ</c>.
+        /// Gets the current UTC time formatted for the <c>{timestamp}</c> token.
         /// </summary>
-        /// <returns>The timestamp string.</returns>
+        /// <returns>
+        /// The current time in the <c>yyyyMMddTHHmmssfffZ</c> format.
+        /// </returns>
         internal static string UtcTimestamp() => DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ");
 
         #endregion

@@ -1,6 +1,6 @@
 ---
 title: PersistentMessageComponent
-description: "A probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.componen..."
+description: "Represents a probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetco..."
 icon: file-brackets-curly
 keywords: ['PersistentMessageComponent', 'CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
 ---
@@ -21,8 +21,8 @@ CloudNimble.Breakdance.Blazor.Components.PersistentMessageComponent
 
 ## Summary
 
-A probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate) so a vendor
-can assert prerendered-state helpers.
+Represents a probe component that restores and persists a string through [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate), so component vendors
+can verify the prerendered-state helpers.
 
 ## Examples
 
@@ -31,7 +31,7 @@ TestSetup();
 var state = AddPersistentComponentState();
 state.Persist(PersistentMessageComponent.PersistenceKey, "from-prerender");
 var cut = Render<PersistentMessageComponent>();
-cut.Instance.Message == "from-prerender";
+cut.Instance.Message.Should().Be("from-prerender");
 ```
 
 ## Constructors
@@ -48,7 +48,7 @@ public PersistentMessageComponent()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Message
 
-The message restored from persistent state, or `fresh` when nothing was stored.
+Gets the message restored from persistent state.
 
 #### Syntax
 
@@ -59,10 +59,11 @@ public string Message { get; private set; }
 #### Property Value
 
 Type: `string`
+The restored message, or `fresh` when nothing was stored.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> State
 
-The persistent component state store.
+Gets or sets the persistent component state store.
 
 #### Syntax
 
@@ -73,4 +74,5 @@ public Microsoft.AspNetCore.Components.PersistentComponentState State { get; set
 #### Property Value
 
 Type: `Microsoft.AspNetCore.Components.PersistentComponentState`
+The injected [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate).
 

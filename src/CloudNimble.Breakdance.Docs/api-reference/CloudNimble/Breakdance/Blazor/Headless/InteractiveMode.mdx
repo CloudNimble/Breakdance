@@ -1,6 +1,6 @@
 ---
 title: InteractiveMode
-description: "Which Blazor interactive runtime the headless host should arm."
+description: "Specifies the Blazor interactive runtime that the headless host enables."
 icon: list-ol
 tag: "ENUM"
 keywords: ['InteractiveMode', 'CloudNimble.Breakdance.Blazor.Headless.InteractiveMode', 'CloudNimble.Breakdance.Blazor.Headless', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
@@ -22,16 +22,16 @@ CloudNimble.Breakdance.Blazor.Headless.InteractiveMode
 
 ## Summary
 
-Which Blazor interactive runtime the headless host should arm.
+Specifies the Blazor interactive runtime that the headless host enables.
 
 ## Values
 
 | Name | Value | Description |
 |------|-------|-------------|
-| `Server` | 0 | SignalR circuit. Events leave the browser. |
-| `WebAssembly` | 1 | .NET WASM in the page. Events stay in the browser. |
-| `Auto` | 2 | Server while WASM is uncached, WASM on later visits once the bundle is cached.
-Does not switch while a component instance is on the page. |
+| `Server` | 0 | Interactive Server, where a SignalR circuit carries events from the browser to the server. |
+| `WebAssembly` | 1 | Interactive WebAssembly, where the .NET runtime runs in the page and events stay in the browser. |
+| `Auto` | 2 | Interactive Auto, which uses Server until the WebAssembly bundle is cached and WebAssembly on later visits.
+A component already on the page does not switch runtimes. |
 
 ## Related APIs
 

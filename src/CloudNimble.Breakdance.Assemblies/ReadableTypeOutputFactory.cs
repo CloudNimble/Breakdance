@@ -15,7 +15,8 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// 
+    /// Provides methods that write types and members as readable, C#-like declarations for Public API reports. This class cannot
+    /// be inherited.
     /// </summary>
     internal static class ReadableTypeOutputFactory
     {
@@ -88,10 +89,12 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Internal Methods
 
         /// <summary>
-        /// 
+        /// Gets the declarations of the attributes that a report shows, sorted by type name.
         /// </summary>
-        /// <param name="attributes"></param>
-        /// <returns></returns>
+        /// <param name="attributes">The attribute instances applied to a type or member.</param>
+        /// <returns>
+        /// A list that contains one declaration, such as <c>[System.ObsoleteAttribute]</c>, for each attribute that is not ignored.
+        /// </returns>
         internal static List<string> GetCustomAttributesList(IEnumerable<object> attributes)
         {
             var filteredAttributes = attributes.Where(c => !IgnoredAttributes.Contains(c.GetType())).ToList();
@@ -101,18 +104,23 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of an attribute.
         /// </summary>
-        /// <param name="attribute"></param>
-        /// <returns></returns>
+        /// <param name="attribute">The attribute instance.</param>
+        /// <returns>
+        /// The full type name of the attribute in square brackets.
+        /// </returns>
         internal static string GetCustomAttributeString(object attribute) => $"[{attribute.GetType().FullName}]";
 
         /// <summary>
-        /// 
+        /// Gets the declaration of a public or protected constructor.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the constructor.</param>
+        /// <param name="info">The constructor.</param>
+        /// <returns>
+        /// The declaration, such as <c>public Widget(int count)</c>, or an empty string when the constructor is neither public nor
+        /// protected.
+        /// </returns>
         internal static string GetConstructorInfoString(Type type, ConstructorInfo info)
         {
             if (!info.IsPublic && !info.IsProtected(type))
@@ -128,11 +136,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of an event and its public or protected accessors.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the event.</param>
+        /// <param name="info">The event, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The declaration, such as <c>System.EventHandler Changed { public add; public remove; }</c>, or an empty string when
+        /// <paramref name="info"/> is <see langword="null"/> or has no public or protected accessor.
+        /// </returns>
         internal static string GetEventInfoString(Type type, EventInfo info)
         {
             if (info == null)
@@ -154,11 +165,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of a public or protected field, or of an enum member, with its value when it is constant or static.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the field.</param>
+        /// <param name="info">The field.</param>
+        /// <returns>
+        /// The declaration, such as <c>public static string Name = "value";</c>, or an empty string when the field is neither
+        /// public nor protected.
+        /// </returns>
         internal static string GetFieldInfoString(Type type, FieldInfo info)
         {
             if ((type.IsEnum && info.IsSpecialName) || (!info.IsProtected(type) && !info.IsPublic))
@@ -287,11 +301,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of a method that a report shows.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the method.</param>
+        /// <param name="info">The method, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The declaration, such as <c>public virtual int Count(string value)</c>, or an empty string when
+        /// <paramref name="info"/> is <see langword="null"/>, is a special-name method, or is not visible to callers.
+        /// </returns>
         internal static string GetMethodInfoString(Type type, MethodInfo info)
         {
             if (info == null)
@@ -377,11 +394,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of a property or indexer and its public or protected accessors.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the property.</param>
+        /// <param name="info">The property, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The declaration, such as <c>int Count { public get; protected set; }</c>, or an empty string when
+        /// <paramref name="info"/> is <see langword="null"/> or has no public or protected accessor.
+        /// </returns>
         internal static string GetPropertyInfoString(Type type, PropertyInfo info)
         {
             if (info == null)
@@ -404,13 +424,16 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the declaration of a public or protected property or event accessor.
         /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <param name="method"></param>
-        /// <param name="spaceBefore"></param>
-        /// <returns></returns>
+        /// <param name="type">The type that declares the accessor.</param>
+        /// <param name="info">The accessor method, or <see langword="null"/>.</param>
+        /// <param name="method">The accessor keyword, such as <c>get</c>, <c>set</c>, <c>add</c>, or <c>remove</c>.</param>
+        /// <param name="spaceBefore"><see langword="true"/> to start the declaration with a space; otherwise, <see langword="false"/>. The default is <see langword="false"/>.</param>
+        /// <returns>
+        /// The declaration, such as <c>public virtual get;</c>, or an empty string when <paramref name="info"/> is
+        /// <see langword="null"/> or is neither public nor protected.
+        /// </returns>
         internal static string GetPropertyAccessorString(Type type, MethodInfo info, string method, bool spaceBefore = false)
         {
             if (info == null || (!info.IsProtected(type) && !info.IsPublic))
@@ -440,12 +463,15 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the parameter list of a method or an indexer.
         /// </summary>
-        /// <param name="parameters"></param>
-        /// <param name="asMethod"></param>
-        /// <param name="withNames"></param>
-        /// <returns></returns>
+        /// <param name="parameters">The parameters to write.</param>
+        /// <param name="asMethod"><see langword="true"/> to write a method's list in parentheses; <see langword="false"/> to write an indexer's list in square brackets.</param>
+        /// <param name="withNames"><see langword="true"/> to write each parameter's full declaration; <see langword="false"/> to write only each parameter's full type name.</param>
+        /// <returns>
+        /// The parameter list, such as <c>(int count, string name)</c>. An empty method list is <c>()</c>, and an empty indexer
+        /// list is an empty string.
+        /// </returns>
         internal static string GetParameterInfoString(IEnumerable<ParameterInfo> parameters, bool asMethod, bool withNames)
         {
             if (parameters.Count() == 0)
@@ -462,13 +488,14 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <summary>
         /// Gets the declaration of one parameter: its modifier, type, name, and default value.
         /// </summary>
-        /// <param name="info">The parameter.</param>
+        /// <param name="info">The parameter to write.</param>
         /// <returns>
         /// The declaration, such as <c>params int[] values</c> or <c>int count = 3</c>.
         /// </returns>
         /// <remarks>
-        /// <c>params</c> comes from <see cref="ParamArrayAttribute"/>, or from <c>ParamCollectionAttribute</c> for a C# 13 params
-        /// collection, which is matched by name because older frameworks do not define it. An optional parameter shows its default value.
+        /// The <c>params</c> modifier comes from <see cref="ParamArrayAttribute"/>, or from <c>ParamCollectionAttribute</c> for a
+        /// C# 13 params collection, which is matched by name because older frameworks do not define it. An optional parameter shows
+        /// its default value.
         /// </remarks>
         internal static string GetParameterInfoString(ParameterInfo info)
         {
@@ -489,10 +516,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the name of a type as a declaration shows it.
         /// </summary>
-        /// <param name="parameterType"></param>
-        /// <returns></returns>
+        /// <param name="parameterType">The type to name.</param>
+        /// <returns>
+        /// The C# keyword for a built-in type, such as <c>int</c>; the C# form of a generic type, such as
+        /// <c>System.Collections.Generic.List&lt;int&gt;</c>; the short name of a <c>System.Data</c> type; or otherwise the
+        /// full type name.
+        /// </returns>
         internal static string GetParameterTypeString(Type parameterType)
         {
             var name = parameterType.FullName ?? parameterType.Name;
@@ -523,10 +554,12 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the C# form of a type name, writing each generic type with its type arguments in angle brackets.
         /// </summary>
-        /// <param name="type"></param>
-        /// <returns></returns>
+        /// <param name="type">The type to name.</param>
+        /// <returns>
+        /// The name, such as <c>System.Collections.Generic.Dictionary&lt;string, int&gt;</c>.
+        /// </returns>
         internal static string GetGenericTypeName(Type type)
         {
             if (type.IsGenericType)
@@ -540,10 +573,13 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Gets the declaration string for a given type.
+        /// Gets the C#-like declaration of a public or protected type, including its base type and interfaces.
         /// </summary>
-        /// <param name="type">The type to get the declaration string for.</param>
-        /// <returns>A string that ought to look a lot like C#.</returns>
+        /// <param name="type">The type to declare.</param>
+        /// <returns>
+        /// The declaration, such as <c>public sealed class MyLib.Widget : IDisposable</c>, or an empty string when the type is
+        /// neither public nor protected.
+        /// </returns>
         internal static string GetTypeDeclarationString(Type type)
         {
             var visibility = string.Empty;
@@ -633,7 +669,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// Formats the default value of an optional parameter as C# would write it.
         /// </summary>
         /// <param name="info">An optional parameter that has a default value.</param>
-        /// <returns>The default value, such as <c>3</c>, <c>"text"</c>, <c>null</c>, <c>default</c>, or <c>MyEnum.Value</c>.</returns>
+        /// <returns>
+        /// The default value, such as <c>3</c>, <c>"text"</c>, <c>null</c>, <c>default</c>, or <c>MyEnum.Value</c>.
+        /// </returns>
         private static string GetDefaultValueString(ParameterInfo info)
         {
             var value = info.RawDefaultValue;
@@ -665,7 +703,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// Formats a list of type arguments or type parameters.
         /// </summary>
         /// <param name="arguments">The type arguments or type parameters.</param>
-        /// <returns>The list in angle brackets, such as <c>&lt;T, TKey&gt;</c>.</returns>
+        /// <returns>
+        /// The list in angle brackets, such as <c>&lt;T, TKey&gt;</c>.
+        /// </returns>
         private static string GetTypeArgumentsString(Type[] arguments)
         {
             return $"<{string.Join(", ", arguments.Select(GetParameterTypeString))}>";
@@ -674,8 +714,10 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <summary>
         /// Determines whether a parameter is declared <c>params</c>, as an array or as a C# 13 params collection.
         /// </summary>
-        /// <param name="info">The parameter.</param>
-        /// <returns><see langword="true"/> when the parameter is declared <c>params</c>.</returns>
+        /// <param name="info">The parameter to check.</param>
+        /// <returns>
+        /// <see langword="true"/> if the parameter is declared <c>params</c>; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsParams(ParameterInfo info)
         {
             return info.CustomAttributes.Any(attribute => attribute.AttributeType.FullName is ParamArrayAttributeName or ParamCollectionAttributeName);
@@ -684,8 +726,10 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <summary>
         /// Removes the arity suffixes the runtime adds to generic type names, such as the <c>`1</c> in <c>List`1</c>.
         /// </summary>
-        /// <param name="name">A type name.</param>
-        /// <returns>The name without arity suffixes.</returns>
+        /// <param name="name">The type name to clean.</param>
+        /// <returns>
+        /// The name without arity suffixes.
+        /// </returns>
         private static string RemoveGenericArity(string name)
         {
             return GenericArity.Replace(name, string.Empty);

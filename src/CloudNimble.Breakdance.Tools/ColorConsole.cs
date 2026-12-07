@@ -5,16 +5,19 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// Console Color Helper class that provides coloring to individual commands
+    /// Provides methods that write colored text to the console. This class cannot be inherited.
     /// </summary>
+    /// <remarks>
+    /// Each method restores the previous foreground color after it writes.
+    /// </remarks>
     public static partial class ColorConsole
     {
 
         /// <summary>
-        /// WriteLine with color
+        /// Writes a line of text in the specified color.
         /// </summary>
-        /// <param name="text"></param>
-        /// <param name="color"></param>
+        /// <param name="text">The text to write. A <see langword="null"/> or empty text writes an empty line.</param>
+        /// <param name="color">The foreground color, or <see langword="null"/> to use the current color.</param>
         public static void WriteLine(string text, ConsoleColor? color = null)
         {
             if (string.IsNullOrEmpty(text))
@@ -37,10 +40,10 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Writes out a line with a specific color as a string
+        /// Writes a line of text in the color with the specified name.
         /// </summary>
-        /// <param name="text">Text to write</param>
-        /// <param name="color">A console color. Must match ConsoleColors collection names (case insensitive)</param>
+        /// <param name="text">The text to write. A <see langword="null"/> or empty text writes an empty line.</param>
+        /// <param name="color">The name of a <see cref="ConsoleColor"/> value, compared without regard to case. An empty or unknown name uses the current color.</param>
         public static void WriteLine(string text, string color)
         {
             if (string.IsNullOrEmpty(text))
@@ -66,10 +69,10 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Write with color
+        /// Writes text, without a line break, in the specified color.
         /// </summary>
-        /// <param name="text"></param>
-        /// <param name="color"></param>
+        /// <param name="text">The text to write. A <see langword="null"/> or empty text writes nothing.</param>
+        /// <param name="color">The foreground color, or <see langword="null"/> to use the current color.</param>
         public static void Write(string text, ConsoleColor? color = null)
         {
             if (string.IsNullOrEmpty(text))
@@ -91,10 +94,10 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Writes out a line with color specified as a string
+        /// Writes text, without a line break, in the color with the specified name.
         /// </summary>
-        /// <param name="text">Text to write</param>
-        /// <param name="color">A console color. Must match ConsoleColors collection names (case insensitive)</param>
+        /// <param name="text">The text to write. A <see langword="null"/> or empty text writes nothing.</param>
+        /// <param name="color">The name of a <see cref="ConsoleColor"/> value, compared without regard to case. An empty or unknown name uses the current color.</param>
         public static void Write(string text, string color)
         {
             if (string.IsNullOrEmpty(text))
@@ -121,16 +124,20 @@ namespace CloudNimble.Breakdance.Tools
         #region Wrappers and Templates
 
         /// <summary>
-        /// Writes a line of header text wrapped in a in a pair of lines of dashes:
-        /// ----------- 
-        /// Header Text 
-        /// ----------- 
-        /// and allows you to specify a color for the header. The dashes are colored
+        /// Writes a header line between two rules of the same length.
         /// </summary>
-        /// <param name="headerText">Header text to display</param>
-        /// <param name="wrapperChar">wrapper character (-)</param>
-        /// <param name="headerColor">Color for header text (yellow)</param>
-        /// <param name="dashColor">Color for dashes (gray)</param>
+        /// <param name="headerText">The header text. A <see langword="null"/> or empty text writes nothing.</param>
+        /// <param name="wrapperChar">The character the rules are made of. The default is <c>-</c>.</param>
+        /// <param name="headerColor">The color of the header text. The default is <see cref="ConsoleColor.Yellow"/>.</param>
+        /// <param name="dashColor">The color of the rules. The default is <see cref="ConsoleColor.DarkGray"/>.</param>
+        /// <example>
+        /// <code>
+        /// ColorConsole.WriteWrappedHeader("Header Text");
+        /// // -----------
+        /// // Header Text
+        /// // -----------
+        /// </code>
+        /// </example>
         public static void WriteWrappedHeader(string headerText,
                                                 char wrapperChar = '-',
                                                 ConsoleColor headerColor = ConsoleColor.Yellow,
@@ -146,11 +153,18 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Allows a string to be written with embedded color values using:
-        /// This is [red]Red[/red] text and this is [cyan]Blue[/cyan] text
+        /// Writes a line of text in which <c>[color]...[/color]</c> blocks are written in the named color.
         /// </summary>
-        /// <param name="text">Text to display</param>
-        /// <param name="baseTextColor">Base text color</param>
+        /// <param name="text">The text to write. A <see langword="null"/> or empty text writes an empty line.</param>
+        /// <param name="baseTextColor">The color of the text outside the blocks, or <see langword="null"/> to use the current color.</param>
+        /// <example>
+        /// <code>
+        /// ColorConsole.WriteEmbeddedColorLine("This is [red]red[/red] text and this is [cyan]cyan[/cyan] text.");
+        /// </code>
+        /// </example>
+        /// <remarks>
+        /// Color names are <see cref="ConsoleColor"/> names, compared without regard to case. A block with an unknown name is written in the current color.
+        /// </remarks>
         public static void WriteEmbeddedColorLine(string text, ConsoleColor? baseTextColor = null)
         {
             baseTextColor ??= Console.ForegroundColor;
@@ -199,36 +213,36 @@ namespace CloudNimble.Breakdance.Tools
         #region Success, Error, Info, Warning Wrappers
 
         /// <summary>
-        /// Write a Success Line - green
+        /// Writes a success line in green.
         /// </summary>
-        /// <param name="text">Text to write out</param>
+        /// <param name="text">The text to write.</param>
         public static void WriteSuccess(string text)
         {
             WriteLine(text, ConsoleColor.Green);
         }
 
         /// <summary>
-        /// Write a Error Line - Red
+        /// Writes an error line in red.
         /// </summary>
-        /// <param name="text">Text to write out</param>
+        /// <param name="text">The text to write.</param>
         public static void WriteError(string text)
         {
             WriteLine(text, ConsoleColor.Red);
         }
 
         /// <summary>
-        /// Write a Warning Line - Yellow
+        /// Writes a warning line in dark yellow.
         /// </summary>
-        /// <param name="text">Text to Write out</param>
+        /// <param name="text">The text to write.</param>
         public static void WriteWarning(string text)
         {
             WriteLine(text, ConsoleColor.DarkYellow);
         }
 
         /// <summary>
-        /// Write a Info Line - dark cyan
+        /// Writes an informational line in dark cyan.
         /// </summary>
-        /// <param name="text">Text to write out</param>
+        /// <param name="text">The text to write.</param>
         public static void WriteInfo(string text)
         {
             WriteLine(text, ConsoleColor.DarkCyan);

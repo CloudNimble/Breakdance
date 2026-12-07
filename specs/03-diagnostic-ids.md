@@ -110,8 +110,9 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK2001` | VSTest takeover | The project's `StartupObject` names a missing type or one with no suitable `Main` | Error | `BREAK0122` | Built |
 | `BREAK2002` | VSTest takeover | Baselines were requested but `BreakdanceEntryPoint` is `false`, so nothing is generated (§16 #9) | Warning | None | Built |
 | `BREAK2100` | Microsoft.Testing.Platform entry points | No code in an MTP project calls, or makes a delegate from, `AddSelfRegisteredExtensions` or `BreakdanceForMtp.AddExtensions`, so `Main` never registers Breakdance | Warning | `BREAK0120` | Built |
-| `BREAK3000` | Opt-in values | A `BreakdancePublicApi` value or `Filter` is empty, has an empty entry, or has a character no type name can have | Error | `BREAK0112` | Built |
+| `BREAK3000` | Opt-in values | A `BreakdancePublicApi` value or `Filter` has an empty entry or a character no type name can have, or a `Filter` is empty. An empty metadata value marks nothing (user decision: MSBuild cannot tell it from no metadata) | Error | `BREAK0112` | Built |
 | `BREAK3001` | Opt-in values | An assembly marked with `BreakdancePublicApi` is not one of the project's references, so its report cannot be written at compile time | Warning | (new) | Built |
+| `BREAK3002` | Opt-in values | A valid `BreakdancePublicApi` value or `Filter` selects no public type, so the generated test could only fail | Warning | (new) | Built |
 | `BREAK3100` | Attribute forms | The generic attribute in a project with a .NET Framework target | Warning | `BREAK0113` | Built |
 | `BREAK3101` | Attribute forms | The non-generic attribute in a project without a .NET Framework target | Warning | `BREAK0114` | Built |
 | `BREAK4000` | Requests | A request line error in a `.http` file | Error | `DOTHTTP001` | Built |
@@ -127,6 +128,7 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK5105` | Blazor | A WebAssembly Headless test asserts `CircuitProbe` activity | Warning | (new) | Built |
 | `BREAK7000` | Obsolete members | `[BreakdanceManifestGenerator]` is used; a code fix replaces it with `[BreakdanceBaseline]` | Warning | `CS0618` (and the proposed `BREAK0010`) | Built |
 | `BREAK7001` | Obsolete members | A class derives from `BreakdanceMSTestBase`; a code fix moves it to `BreakdanceTestBase` and the generated `CurrentTestContext` | Warning | (new) | Built |
+| `BREAK7002` | Obsolete members | `[BreakdanceTestAssembly]` is applied, in a C# file or through a project file `<AssemblyAttribute>` item; a code fix removes it | Error | (new) | Built |
 `BREAK7000` is the attribute's own `[Obsolete(DiagnosticId = "BREAK7000")]`, reported by the compiler, so it has no descriptor and no `AnalyzerReleases` entry. `DiagnosticId` exists only on .NET 5 and later, so `Breakdance.Assemblies` compiles `Polyfills/ObsoleteAttribute.cs` for net48 and netstandard2.0: the compiler recognizes an obsolete attribute by its full name and reads `DiagnosticId` from it, so consumers on .NET Framework get `BREAK7000` too (verified by a net48 consumer build). The polyfill shadows mscorlib's attribute inside that assembly, so those two builds suppress `CS0436`; the assembly's other `[Obsolete]` members still report `CS0618` because they set no id. The code fix is `CodeFixes/BreakdanceManifestGeneratorCodeFixProvider` in `CloudNimble.Breakdance.Analyzers`. Code fixes need `Microsoft.CodeAnalysis.Workspaces`, which the command-line compiler does not load, so Roslyn's `RS1038` warns against referencing it from an assembly with generators or analyzers. The project suppresses `RS1038` deliberately: a prototype showed a command-line build of a consumer still loads and runs the generators, because the compiler only loads the types it runs. The rule that keeps this safe is that no generator or analyzer code touches a Workspaces type.
 
 `BREAK0300` is raised the same way, by the `BreakdanceCheckDefaultTargetFramework` target, because only MSBuild can tell a value the developer set from the SDK's default.
@@ -134,6 +136,13 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 `BREAK2002` is raised by the `BreakdanceGenerateBaselines` target in `buildTransitive/Breakdance.Assemblies.targets` with MSBuild's `Warning` task, because only MSBuild knows that generation was requested. Like `BREAK7000` it has no descriptor and no `AnalyzerReleases` entry; its message follows the message rule, and `BuildTransitiveTargetsTests` checks it.
 
 `BREAK7001` is reported by `BreakdanceMSTestBaseAnalyzer` rather than by an `[Obsolete]` id: `dotnet format analyzers` applies code fixes only to analyzer diagnostics (verified: it ignored the same fix for the compiler-reported id), and `dotnet breakdance upgrade` relies on it to move every class off `BreakdanceMSTestBase` before it removes the package. `Breakdance.Extensions.MSTest2`'s `LogAndReturnMessageContentAsync` has a plain `[Obsolete]` (`CS0618`), so that package needs no `ObsoleteAttribute` polyfill; no source change is needed for it, because the generated method has the same signature and is generated only once the package is gone.
+
+`BREAK7002` is reported two ways under one id (user decision: obsolete as an error, with an analyzer and code fix for every form, and `dotnet breakdance upgrade` for project files):
+
+- The attribute's own `[Obsolete(..., true, DiagnosticId = "BREAK7002")]`, at every use. The polyfill gained the `(string, bool)` constructor for net48 and netstandard2.0; a net48 consumer build reports the error with the same id. For an `<AssemblyAttribute>` item the use is in the assembly info file MSBuild generates under `obj`, so the message also names the item.
+- `BreakdanceTestAssemblyAnalyzer`'s descriptor, only when the attribute was applied in a generated file, reported on `GeneratedCode.FindAnchor`'s file like `BREAK0400`, so the IDE offers the fix on a file the developer can edit. The command-line compiler runs no analyzers on a compilation that has errors (verified by a consumer build), so this copy appears only in the IDE.
+
+`CodeFixes/BreakdanceTestAssemblyCodeFixProvider` removes the attribute from a C# file (short, suffixed, qualified, or aliased; a shared list keeps its other attributes; dead `using`s go) or, for either diagnostic of the project-file form, removes the item from `Project.FilePath` through a custom `CodeActionOperation` (`RemoveTestAssemblyItemsOperation`), because a project file is not a workspace document. `dotnet format` applies only workspace changes, so `dotnet breakdance upgrade` removes the items itself, from every `*.csproj`, `Directory.Build.props` and `Directory.Build.targets` under the solution folder, with the same `TestAssemblyAttributeItems` class, which `Breakdance.Tools` compiles through a link. Items match by `Include` or `Update` (with or without the `Attribute` suffix and `global::`), whatever their `_ParameterN` children, in SDK-style and namespaced legacy project files; the rest of the file is kept byte for byte where XML allows (declaration, byte order mark, line endings).
 
 The next id in each sub-band:
 
@@ -148,7 +157,7 @@ The next id in each sub-band:
 | | Scheduling | `BREAK1200` |
 | Entry points | VSTest takeover | `BREAK2003` (`BREAK2000` is withdrawn and free) |
 | | Microsoft.Testing.Platform entry points | `BREAK2101` |
-| Public API baselines | Opt-in values | `BREAK3002` |
+| Public API baselines | Opt-in values | `BREAK3003` |
 | | Attribute forms | `BREAK3102` |
 | HTTP files | Requests | `BREAK4002` |
 | | Headers and bodies | `BREAK4102` |
@@ -157,7 +166,7 @@ The next id in each sub-band:
 | | Blazor | `BREAK5106` |
 | | Azurite | `BREAK5200` |
 | | DotHttp | `BREAK5300` |
-| API lifecycle | Obsolete members | `BREAK7001` |
+| API lifecycle | Obsolete members | `BREAK7003` |
 | | Experimental members | `BREAK7500` |
 
 ## DotHttp

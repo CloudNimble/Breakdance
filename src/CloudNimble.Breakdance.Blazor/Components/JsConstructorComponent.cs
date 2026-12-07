@@ -7,8 +7,8 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that calls <see cref="IJSRuntime.InvokeConstructorAsync(string, object[])"/> on first render
-    /// so a vendor can assert bUnit JSInterop against .NET 10 constructor interop.
+    /// Represents a probe component that calls <see cref="IJSRuntime.InvokeConstructorAsync(string, object[])"/> on first render,
+    /// so component vendors can verify bUnit JavaScript interop against .NET 10 constructor interop.
     /// </summary>
     /// <example>
     /// <code>
@@ -17,13 +17,16 @@ namespace CloudNimble.Breakdance.Blazor.Components
     /// JSInterop.VerifyInvoke(JsConstructorComponent.ConstructorIdentifier);
     /// </code>
     /// </example>
+    /// <remarks>
+    /// The component renders <c>created</c> once the constructor call returns a reference and <c>none</c> before that.
+    /// </remarks>
     public class JsConstructorComponent : ComponentBase
     {
 
         #region Fields
 
         /// <summary>
-        /// The JavaScript constructor identifier this probe invokes.
+        /// Represents the identifier of the JavaScript constructor the probe invokes.
         /// </summary>
         public const string ConstructorIdentifier = "Map";
 
@@ -32,13 +35,19 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Properties
 
         /// <summary>
-        /// The object reference returned by the constructor call, or <see langword="null"/> if the call was skipped or disconnected.
+        /// Gets the object reference returned by the constructor call.
         /// </summary>
+        /// <value>
+        /// The reference, or <see langword="null"/> if the call has not run or the JavaScript runtime was disconnected.
+        /// </value>
         public IJSObjectReference? Created { get; private set; }
 
         /// <summary>
-        /// The JS runtime used to invoke the constructor.
+        /// Gets or sets the JavaScript runtime used to invoke the constructor.
         /// </summary>
+        /// <value>
+        /// The injected <see cref="IJSRuntime"/>.
+        /// </value>
         [Inject]
         public IJSRuntime JS { get; set; } = null!;
 

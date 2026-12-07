@@ -7,28 +7,28 @@ namespace System.Net.Http
 {
 
     /// <summary>
-    /// Extension methods for making <see cref="HttpClient"/> a little more test-friendly.
+    /// Provides methods that make <see cref="HttpClient"/> a little more test-friendly. This class cannot be inherited.
     /// </summary>
     public static class Breakdance_WebApi_HttpClientExtensions
     {
 
         /// <summary>
-        /// Creates an <see cref="HttpRequestMessage"/> for the given configuration and executes it asynchronously through the HttpClient.
+        /// Asynchronously creates an <see cref="HttpRequestMessage"/> for the specified test request and sends it through the
+        /// client.
         /// </summary>
-        /// <param name="httpClient">The <see cref="HttpClient"/> instance to use.</param>
-        /// <param name="httpMethod">The <see cref="HttpMethod"/> to use for the request.</param>
-        /// <param name="host">
-        /// The hostname to use for this request. Defaults to "http://localhost", only change it if that collides with other services running on the local machine.
-        /// </param>
-        /// <param name="routePrefix">
-        /// The routePrefix corresponding to the route already mapped in MapRestierRoute or GetTestableConfiguration. Defaults to "api/test", only change it if absolutely necessary.
-        /// </param>
-        /// <param name="resource">The resource on the API to be requested.</param>
-        /// <param name="acceptHeader">The inbound MIME types to accept. Defaults to "application/json".</param>
-        /// <param name="payload"></param>
-        /// <param name="jsonSerializerSettings"></param>
-        /// <returns>An <see cref="HttpResponseMessage"/> containing the results of the attempted request.</returns>
-        /// <example> 
+        /// <param name="httpClient">The client that sends the request.</param>
+        /// <param name="httpMethod">The HTTP method of the request.</param>
+        /// <param name="host">The host to send the request to. The default is <see cref="WebApiConstants.Localhost"/> (<c>http://localhost/</c>); change it only if that collides with other services running on the local machine.</param>
+        /// <param name="routePrefix">The route prefix already mapped in <c>MapRestierRoute</c> or <see cref="WebApiTestHelpers.GetTestableConfiguration"/>. The default is <see cref="WebApiConstants.RoutePrefix"/> (<c>api/tests/</c>); change it only if absolutely necessary.</param>
+        /// <param name="resource">The resource on the API to request, or <see langword="null"/> for the route prefix itself.</param>
+        /// <param name="acceptHeader">The media types to accept, also used as the content type of <paramref name="payload"/>. The default is <see cref="WebApiConstants.DefaultAcceptHeader"/> (<c>application/json</c>).</param>
+        /// <param name="payload">The object serialized to JSON as the request body for a method that starts with "P", such as POST, PUT, or PATCH, or <see langword="null"/> for no body.</param>
+        /// <param name="jsonSerializerSettings">The settings used to serialize <paramref name="payload"/>, or <see langword="null"/> to ignore <see langword="null"/> values and write dates as <c>yyyy-MM-ddTHH:mm:ssZ</c>.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the response to the request.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="httpClient"/> or <paramref name="httpMethod"/> is <see langword="null"/>.</exception>
+        /// <example>
         /// This sample shows the simplest way to create a testable <see cref="HttpClient"/> and execute a test request, using MSTest and FluentAssertions.
         /// <code>
         /// [TestClass]
@@ -38,7 +38,7 @@ namespace System.Net.Http
         ///     public async Task TestApi_Companies_ReturnsResults()
         ///     {
         ///         var httpClient = WebApiTestHelpers.GetTestableHttpClient();
-        ///         var result = await httpClient.ExecuteTestRequest(HttpMethods.Get, resource = "/Companies");
+        ///         var result = await httpClient.ExecuteTestRequest(HttpMethod.Get, resource: "/Companies");
         ///         result.Should().NotBeNull();
         ///         result.StatusCode.Should().Be(HttpStatusCode.OK);
         ///         var content = await result.Content.ReadAsStringAsync();

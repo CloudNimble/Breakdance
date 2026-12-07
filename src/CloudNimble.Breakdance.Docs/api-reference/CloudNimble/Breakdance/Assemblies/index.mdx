@@ -6,26 +6,77 @@ mode: wide
 keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants', 'BreakdanceBaselineAttribute', 'BreakdanceManifestGeneratorAttribute', 'BreakdancePublicApiAttribute', 'BreakdanceTestAssemblyAttribute', 'BreakdanceTestBase', 'MemberComparer', 'ObjectTypeComparer', 'TypeComparer']
 ---
 
+## Summary
+
+`CloudNimble.Breakdance.Assemblies` is the core of Breakdance, and every other Breakdance package depends on it. It
+holds:
+
+- `BreakdanceTestBase`, the base class that keeps an `IHost` with configuration, logging, and a dependency injection
+  container, for any test framework.
+- The baseline attributes: `[BreakdanceBaseline]` marks a method that writes baseline files, and
+  `[BreakdancePublicApi<T>]` or `[BreakdancePublicApi(typeof(T))]` asks for a generated Public API baseline and test.
+- `PublicApiBaselineHelpers` and `PublicApiHelpers`, which read, write, and build Public API reports.
+- `PrivateObject` and `PrivateType`, for reaching non-public members when a test must.
+
+The *Breakdance.Assemblies* package also ships Breakdance's analyzers and source generators, its
+Microsoft.Testing.Platform extension, and the MSBuild integration in `buildTransitive`. Projects that reference any
+Breakdance package get them, which is what generates `CurrentTestContext`, the baseline runner, and the Public API tests.
+
+&lt;Warning&gt;
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/breakdance-diagnostics#break7000)). Use
+  `[BreakdanceBaseline]` instead.
+&lt;/Warning&gt;
+
+## Usage
+
+Install the package in your test project:
+
+```bash
+dotnet add package Breakdance.Assemblies
+```
+
+Derive test classes from `BreakdanceTestBase`, register services in the constructor, and build the host in setup:
+
+```csharp
+[TestClass]
+public class WidgetTests : BreakdanceTestBase
+{
+    public WidgetTests()
+    {
+        TestHostBuilder.ConfigureServices(services => services.AddSingleton<WidgetService>());
+    }
+
+    [TestInitialize]
+    public void Setup() => TestSetup();
+
+    [TestMethod]
+    public void WidgetService_Resolves() => GetService<WidgetService>().Should().NotBeNull();
+}
+```
+
+Write baselines from `[BreakdanceBaseline]` methods and generate them with `dotnet breakdance generate`. The
+[Quickstart](/quickstart) walks through both, and [Baselines](/guides/baselines) covers generation in depth.
+
 ## Types
 
 ### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
 
 | Name | Summary |
 | ---- | ------- |
-| [AssemblyConstants](/api-reference/CloudNimble/Breakdance/Assemblies/AssemblyConstants) |  |
+| [AssemblyConstants](/api-reference/CloudNimble/Breakdance/Assemblies/AssemblyConstants) | Provides the C# keywords and punctuation that Breakdance uses to write readable type and member signatures. This class  cannot be inherited. |
 | [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute) | Marks a method that writes baseline files for tests to compare against. |
-| [BreakdanceManifestGeneratorAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceManifestGeneratorAttribute) | Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs. |
+| [BreakdanceManifestGeneratorAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceManifestGeneratorAttribute) | Marks a method that generates a manifest file that is used to test functional outputs. |
 | [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares a type for a generated Public API baseline and verification test, in test projects that  target .NET Framework. |
 | [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares *T* for a generated Public API baseline and verification test. |
-| [BreakdanceTestAssemblyAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute) | Marks an assembly as a Breakdance test assembly. |
-| [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) | A base class for unit tests that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a Dependency Injection container. |
-| [MemberComparer](/api-reference/CloudNimble/Breakdance/Assemblies/MemberComparer) | Legacy class used to compare members. |
-| [ObjectTypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/ObjectTypeComparer) | Legacy class used to compare types. |
-| [TypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/TypeComparer) | Legacy class used to compare members. |
-| [MemberDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/MemberDefinition) | Allows for the storage of metadata information for a specific type member. |
-| [TypeDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/TypeDefinition) |  |
-| [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) | This class represents the live NON public INTERNAL object in the system |
-| [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) | This class represents a private class for the Private Accessor functionality. |
-| [PublicApiBaselineHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers) | Writes and reads Public API surface baselines that are portable between machines. |
-| [PublicApiHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers) |  |
+| [BreakdanceTestAssemblyAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute) | Marked an assembly as a Breakdance test assembly. Breakdance no longer reads it, and using it fails the build. |
+| [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) | Defines the core behavior of a test class that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a dependency  injection container, and provides a base for test classes in any test framework. |
+| [MemberComparer](/api-reference/CloudNimble/Breakdance/Assemblies/MemberComparer) | Compares the members of a type so a Public API report lists them in a stable order. This class cannot be inherited. |
+| [ObjectTypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/ObjectTypeComparer) | Compares objects by the full names of their types, so a Public API report lists attributes in a stable order. This class  cannot be inherited. |
+| [TypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/TypeComparer) | Compares types so a Public API report lists them in a stable order. This class cannot be inherited. |
+| [MemberDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/MemberDefinition) | Represents one member of a type in a Public API report: its declaration and its attributes. |
+| [TypeDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/TypeDefinition) | Represents one type in a Public API report: its declaration, its attributes, and its members. |
+| [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) | Provides access to the non-public fields, properties, and methods of an object, so tests can reach members they could  not otherwise call. |
+| [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) | Provides access to the non-public static fields, properties, and methods of a type, so tests can reach members they  could not otherwise call. |
+| [PublicApiBaselineHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers) | Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot  be inherited. |
+| [PublicApiHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers) | Provides methods that write the public API surface of assemblies as readable reports, found through reflection. |
 

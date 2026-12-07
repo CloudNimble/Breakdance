@@ -2,23 +2,23 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Represents the current state of the parser state machine.
+    /// Specifies the states of the .http file parser's state machine.
     /// </summary>
     internal enum ParserState
     {
 
         /// <summary>
-        /// Initial state, looking for variables, comments, or request lines.
+        /// The initial state, in which the parser looks for variables, comments, or request lines.
         /// </summary>
         Start,
 
         /// <summary>
-        /// Parsing request headers until an empty line is encountered.
+        /// The header state, in which the parser reads request headers until it reaches an empty line.
         /// </summary>
         InHeaders,
 
         /// <summary>
-        /// Parsing request body until end of file or request separator.
+        /// The body state, in which the parser reads the request body until the end of the file or the next request separator.
         /// </summary>
         InBody
 

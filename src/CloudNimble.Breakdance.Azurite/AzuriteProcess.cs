@@ -9,7 +9,7 @@ namespace CloudNimble.Breakdance.Azurite
 {
 
     /// <summary>
-    /// Owns one Azurite Node.js process: starts it, captures everything it writes, and stops it.
+    /// Provides ownership of one Azurite Node.js process: starts it, captures everything it writes, and stops it. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -43,13 +43,19 @@ namespace CloudNimble.Breakdance.Azurite
         #region Properties
 
         /// <summary>
-        /// Gets the exit code of the process, or null while it is still running.
+        /// Gets the exit code of the process.
         /// </summary>
+        /// <value>
+        /// The exit code, or <see langword="null"/> while the process is still running.
+        /// </value>
         public int? ExitCode => HasExited ? _process.ExitCode : null;
 
         /// <summary>
-        /// Gets whether the process has exited.
+        /// Gets a value that indicates whether the process has exited.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if the process has exited; otherwise, <see langword="false"/>.
+        /// </value>
         public bool HasExited
         {
             get
@@ -69,6 +75,9 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Gets everything the process has written to standard error so far.
         /// </summary>
+        /// <value>
+        /// The captured standard error text.
+        /// </value>
         public string StandardError
         {
             get
@@ -83,6 +92,9 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Gets everything the process has written to standard output so far, preceded by any diagnostic notes.
         /// </summary>
+        /// <value>
+        /// The diagnostic notes followed by the captured standard output text.
+        /// </value>
         public string StandardOutput
         {
             get
@@ -102,7 +114,7 @@ namespace CloudNimble.Breakdance.Azurite
         /// Initializes a new instance of the <see cref="AzuriteProcess"/> class.
         /// </summary>
         /// <param name="process">The process to own. It has not been started yet.</param>
-        /// <param name="onOutputLine">Called with each non-empty line the process writes to standard output.</param>
+        /// <param name="onOutputLine">A callback that receives each non-empty line the process writes to standard output.</param>
         private AzuriteProcess(Process process, Action<string> onOutputLine)
         {
             _process = process;
@@ -133,11 +145,15 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Starts a process and begins capturing its output.
         /// </summary>
-        /// <param name="startInfo">Describes the process to start. Output redirection and window settings are set here.</param>
-        /// <param name="onOutputLine">Called with each non-empty line the process writes to standard output.</param>
-        /// <param name="notes">Diagnostic lines to place at the top of the captured standard output.</param>
-        /// <returns>The running process.</returns>
-        /// <exception cref="InvalidOperationException">The executable could not be started.</exception>
+        /// <param name="startInfo">The description of the process to start. This method sets its output redirection and window settings.</param>
+        /// <param name="onOutputLine">A callback that receives each non-empty line the process writes to standard output.</param>
+        /// <param name="notes">An array that contains diagnostic lines to place at the top of the captured standard output.</param>
+        /// <returns>
+        /// The running process.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The executable could not be started.
+        /// </exception>
         public static AzuriteProcess Start(ProcessStartInfo startInfo, Action<string> onOutputLine, params string[] notes)
         {
             ArgumentNullException.ThrowIfNull(startInfo);
@@ -210,9 +226,11 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Kills the process if it is still running, then waits until it has exited and its output has been captured.
+        /// Asynchronously kills the process if it is still running, then waits until it has exited and its output has been captured.
         /// </summary>
-        /// <returns>A task that completes when the process is gone.</returns>
+        /// <returns>
+        /// A task that completes when the process is gone.
+        /// </returns>
         public async Task StopAsync()
         {
             if (_disposed)
@@ -236,9 +254,11 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Waits until everything the process wrote before exiting has been captured.
+        /// Asynchronously waits until everything the process wrote before exiting has been captured.
         /// </summary>
-        /// <returns>A task that completes when both output streams have closed, or after a short timeout.</returns>
+        /// <returns>
+        /// A task that completes when both output streams have closed, or after a short timeout.
+        /// </returns>
         /// <remarks>
         /// A process can be observed as exited before its last lines have been read. Anything that decides what went
         /// wrong from the captured output, such as recognizing a port conflict, has to wait for this first.
@@ -284,8 +304,8 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Records one line of output, or the end of a stream.
         /// </summary>
-        /// <param name="line">The line that was read, or null when the stream has closed.</param>
-        /// <param name="isError">True for standard error, false for standard output.</param>
+        /// <param name="line">The line that was read, or <see langword="null"/> when the stream has closed.</param>
+        /// <param name="isError"><see langword="true"/> for standard error; <see langword="false"/> for standard output.</param>
         private void HandleLine(string line, bool isError)
         {
             if (line is null)
@@ -348,7 +368,7 @@ namespace CloudNimble.Breakdance.Azurite
         /// Reads a redirected stream line by line on a dedicated background thread until it closes.
         /// </summary>
         /// <param name="reader">The redirected stream to read.</param>
-        /// <param name="isError">True for standard error, false for standard output.</param>
+        /// <param name="isError"><see langword="true"/> for standard error; <see langword="false"/> for standard output.</param>
         private void StartReaderThread(System.IO.StreamReader reader, bool isError)
         {
             var thread = new Thread(() =>

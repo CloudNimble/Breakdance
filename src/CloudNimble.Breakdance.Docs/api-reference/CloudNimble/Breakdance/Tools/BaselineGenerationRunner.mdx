@@ -1,6 +1,6 @@
 ---
 title: BaselineGenerationRunner
-description: "Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once."
+description: "Provides a method that generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once. This class cannot be inheri..."
 icon: bolt
 tag: "STATIC"
 keywords: ['BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools.BaselineGenerationRunner', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,7 +20,8 @@ CloudNimble.Breakdance.Tools.BaselineGenerationRunner
 
 ## Summary
 
-Generates the baselines of the Breakdance test projects in a solution by running `dotnet test` on it once.
+Provides a method that generates the baselines of the Breakdance test projects in a solution by running `dotnet test`
+on it once. This class cannot be inherited.
 
 ## Remarks
 
@@ -39,7 +40,7 @@ line each test application's generated code writes. Output is streamed to the co
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RunAsync
 
-Runs `dotnet test` on a solution with baseline generation turned on.
+Asynchronously runs `dotnet test` on a solution with baseline generation turned on.
 
 #### Syntax
 
@@ -51,14 +52,21 @@ public static System.Threading.Tasks.Task<(int ExitCode, System.Collections.Gene
 
 | Name | Type | Description |
 |------|------|-------------|
-| `solutionPath` | `string` | The solution file (`.sln`, `.slnx`, or `.slnf`). |
+| `solutionPath` | `string` | The path of the solution file (`.sln`, `.slnx`, or `.slnf`). |
 | `configuration` | `string` | The build configuration, such as `Debug`. |
-| `useTestingPlatform` | `bool` | Whether `dotnet test` runs in Microsoft.Testing.Platform mode (see [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector)). |
-| `cancellationToken` | `System.Threading.CancellationToken` | Stops waiting for the process and ends it. |
+| `useTestingPlatform` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if `dotnet test` runs in Microsoft.Testing.Platform mode; [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if it runs in VSTest mode. [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector) tells which. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. Cancelling stops waiting and ends the process tree. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<(int ExitCode, System.Collections.Generic.IReadOnlyList<string> Succeeded, System.Collections.Generic.IReadOnlyList<string> Failed)>`
-The `dotnet test` exit code, and the test applications whose baseline generation succeeded or failed, each named
-as `Assembly (tfm)`.
+A task object that, when awaited, produces the `dotnet test` exit code and the test applications whose baseline
+generation succeeded or failed, each named as `Assembly (tfm)`.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *solutionPath* or *configuration* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
+| `FileNotFoundException` | *solutionPath* does not exist. |
 

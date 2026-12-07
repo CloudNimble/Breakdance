@@ -1,6 +1,6 @@
 ---
 title: DirectoryBuildTargetsWriter
-description: "Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated with `-p:BreakdanceGenerate=true`, as ..."
+description: "Provides methods that add, update, or remove the Breakdance block in a solution's `Directory.Build.targets`. This class cannot be inherited. When baselines a..."
 icon: bolt
 tag: "STATIC"
 keywords: ['DirectoryBuildTargetsWriter', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsWriter', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,9 +20,9 @@ CloudNimble.Breakdance.Tools.DirectoryBuildTargetsWriter
 
 ## Summary
 
-Adds, updates, or removes the Breakdance block in a solution's `Directory.Build.targets`. When baselines are generated
-with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate` does in VSTest mode, the block keeps test
-projects that do not use Breakdance from running their tests. VSTest mode still builds them.
+Provides methods that add, update, or remove the Breakdance block in a solution's `Directory.Build.targets`. This class
+cannot be inherited. When baselines are generated with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate`
+does in VSTest mode, the block keeps test projects that do not use Breakdance from running their tests. VSTest mode still builds them.
 
 ## Remarks
 
@@ -53,12 +53,12 @@ public static CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange Remove(st
 
 | Name | Type | Description |
 |------|------|-------------|
-| `folder` | `string` | The folder, normally the solution's. |
+| `folder` | `string` | The folder that holds the file, normally the solution's. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange`
-What was done to the file; [DirectoryBuildTargetsChange.Unchanged](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) when there was no block.
+One of the enumeration values that specifies what was done to the file; [DirectoryBuildTargetsChange.Unchanged](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) when there was no block.
 
 #### Exceptions
 
@@ -89,12 +89,12 @@ public static CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange Write(str
 
 | Name | Type | Description |
 |------|------|-------------|
-| `folder` | `string` | The folder, normally the solution's. |
+| `folder` | `string` | The folder that holds the file, normally the solution's. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange`
-What was done to the file.
+One of the enumeration values that specifies what was done to the file.
 
 #### Exceptions
 

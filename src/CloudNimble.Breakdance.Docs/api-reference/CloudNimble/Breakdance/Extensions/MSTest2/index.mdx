@@ -6,11 +6,31 @@ mode: wide
 keywords: ['CloudNimble.Breakdance.Extensions.MSTest2', 'namespace', 'BreakdanceMSTestBase']
 ---
 
+## Summary
+
+&lt;Warning&gt;
+  Breakdance.Extensions.MSTest2 is obsolete. `BreakdanceMSTestBase` ([BREAK7001](/breakdance-diagnostics#break7001))
+  and its `LogAndReturnMessageContentAsync` extension (`CS0618`) are replaced by code Breakdance generates in every test
+  project. Derive from `BreakdanceTestBase` and use `CurrentTestContext` instead.
+&lt;/Warning&gt;
+
+`CloudNimble.Breakdance.Extensions.MSTest2` gave MSTest test classes a populated `TestContext` through a base class.
+Breakdance now generates `CurrentTestContext` in every test project, typed to its test framework, so any class reaches
+the current test's context without a special base class. To move a solution off this package, run:
+
+```bash
+dotnet breakdance upgrade
+```
+
+It moves every class off `BreakdanceMSTestBase`, then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies
+at the same version in every project file under the solution's folder. See
+[Upgrading from Breakdance.Extensions.MSTest2](/guides/test-context#upgrading-from-breakdance-extensions-mstest2).
+
 ## Types
 
 ### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
 
 | Name | Summary |
 | ---- | ------- |
-| [BreakdanceMSTestBase](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase) | A base class for testing that provides an MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext). |
+| [BreakdanceMSTestBase](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase) | Provides a base for MSTest test classes that exposes the MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext). |
 

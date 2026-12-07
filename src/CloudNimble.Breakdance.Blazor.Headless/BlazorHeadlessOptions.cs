@@ -5,20 +5,34 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// Singleton the root <c>App</c> component reads for <c>@rendermode</c>.
-    /// Set by <see cref="BlazorHeadlessBreakdanceTestBase.UseClientAssembly{TClient}"/> before setup.
+    /// Represents the options, registered as a singleton, that the root <c>App</c> component reads to choose its <c>@rendermode</c>. This class cannot be inherited.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// @inject BlazorHeadlessOptions Options
+    /// &lt;Routes @rendermode="Options.RootRenderMode" /&gt;
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// <see cref="BlazorHeadlessBreakdanceTestBase.UseClientAssembly{TClient}"/> sets <see cref="Mode"/> before setup.
+    /// </remarks>
     public sealed class BlazorHeadlessOptions
     {
 
         /// <summary>
-        /// The runtime this document should use.
+        /// Gets or sets the interactive runtime the document uses.
         /// </summary>
+        /// <value>
+        /// One of the enumeration values that specifies the runtime. The default is <see cref="InteractiveMode.Server"/>.
+        /// </value>
         public InteractiveMode Mode { get; set; } = InteractiveMode.Server;
 
         /// <summary>
-        /// Blazor render mode matching <see cref="Mode"/>.
+        /// Gets the Blazor render mode that matches <see cref="Mode"/>.
         /// </summary>
+        /// <value>
+        /// <see cref="RenderMode.InteractiveServer"/>, <see cref="RenderMode.InteractiveWebAssembly"/>, or <see cref="RenderMode.InteractiveAuto"/>.
+        /// </value>
         public IComponentRenderMode RootRenderMode => Mode switch
         {
             InteractiveMode.WebAssembly => Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveWebAssembly,

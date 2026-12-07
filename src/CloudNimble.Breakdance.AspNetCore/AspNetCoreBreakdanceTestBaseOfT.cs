@@ -6,16 +6,28 @@ namespace CloudNimble.Breakdance.AspNetCore
 {
 
     /// <summary>
-    /// A base class for building unit tests for AspNetCore APIs that automatically maintains a <see cref="TestServer"/> with configuration and a Dependency Injection containers for you.
+    /// Provides a base for ASP.NET Core API tests that maintains an in-memory <see cref="TestServer"/> configured by an application startup class.
     /// </summary>
-    /// <typeparam name="TStartup"></typeparam>
+    /// <typeparam name="TStartup">The startup class whose <c>ConfigureServices</c> and <c>Configure</c> methods configure the <see cref="TestServer"/>.</typeparam>
+    /// <example>
+    /// <code>
+    /// [TestClass]
+    /// public class OrdersApiTests : AspNetCoreBreakdanceTestBase&lt;Startup&gt;
+    /// {
+    ///     [TestInitialize]
+    ///     public void Setup() =&gt; TestSetup();
+    /// }
+    /// </code>
+    /// </example>
     public class AspNetCoreBreakdanceTestBase<TStartup> : AspNetCoreBreakdanceTestBase where TStartup : class
     {
 
         /// <summary>
-        /// Creates a new <see cref="AspNetCoreBreakdanceTestBase"/> instance.
+        /// Initializes a new instance of the <see cref="AspNetCoreBreakdanceTestBase{TStartup}"/> class and registers <typeparamref name="TStartup"/> on the host builder.
         /// </summary>
-        /// <remarks>The call to .Configure() with no content is required to get a minimal, empty <see cref="IWebHost"/>.</remarks>
+        /// <remarks>
+        /// Registering the startup class gives the host a configured <see cref="IWebHost"/>, so no separate <c>Configure()</c> call is needed.
+        /// </remarks>
         public AspNetCoreBreakdanceTestBase() : base()
         {
             TestHostBuilder.UseStartup<TStartup>();

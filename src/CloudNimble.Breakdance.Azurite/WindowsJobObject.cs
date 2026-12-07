@@ -10,15 +10,15 @@ namespace CloudNimble.Breakdance.Azurite
 {
 
     /// <summary>
-    /// Manages a Windows Job Object that automatically terminates child processes when the parent process exits.
-    /// This ensures that spawned Azurite processes are cleaned up even if the test process crashes,
-    /// is killed, or terminated via Ctrl+C or debugger detach.
+    /// Provides a Windows Job Object that terminates its child processes when the parent process exits. This class cannot be inherited.
+    /// It ensures that spawned Azurite processes are cleaned up even if the test process crashes, is killed,
+    /// or is terminated by Ctrl+C or a debugger detach.
     /// </summary>
     /// <remarks>
-    /// Windows Job Objects with the JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE flag provide bulletproof
-    /// process cleanup that doesn't rely on finalizers, dispose patterns, or graceful shutdown.
-    /// When the last handle to the job object is closed (which happens automatically when the
-    /// .NET process exits), Windows terminates all processes assigned to the job.
+    /// A Windows Job Object with the <c>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</c> flag provides bulletproof
+    /// process cleanup that does not rely on finalizers, dispose patterns, or graceful shutdown.
+    /// When the last handle to the job object is closed, which happens automatically when the
+    /// .NET process exits, Windows terminates every process assigned to the job.
     /// </remarks>
     internal static class WindowsJobObject
     {
@@ -104,16 +104,21 @@ namespace CloudNimble.Breakdance.Azurite
         #region Public Methods
 
         /// <summary>
-        /// Gets whether Windows Job Objects are supported on the current platform.
+        /// Gets a value that indicates whether Windows Job Objects are supported on the current platform.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> on Windows; otherwise, <see langword="false"/>.
+        /// </value>
         public static bool IsSupported => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
         /// <summary>
-        /// Assigns a process to the shared job object.
-        /// The process will be automatically terminated when the parent .NET process exits.
+        /// Assigns a process to the shared job object, so it is terminated automatically when the parent .NET process exits.
         /// </summary>
         /// <param name="process">The process to assign to the job object.</param>
-        /// <returns>True if the process was successfully assigned, false otherwise.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the process was assigned; otherwise, <see langword="false"/>, including when the platform is not Windows,
+        /// the process is <see langword="null"/> or has exited, or the job object could not be created.
+        /// </returns>
         public static bool AssignProcess(Process process)
         {
             if (!IsSupported)
@@ -143,7 +148,7 @@ namespace CloudNimble.Breakdance.Azurite
         #region Private Methods
 
         /// <summary>
-        /// Ensures the job object is initialized.
+        /// Creates the shared job object with the kill-on-close limit, if it has not been created yet.
         /// </summary>
         private static void EnsureInitialized()
         {

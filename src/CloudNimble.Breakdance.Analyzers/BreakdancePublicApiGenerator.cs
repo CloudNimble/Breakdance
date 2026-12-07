@@ -157,7 +157,7 @@ namespace CloudNimble.Breakdance.Analyzers
                         GetReport(assemblyFileName, ref report);
                         if (string.IsNullOrEmpty(report))
                         {
-                            throw new global::System.InvalidOperationException("No Public API report was written for " + assemblyFileName + ": the project does not reference it (BREAK3001), or the filter '" + filter + "' selects no public type.");
+                            throw new global::System.InvalidOperationException("No Public API report was written for " + assemblyFileName + ": the project does not reference it (BREAK3001), or the filter '" + filter + "' selects no public type (BREAK3002).");
                         }
 
                         var baseline = {{BreakdanceNames.PublicApiBaselineHelpersTypeName}}.ReadBaseline(global::System.AppContext.BaseDirectory, targetFramework, assemblyFileName);
@@ -239,6 +239,13 @@ namespace CloudNimble.Breakdance.Analyzers
                     spc.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.PublicApiAssemblyNotReferenced, Location.None, missing.AssemblyFileName));
                 }
 
+                // The writer returns an empty report when the filter selects no public type, which the test could only fail on.
+                foreach (var empty in publicApiReports.Where(report => report.Report is { Length: 0 }))
+                {
+                    var filter = validReferences.First(reference => reference.AssemblyFileName == empty.AssemblyFileName).Filter;
+                    spc.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.PublicApiFilterSelectsNoType, Location.None, filter, empty.AssemblyFileName));
+                }
+
                 spc.AddSource(ReportsHintName, BuildReportsSource(publicApiReports));
 
                 var assemblyNames = string.Join(", ", validReferences.Select(reference => reference.AssemblyFileName));
@@ -313,7 +320,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Builds a C# identifier from an assembly file name: <c>My.Lib.dll</c> becomes <c>My_Lib</c>.
         /// </summary>
         /// <param name="assemblyFileName">The assembly's file name.</param>
-        /// <returns>A valid C# identifier.</returns>
+        /// <returns>
+        /// A valid C# identifier.
+        /// </returns>
         internal static string GetIdentifier(string assemblyFileName)
         {
             var name = new string(Path.GetFileNameWithoutExtension(assemblyFileName).Select(c => char.IsLetterOrDigit(c) || c == '_' ? c : '_').ToArray());
@@ -321,12 +330,16 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether a type with the given metadata name is visible to the compilation, in any referenced assembly.
+        /// Determines whether a type with the given metadata name is visible to the compilation, in any referenced assembly.
         /// </summary>
         /// <param name="compilation">The compilation being generated for.</param>
         /// <param name="metadataName">The type's metadata name.</param>
-        /// <returns><see langword="true"/> when at least one such type exists.</returns>
-        /// <remarks><c>GetTypeByMetadataName</c> returns <see langword="null"/> when two assemblies declare the type, so it is not used.</remarks>
+        /// <returns>
+        /// <see langword="true"/> if at least one such type exists; otherwise, <see langword="false"/>.
+        /// </returns>
+        /// <remarks>
+        /// <c>GetTypeByMetadataName</c> returns <see langword="null"/> when two assemblies declare the type, so it is not used.
+        /// </remarks>
         internal static bool HasType(Compilation compilation, string metadataName) =>
             !compilation.GetTypesByMetadataName(metadataName).IsEmpty;
 
@@ -334,7 +347,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Formats a value as a C# verbatim string literal, for the source both generators emit.
         /// </summary>
         /// <param name="value">The value to quote.</param>
-        /// <returns>The literal.</returns>
+        /// <returns>
+        /// The literal.
+        /// </returns>
         internal static string Literal(string value) => "@\"" + value.Replace("\"", "\"\"") + "\"";
 
         /// <summary>
@@ -342,7 +357,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// ignoring those whose filter is malformed.
         /// </summary>
         /// <param name="references">The marked references, in the order <see cref="CreateReferencesProvider"/> returns them.</param>
-        /// <returns>One reference per assembly file name.</returns>
+        /// <returns>
+        /// One reference per assembly file name.
+        /// </returns>
         /// <remarks>
         /// Both generators use this, so the baseline writer and the test always agree on the filter, even when an assembly is
         /// marked more than once: <c>ProjectReference</c> metadata wins over an attribute, and the first attribute over later ones.
@@ -358,7 +375,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Checks a <c>BreakdancePublicApi</c> value.
         /// </summary>
         /// <param name="filter">The metadata value.</param>
-        /// <returns>Why the value is malformed, or <see langword="null"/> when it is valid.</returns>
+        /// <returns>
+        /// Why the value is malformed, or <see langword="null"/> when it is valid.
+        /// </returns>
         internal static string? ValidateFilter(string filter)
         {
             if (string.IsNullOrWhiteSpace(filter))
@@ -397,7 +416,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="framework">The test framework the project references.</param>
         /// <param name="fluentAssertions">Whether the project references FluentAssertions.</param>
-        /// <returns>The assertion statement.</returns>
+        /// <returns>
+        /// The assertion statement.
+        /// </returns>
         private static string BuildAssertion(TestFramework framework, bool fluentAssertions)
         {
             if (fluentAssertions)
@@ -417,7 +438,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Builds the class that holds each marked assembly's Public API report, one constant per assembly.
         /// </summary>
         /// <param name="reports">The reports.</param>
-        /// <returns>The C# source.</returns>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
         /// <remarks>
         /// The generated tests and the baseline writers <see cref="BreakdanceBaselineGenerator"/> emits read these constants, so the
         /// report is written once, at compile time, and nothing loads the assembly at run time.
@@ -452,8 +475,12 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="targetFramework">The target framework being built.</param>
         /// <param name="framework">The test framework the project references: MSTest, NUnit, or xUnit.</param>
         /// <param name="fluentAssertions">Whether the project references FluentAssertions.</param>
-        /// <returns>The C# source.</returns>
-        /// <remarks>TUnit cannot discover this class; see <see cref="TUnitTestSource"/>.</remarks>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
+        /// <remarks>
+        /// TUnit cannot discover this class; see <see cref="TUnitTestSource"/>.
+        /// </remarks>
         private static string BuildTestSource(PublicApiReference reference, string className, string targetFramework, TestFramework framework, bool fluentAssertions)
         {
             var (classAttribute, methodAttribute) = framework switch
@@ -479,7 +506,7 @@ namespace CloudNimble.Breakdance.Analyzers
             sb.AppendLine($"        private const string AssemblyFileName = {Literal(reference.AssemblyFileName)};");
             sb.AppendLine($"        private const string Because = {Literal($"the public API of {reference.AssemblyFileName} must match its {targetFramework} baseline. {RegenerateHint}")};");
             sb.AppendLine($"        private const string Message = {Literal($"The public API of {reference.AssemblyFileName} differs from its {targetFramework} baseline. {RegenerateHint}")};");
-            sb.AppendLine($"        private const string NoReport = {Literal($"No Public API report was written for {reference.AssemblyFileName}: the project does not reference it (BREAK3001), or the filter '{reference.Filter}' selects no public type.")};");
+            sb.AppendLine($"        private const string NoReport = {Literal($"No Public API report was written for {reference.AssemblyFileName}: the project does not reference it (BREAK3001), or the filter '{reference.Filter}' selects no public type (BREAK3002).")};");
             sb.AppendLine($"        private const string TargetFramework = {Literal(targetFramework)};");
             sb.AppendLine();
             sb.AppendLine($"        /// <summary>Compares the Public API surface report of {reference.AssemblyFileName}, written at compile time, with its baseline.</summary>");
@@ -508,7 +535,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="references">The marked references.</param>
         /// <param name="targetFramework">The target framework being built.</param>
         /// <param name="fluentAssertions">Whether the project references FluentAssertions.</param>
-        /// <returns>The C# source, compiled only under the same symbol as <see cref="TUnitTestSource"/>.</returns>
+        /// <returns>
+        /// The C# source, compiled only under the same symbol as <see cref="TUnitTestSource"/>.
+        /// </returns>
         private static string BuildTUnitReferencesSource(IEnumerable<PublicApiReference> references, string targetFramework, bool fluentAssertions)
         {
             var sb = new StringBuilder();
@@ -563,7 +592,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="context">The generator initialization context.</param>
         /// <param name="attributeMetadataName">The metadata name of the generic or the non-generic attribute.</param>
-        /// <returns>One reference per attribute whose type resolves.</returns>
+        /// <returns>
+        /// One reference per attribute whose type resolves.
+        /// </returns>
         private static IncrementalValueProvider<ImmutableArray<PublicApiReference>> CreateAttributeReferencesProvider(IncrementalGeneratorInitializationContext context, string attributeMetadataName) =>
             context.SyntaxProvider.ForAttributeWithMetadataName(
                 attributeMetadataName,
@@ -592,7 +623,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="referencesOnly">A compilation of the project's references alone, shared with the test framework lookups.</param>
         /// <param name="metadataReferences">The project's metadata references.</param>
         /// <param name="cancellationToken">Cancels the work when the compilation changes again.</param>
-        /// <returns>One report per marked reference, in the same order.</returns>
+        /// <returns>
+        /// One report per marked reference, in the same order.
+        /// </returns>
         /// <remarks>
         /// An assembly is found by the file name of the reference the compiler loaded, which is how
         /// <see cref="PublicApiReference.AssemblyFileName"/> was found.
@@ -622,7 +655,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Finds the supported test frameworks the compilation references.
         /// </summary>
         /// <param name="compilation">The compilation being generated for.</param>
-        /// <returns>Every detected framework.</returns>
+        /// <returns>
+        /// Every detected framework.
+        /// </returns>
         private static TestFramework DetectTestFrameworks(Compilation compilation)
         {
             var frameworks = TestFramework.None;

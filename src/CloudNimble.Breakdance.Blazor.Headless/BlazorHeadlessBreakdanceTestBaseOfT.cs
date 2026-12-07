@@ -4,9 +4,9 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// A headless Blazor test base that maps <typeparamref name="TRoot"/> as the Razor Components root.
+    /// Provides a base for headless Blazor tests that maps <typeparamref name="TRoot"/> as the Razor Components root.
     /// </summary>
-    /// <typeparam name="TRoot">The root component, typically the test (or app) <c>App</c>.</typeparam>
+    /// <typeparam name="TRoot">The root component, typically the <c>App</c> of the app or the test project.</typeparam>
     /// <example>
     /// <code>
     /// public class HomeTests : BlazorHeadlessBreakdanceTestBase&lt;App&gt; { }
@@ -19,7 +19,7 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Constructors
 
         /// <summary>
-        /// Creates a new instance and registers <typeparamref name="TRoot"/> as the host root.
+        /// Initializes a new instance of the <see cref="BlazorHeadlessBreakdanceTestBase{TRoot}"/> class and registers <typeparamref name="TRoot"/> as the root component.
         /// </summary>
         public BlazorHeadlessBreakdanceTestBase()
         {

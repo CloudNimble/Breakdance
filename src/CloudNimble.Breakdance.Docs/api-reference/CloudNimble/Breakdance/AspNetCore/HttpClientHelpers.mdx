@@ -1,6 +1,6 @@
 ---
 title: HttpClientHelpers
-description: "Helper methods for dealing with [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage)."
+description: "Provides methods that build [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) instances for tests. This class c..."
 icon: bolt
 tag: "STATIC"
 keywords: ['HttpClientHelpers', 'CloudNimble.Breakdance.AspNetCore.HttpClientHelpers', 'CloudNimble.Breakdance.AspNetCore', 'class']
@@ -20,13 +20,13 @@ CloudNimble.Breakdance.AspNetCore.HttpClientHelpers
 
 ## Summary
 
-Helper methods for dealing with [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage).
+Provides methods that build [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) instances for tests. This class cannot be inherited.
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpRequestMessage
 
-Gets an [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) instance properly configured to be used to make test requests.
+Creates an [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) for a test request, with its Accept header and, for POST, PUT, and PATCH, a JSON body.
 
 #### Syntax
 
@@ -38,16 +38,22 @@ public static System.Net.Http.HttpRequestMessage GetTestableHttpRequestMessage(S
 
 | Name | Type | Description |
 |------|------|-------------|
-| `httpMethod` | `System.Net.Http.HttpMethod` | The [HttpMethod](https://learn.microsoft.com/dotnet/api/system.net.http.httpmethod) to use for the request. |
-| `host` | `string` | The hostname to use for this request. Defaults to "http://localhost", only change it if that collides with other services running on the local machine. |
-| `routePrefix` | `string` | The routePrefix corresponding to the route already mapped in MapRestierRoute or GetTestableConfiguration. Defaults to "api/test", only change it if absolutely necessary. |
-| `resource` | `string` | The resource on the API to be requested. |
-| `acceptHeader` | `string` | The inbound MIME types to accept. Defaults to "application/json". |
-| `payload` | `object` | - |
-| `jsonSerializerSettings` | `System.Text.Json.JsonSerializerOptions` | - |
+| `httpMethod` | `System.Net.Http.HttpMethod` | The HTTP method of the request. |
+| `host` | `string` | The scheme and host of the request URI. The default is [WebApiConstants.Localhost](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#localhost); change it only if that collides with another service on the machine. |
+| `routePrefix` | `string` | The route prefix already mapped by `MapRestierRoute` or `GetTestableConfiguration`. The default is [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix); change it only if absolutely necessary. |
+| `resource` | `string` | The path of the resource to request, relative to *routePrefix*. The default is an empty string. |
+| `acceptHeader` | `string` | The media type to accept and to send the body as. The default is [WebApiConstants.DefaultAcceptHeader](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#defaultacceptheader). |
+| `payload` | `object` | The object to serialize as the request body, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for no body. It is used only when the method starts with "P". |
+| `jsonSerializerSettings` | `System.Text.Json.JsonSerializerOptions` | The options used to serialize *payload*, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to omit [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) properties. |
 
 #### Returns
 
 Type: `System.Net.Http.HttpRequestMessage`
-An [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) that is ready to be sent through an HttpClient instance configured for the test.
+A request ready to send through an [HttpClient](/api-reference/System/Net/Http/HttpClient) configured for the test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *httpMethod* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

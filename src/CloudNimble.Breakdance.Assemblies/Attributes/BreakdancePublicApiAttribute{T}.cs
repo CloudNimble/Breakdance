@@ -37,9 +37,12 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Properties
 
         /// <summary>
-        /// Gets or sets which public types the baseline covers: <c>Assembly</c> (the default) for every public type, or
-        /// comma-separated full type names in which <c>*</c> matches any characters, such as <c>MyLib.Models.*,MyLib.Widget</c>.
+        /// Gets or sets which public types the baseline covers.
         /// </summary>
+        /// <value>
+        /// <c>Assembly</c> for every public type, or comma-separated full type names in which <c>*</c> matches any characters,
+        /// such as <c>MyLib.Models.*,MyLib.Widget</c>. The default is <c>Assembly</c>.
+        /// </value>
         public string Filter { get; set; } = PublicApiBaselineHelpers.AllTypesFilter;
 
         #endregion

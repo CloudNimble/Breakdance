@@ -10,23 +10,31 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Legacy class used to compare types.
+    /// Compares objects by the full names of their types, so a Public API report lists attributes in a stable order. This class
+    /// cannot be inherited.
     /// </summary>
-    /// <remarks>Should be rewritten or eliminated at our earliest possible convenience.</remarks>
+    /// <remarks>
+    /// Types in shallower namespaces sort first, then types are ordered by full name. This is a legacy class that is expected to
+    /// be rewritten or removed.
+    /// </remarks>
     sealed public class ObjectTypeComparer : IComparer, IComparer<object>
     {
 
         /// <summary>
-        /// 
+        /// Represents the shared instance of the comparer.
         /// </summary>
         public static readonly ObjectTypeComparer Default = new();
 
         /// <summary>
-        /// 
+        /// Compares two objects by the full names of their types.
         /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
-        /// <returns></returns>
+        /// <param name="x">The first object to compare.</param>
+        /// <param name="y">The second object to compare.</param>
+        /// <returns>
+        /// A negative number if <paramref name="x"/> sorts before <paramref name="y"/>, zero if their types have the same full
+        /// name, or a positive number if <paramref name="x"/> sorts after <paramref name="y"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
         public int Compare(object x, object y)
         {
 

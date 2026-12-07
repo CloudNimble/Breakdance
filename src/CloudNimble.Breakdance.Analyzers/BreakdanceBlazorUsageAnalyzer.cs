@@ -196,14 +196,14 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Private Methods
 
         /// <summary>
-        /// Whether <paramref name="symbol"/> has an attribute of <paramref name="attributeType"/>.
+        /// Determines whether <paramref name="symbol"/> has an attribute of <paramref name="attributeType"/>.
         /// </summary>
         private static bool HasAttribute(ISymbol symbol, INamedTypeSymbol? attributeType) =>
             attributeType is not null
             && symbol.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeType));
 
         /// <summary>
-        /// Whether <paramref name="type"/> or a source base, or the assembly, has <c>[DoNotParallelize]</c>.
+        /// Determines whether <paramref name="type"/> or a source base, or the assembly, has <c>[DoNotParallelize]</c>.
         /// </summary>
         private static bool HasDoNotParallelize(INamedTypeSymbol type, INamedTypeSymbol doNotParallelize)
         {
@@ -224,7 +224,7 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether <paramref name="type"/> is or derives from any of <paramref name="bases"/>.
+        /// Determines whether <paramref name="type"/> is or derives from any of <paramref name="bases"/>.
         /// </summary>
         private static bool IsOrDerivesFrom(INamedTypeSymbol type, params INamedTypeSymbol?[] bases)
         {
@@ -244,7 +244,7 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether <paramref name="method"/> is a test method of a supported framework.
+        /// Determines whether <paramref name="method"/> is a test method of a supported framework.
         /// </summary>
         private static bool IsTestMethod(
             IMethodSymbol method,

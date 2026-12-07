@@ -7,17 +7,20 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that injects a keyed service so a vendor can assert keyed DI through Breakdance and bUnit.
+    /// Represents a probe component that resolves a keyed service, so component vendors can verify keyed dependency injection through Breakdance and bUnit.
     /// </summary>
-    /// <typeparam name="TService">The keyed service type to inject.</typeparam>
+    /// <typeparam name="TService">The type of the keyed service to resolve.</typeparam>
     /// <example>
     /// <code>
     /// TestSetup();
     /// BUnitTestContext.Services.AddKeyedSingleton&lt;MyCatalog&gt;(KeyedCatalogComponent&lt;MyCatalog&gt;.ServiceKey);
     /// var cut = Render&lt;KeyedCatalogComponent&lt;MyCatalog&gt;&gt;();
-    /// cut.Instance.Catalog != null;
+    /// cut.Instance.Catalog.Should().NotBeNull();
     /// </code>
     /// </example>
+    /// <remarks>
+    /// The component renders <c>catalog</c> when the service resolves and <c>missing</c> otherwise.
+    /// </remarks>
     public class KeyedCatalogComponent<TService> : ComponentBase
         where TService : class
     {
@@ -25,7 +28,7 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Fields
 
         /// <summary>
-        /// The service key this probe requests.
+        /// Represents the service key the probe requests.
         /// </summary>
         public const string ServiceKey = "catalog";
 
@@ -34,13 +37,19 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Properties
 
         /// <summary>
-        /// The keyed service, or <see langword="null"/> when the key is not registered.
+        /// Gets the keyed service resolved during initialization.
         /// </summary>
+        /// <value>
+        /// The service registered under <see cref="ServiceKey"/>, or <see langword="null"/> when none is registered.
+        /// </value>
         public TService? Catalog { get; private set; }
 
         /// <summary>
-        /// The service provider used to resolve the keyed catalog.
+        /// Gets or sets the service provider used to resolve the keyed service.
         /// </summary>
+        /// <value>
+        /// The injected <see cref="IServiceProvider"/>.
+        /// </value>
         [Inject]
         public IServiceProvider Services { get; set; } = null!;
 

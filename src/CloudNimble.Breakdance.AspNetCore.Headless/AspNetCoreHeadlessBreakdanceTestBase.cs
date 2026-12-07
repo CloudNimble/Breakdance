@@ -21,15 +21,8 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
 {
 
     /// <summary>
-    /// Hosts an ASP.NET Core app on loopback Kestrel and drives it with Starling <see cref="PageSession"/>.
+    /// Provides a base for tests that host an ASP.NET Core app on loopback Kestrel and drive it with a headless Starling <see cref="PageSession"/>.
     /// </summary>
-    /// <remarks>
-    /// Set <see cref="ConfigureApp"/> (and optionally <see cref="ConfigureHost"/>) before
-    /// <see cref="TestSetupAsync"/>. Setup starts the host, navigates, and calls
-    /// <see cref="WaitUntilReadyAsync"/>. Tests then call <see cref="TypeAsync"/> and
-    /// <see cref="ClickAsync"/>; they do not manage the page session or the event loop.
-    /// Blazor Interactive Server tests inherit this type and wait for a circuit.
-    /// </remarks>
     /// <example>
     /// <code>
     /// [TestClass]
@@ -37,14 +30,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
     /// {
     ///     public HomeTests()
     ///     {
-    ///         ConfigureApp = app => app.MapGet("/", () => Results.Content(html, "text/html"));
+    ///         ConfigureApp = app =&gt; app.MapGet("/", () =&gt; Results.Content(html, "text/html"));
     ///     }
     ///
     ///     [TestInitialize]
-    ///     public Task SetupAsync() => TestSetupAsync();
+    ///     public Task SetupAsync() =&gt; TestSetupAsync();
     ///
     ///     [TestCleanup]
-    ///     public Task TearDownAsync() => TestTearDownAsync();
+    ///     public Task TearDownAsync() =&gt; TestTearDownAsync();
     ///
     ///     [TestMethod]
     ///     public async Task Home_ShowsHeading()
@@ -54,6 +47,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
     /// }
     /// </code>
     /// </example>
+    /// <remarks>
+    /// Set <see cref="ConfigureApp"/>, and optionally <see cref="ConfigureHost"/>, before
+    /// <see cref="TestSetupAsync"/>. Setup starts the host, navigates to it, and calls
+    /// <see cref="WaitUntilReadyAsync"/>. Tests then call methods such as <see cref="TypeAsync"/> and
+    /// <see cref="ClickAsync"/>; they do not manage the page session or the event loop.
+    /// Blazor Interactive Server tests inherit this type and also wait for a circuit.
+    /// </remarks>
     public class AspNetCoreHeadlessBreakdanceTestBase : BreakdanceTestBase
     {
 
@@ -68,42 +68,63 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Properties
 
         /// <summary>
-        /// Loopback URL of the Kestrel host after <see cref="TestSetupAsync"/>.
+        /// Gets the loopback URL of the running Kestrel host.
         /// </summary>
+        /// <value>
+        /// The base URL, ending in a slash, after <see cref="TestSetupAsync"/>; otherwise, <see langword="null"/>.
+        /// </value>
         public Uri? AppUrl { get; internal set; }
 
         /// <summary>
-        /// The <see cref="WebApplicationOptions.ApplicationName"/> used when the host is built.
-        /// Defaults to the test class assembly name.
+        /// Gets or sets the application name used when the host is built.
         /// </summary>
+        /// <value>
+        /// The <see cref="WebApplicationOptions.ApplicationName"/>, or <see langword="null"/> to use the name of the test class's assembly. The default is <see langword="null"/>.
+        /// </value>
         public string? ApplicationName { get; set; }
 
         /// <summary>
-        /// Configures the <see cref="WebApplication"/> after it is built and before it starts.
-        /// Map endpoints here.
+        /// Gets or sets the delegate that configures the <see cref="WebApplication"/> after it is built and before it starts.
         /// </summary>
+        /// <value>
+        /// A delegate that maps the app's endpoints and middleware, or <see langword="null"/> to leave the app unconfigured.
+        /// </value>
         public Action<WebApplication>? ConfigureApp { get; set; }
 
         /// <summary>
-        /// Configures the <see cref="WebApplicationBuilder"/> before the host is built.
+        /// Gets or sets the delegate that configures the <see cref="WebApplicationBuilder"/> before the host is built.
         /// </summary>
+        /// <value>
+        /// A delegate that registers services and host settings, or <see langword="null"/> to use the defaults.
+        /// </value>
         public Action<WebApplicationBuilder>? ConfigureHost { get; set; }
 
         /// <summary>
-        /// Whether a Starling page session is open.
+        /// Gets a value that indicates whether a Starling page session is open.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if a page session is open; otherwise, <see langword="false"/>.
+        /// </value>
         protected internal bool HasPage => page is not null;
 
         /// <summary>
-        /// The running Kestrel application, when the host has started.
+        /// Gets the running Kestrel application.
         /// </summary>
+        /// <value>
+        /// The started <see cref="WebApplication"/>, or <see langword="null"/> when the host is not running.
+        /// </value>
         internal WebApplication? HostApplication => app;
 
         /// <summary>
-        /// When true, Starling refuses document navigations the page starts (links, forms). Host
-        /// <see cref="GoToAsync"/>, <see cref="BackAsync"/> and <see cref="ReloadAsync"/> still load.
-        /// Set this before <see cref="TestSetupAsync"/>.
+        /// Gets or sets a value that indicates whether Starling refuses document navigations that the page itself starts, such as links and form posts.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> to keep the current document when the page starts a navigation; otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+        /// </value>
+        /// <remarks>
+        /// Navigations from <see cref="GoToAsync"/>, <see cref="BackAsync"/>, and <see cref="ReloadAsync"/> still load.
+        /// Set this before <see cref="TestSetupAsync"/>.
+        /// </remarks>
         public bool RefuseAppNavigations { get; set; }
 
         #endregion
@@ -127,10 +148,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
             HostApplication?.Services.GetServices<T>() ?? base.GetServices<T>();
 
         /// <summary>
-        /// Returns the accessibility tree of the current page.
+        /// Asynchronously gets the accessibility tree of the current page.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The root accessibility node.</returns>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the root node of the tree.
+        /// </returns>
         public virtual async Task<HeadlessAccessibilityNode> AccessibilityTreeAsync(CancellationToken cancellationToken = default)
         {
             var tree = await RequirePage().GetAccessibilityTreeAsync(cancellationToken).ConfigureAwait(false);
@@ -138,10 +161,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Goes back in session history and waits until the page is ready again.
+        /// Asynchronously goes back one entry in session history and waits until the page is ready again.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="InvalidOperationException">Session history is at the first entry.</exception>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous navigation.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Session history is at the first entry.
+        /// -or-
+        /// The navigation fails.
+        /// </exception>
         public virtual async Task BackAsync(CancellationToken cancellationToken = default)
         {
             var session = RequirePage();
@@ -159,19 +189,33 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Clicks a checkbox or radio so it becomes checked.
+        /// Asynchronously clicks a checkbox or radio button so it becomes checked.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector of the checkbox or radio button.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous click.
+        /// </returns>
         public virtual Task CheckAsync(string selector, CancellationToken cancellationToken = default) =>
             ClickAsync(selector, cancellationToken);
 
         /// <summary>
-        /// Clicks the first node matching <paramref name="selector"/> and pumps the page.
-        /// Page-started navigations that <see cref="RefuseAppNavigations"/> blocks keep the current document.
+        /// Asynchronously clicks the first node that matches <paramref name="selector"/> and pumps the page.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector of the node to click.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous click.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="selector"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The click fails and <see cref="RefuseAppNavigations"/> is <see langword="false"/>.
+        /// </exception>
+        /// <remarks>
+        /// When <see cref="RefuseAppNavigations"/> is <see langword="true"/>, a navigation the click starts is refused and the current document stays.
+        /// </remarks>
         public virtual async Task ClickAsync(string selector, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -182,12 +226,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Clicks at a viewport point in CSS pixels.
+        /// Asynchronously clicks at a point in the viewport and pumps the page.
         /// </summary>
-        /// <param name="x">Horizontal coordinate.</param>
-        /// <param name="y">Vertical coordinate.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="x"/> or <paramref name="y"/> is not finite, is negative, or falls outside the viewport.</exception>
+        /// <param name="x">The horizontal coordinate, in CSS pixels from the left edge of the viewport.</param>
+        /// <param name="y">The vertical coordinate, in CSS pixels from the top edge of the viewport.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous click.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="x"/> or <paramref name="y"/> is not finite, is negative, or falls outside the viewport.
+        /// </exception>
         public virtual async Task ClickAtAsync(double x, double y, CancellationToken cancellationToken = default)
         {
             ThrowIfInvalidCoordinate(x, nameof(x));
@@ -210,10 +259,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Goes forward in session history and waits until the page is ready again.
+        /// Asynchronously goes forward one entry in session history and waits until the page is ready again.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="InvalidOperationException">Session history is at the last entry.</exception>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous navigation.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Session history is at the last entry.
+        /// -or-
+        /// The navigation fails.
+        /// </exception>
         public virtual async Task ForwardAsync(CancellationToken cancellationToken = default)
         {
             var session = RequirePage();
@@ -231,10 +287,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Captures screenshot, console, network, URL, title, viewport, and scroll.
+        /// Asynchronously captures the page's screenshot, console log, network log, URL, title, history position, viewport, and scroll offset.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The snapshot.</returns>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the captured state.
+        /// </returns>
         public virtual async Task<BrowserState> GetCurrentStateAsync(CancellationToken cancellationToken = default)
         {
             var session = RequirePage();
@@ -263,10 +321,19 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Navigates to <paramref name="path"/> relative to <see cref="AppUrl"/> and waits until the page is ready.
+        /// Asynchronously navigates to <paramref name="path"/>, resolved against <see cref="AppUrl"/>, and waits until the page is ready.
         /// </summary>
-        /// <param name="path">Absolute URL or path from the app root.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="path">An absolute HTTP or HTTPS URL, or a path from the app root such as <c>/orders</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous navigation.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="path"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The navigation fails.
+        /// </exception>
         public virtual async Task GoToAsync(string path, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -281,10 +348,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Moves the pointer over the first node matching <paramref name="selector"/> so <c>:hover</c> styles apply.
+        /// Asynchronously moves the pointer over the first node that matches <paramref name="selector"/>, so its <c>:hover</c> styles apply.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector of the node to hover over.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous pointer move.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// No node matches <paramref name="selector"/>, or the node has no hit target.
+        /// </exception>
         public virtual async Task HoverAsync(string selector, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -294,12 +367,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Presses a key on the focused element. Use <c>Enter</c>, <c>Tab</c>, <c>Escape</c>, <c>Backspace</c>.
+        /// Asynchronously presses a key on the focused element and pumps the page.
         /// </summary>
-        /// <param name="key">Key name or a single character.</param>
-        /// <param name="shift">Whether Shift is held.</param>
-        /// <param name="ctrl">Whether Control is held.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="key">A key name such as <c>Enter</c>, <c>Tab</c>, <c>Escape</c>, or <c>Backspace</c>, or a single character.</param>
+        /// <param name="shift"><see langword="true"/> to hold Shift during the key press; otherwise, <see langword="false"/>.</param>
+        /// <param name="ctrl"><see langword="true"/> to hold Control during the key press; otherwise, <see langword="false"/>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous key press.
+        /// </returns>
         public virtual async Task PressAsync(string key, bool shift = false, bool ctrl = false, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -309,11 +385,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Queries the current page. Prefer <see cref="ShouldSeeAsync"/> in tests.
+        /// Asynchronously finds the nodes on the current page that match <paramref name="selector"/>.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Matching nodes.</returns>
+        /// <param name="selector">The CSS selector to match.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the matching nodes in document order, or an empty list.
+        /// </returns>
+        /// <remarks>
+        /// The query runs once and does not wait. To assert that content appears, use <see cref="ShouldSeeAsync"/>, which retries.
+        /// </remarks>
         public virtual async Task<IReadOnlyList<HeadlessElement>> QueryAsync(string selector, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -329,10 +410,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Page console lines from the current session.
+        /// Asynchronously reads the console log of the current page session.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Console entries, newest last.</returns>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the console entries, newest last.
+        /// </returns>
         protected internal async Task<IReadOnlyList<BrowserConsoleEntry>> ReadConsoleAsync(CancellationToken cancellationToken = default)
         {
             var console = await RequirePage().GetConsoleAsync(cancellationToken).ConfigureAwait(false);
@@ -340,9 +423,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Reloads the current document and waits until the page is ready.
+        /// Asynchronously reloads the current document and waits until the page is ready.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous reload.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The reload fails.
+        /// </exception>
         public virtual async Task ReloadAsync(CancellationToken cancellationToken = default)
         {
             var session = RequirePage();
@@ -354,12 +443,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Sets the viewport in CSS pixels.
+        /// Asynchronously resizes the viewport and pumps the page.
         /// </summary>
-        /// <param name="width">Width in CSS pixels.</param>
-        /// <param name="height">Height in CSS pixels.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/> or <paramref name="height"/> is not positive.</exception>
+        /// <param name="width">The viewport width, in CSS pixels. It must be greater than zero.</param>
+        /// <param name="height">The viewport height, in CSS pixels. It must be greater than zero.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous resize.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="width"/> or <paramref name="height"/> is zero or negative.
+        /// </exception>
         public virtual async Task ResizeAsync(int width, int height, CancellationToken cancellationToken = default)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -369,12 +463,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Captures <see cref="GetCurrentStateAsync"/> and writes screenshot, console, and network files.
+        /// Asynchronously captures the page state with <see cref="GetCurrentStateAsync"/> and writes its screenshot, console, and network files.
         /// </summary>
-        /// <param name="directory">Destination folder. Defaults to <c>browser-state</c> under the test host.</param>
-        /// <param name="pattern">File stem pattern. Tokens: <c>{object}</c>, <c>{timestamp}</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Paths of the files that were written.</returns>
+        /// <param name="directory">The folder to write to, or <see langword="null"/> for a <c>browser-state</c> folder under the test host's base directory.</param>
+        /// <param name="pattern">The file name stem, which may contain the <c>{object}</c> and <c>{timestamp}</c> tokens, or <see langword="null"/> for the default stem.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the paths of the files written.
+        /// </returns>
         public virtual async Task<IReadOnlyList<string>> SaveCurrentStateAsync(string? directory = null, string? pattern = null, CancellationToken cancellationToken = default)
         {
             var state = await GetCurrentStateAsync(cancellationToken).ConfigureAwait(false);
@@ -382,10 +478,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Captures the current viewport as a PNG.
+        /// Asynchronously captures the current viewport as a PNG image.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>PNG bytes of the current viewport.</returns>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the PNG-encoded bytes.
+        /// </returns>
         public virtual async Task<byte[]> ScreenshotAsync(CancellationToken cancellationToken = default)
         {
             using var frame = await RequirePage().RenderAsync(cancellationToken).ConfigureAwait(false);
@@ -396,10 +494,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Captures the current viewport as a PNG file. Parent directories are created when missing.
+        /// Asynchronously captures the current viewport and writes it to a PNG file, creating missing parent folders.
         /// </summary>
-        /// <param name="path">Destination path, typically ending in <c>.png</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="path">The path of the file to write, typically ending in <c>.png</c>. An existing file is overwritten.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous capture and write.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="path"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
         public virtual async Task ScreenshotAsync(string path, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -414,12 +518,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Scrolls the document to an absolute offset in CSS pixels.
+        /// Asynchronously scrolls the document to an absolute offset and pumps the page.
         /// </summary>
-        /// <param name="x">Horizontal offset.</param>
-        /// <param name="y">Vertical offset.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="x"/> or <paramref name="y"/> is not finite.</exception>
+        /// <param name="x">The horizontal scroll offset, in CSS pixels.</param>
+        /// <param name="y">The vertical scroll offset, in CSS pixels.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous scroll.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="x"/> or <paramref name="y"/> is not finite.
+        /// </exception>
         public virtual async Task ScrollToAsync(double x, double y, CancellationToken cancellationToken = default)
         {
             ThrowIfInvalidOffset(x, nameof(x));
@@ -429,11 +538,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Sets device pixels per CSS pixel (<c>window.devicePixelRatio</c>).
+        /// Asynchronously sets the number of device pixels per CSS pixel, which the page sees as <c>window.devicePixelRatio</c>.
         /// </summary>
-        /// <param name="scale">Scale factor, for example <c>2</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="scale"/> is not finite and positive.</exception>
+        /// <param name="scale">The scale factor, for example <c>2</c>. It must be finite and greater than zero.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous change.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="scale"/> is not finite, or is zero or negative.
+        /// </exception>
         public virtual async Task SetScaleAsync(double scale, CancellationToken cancellationToken = default)
         {
             if (!double.IsFinite(scale) || scale <= 0)
@@ -446,10 +560,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Asserts that the current URL contains <paramref name="pathFragment"/>.
+        /// Asynchronously asserts that the current URL contains <paramref name="pathFragment"/>, pumping the page until it does or the retries run out.
         /// </summary>
-        /// <param name="pathFragment">Path or URL fragment, for example <c>/other</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="pathFragment">The path or URL fragment to look for, for example <c>/other</c>. A value of <c>/</c> matches only the app's home path.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The URL does not contain <paramref name="pathFragment"/> after about 40 pumps. A failure screenshot is saved first.
+        /// </exception>
         public virtual async Task ShouldBeOnAsync(string pathFragment, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(pathFragment);
@@ -469,11 +589,21 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Asserts that the current viewport PNG matches the file at <paramref name="expectedPath"/>.
-        /// When the file is missing, it is written and the assertion fails so the next run can compare.
+        /// Asynchronously asserts that a PNG of the current viewport matches the golden file at <paramref name="expectedPath"/> byte for byte.
         /// </summary>
-        /// <param name="expectedPath">Golden PNG path.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="expectedPath">The path of the golden PNG file.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The golden file did not exist and was written.
+        /// -or-
+        /// The screenshot does not match the golden file. A failure screenshot is saved first.
+        /// </exception>
+        /// <remarks>
+        /// When the golden file is missing, the method writes it and fails, so the next run has something to compare against.
+        /// </remarks>
         public virtual async Task ShouldMatchScreenshotAsync(string expectedPath, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(expectedPath);
@@ -499,12 +629,17 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Asserts that <paramref name="selector"/> matches at least one node, optionally containing text.
-        /// Pumps the page until the condition holds or a timeout elapses.
+        /// Asynchronously asserts that <paramref name="selector"/> matches at least one node, pumping the page until it does or the retries run out.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="containing">Optional text that must appear in a match.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector to match.</param>
+        /// <param name="containing">Text that a matching node must contain, compared ordinally, or <see langword="null"/> to accept any match.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// No matching node, or none containing <paramref name="containing"/>, appears after about 40 pumps. A failure screenshot is saved first.
+        /// </exception>
         public virtual async Task ShouldSeeAsync(string selector, string? containing = null, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -527,12 +662,19 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Returns the computed CSS value of <paramref name="property"/> on the first match of <paramref name="selector"/>.
+        /// Asynchronously gets the computed value of a CSS property on the first node that matches <paramref name="selector"/>.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="property">CSS property name, for example <c>text-decoration</c> or <c>color</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The computed value as CSS text.</returns>
+        /// <param name="selector">The CSS selector of the node.</param>
+        /// <param name="property">The CSS property name, for example <c>text-decoration</c> or <c>color</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the computed value as CSS text.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="selector"/> or <paramref name="property"/> is <see langword="null"/>, empty, or white space.
+        /// -or-
+        /// <paramref name="property"/> is not a known CSS property.
+        /// </exception>
         public virtual Task<string> StyleOfAsync(string selector, string property, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -542,10 +684,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Clicks the submit control matching <paramref name="selector"/>.
+        /// Asynchronously clicks the submit control that matches <paramref name="selector"/>.
         /// </summary>
-        /// <param name="selector">CSS selector. Defaults to <c>button[type=submit]</c>.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector of the submit control. The default is <c>button[type=submit]</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous click.
+        /// </returns>
         public virtual Task SubmitAsync(string selector = "button[type=submit]", CancellationToken cancellationToken = default) =>
             ClickAsync(selector, cancellationToken);
 
@@ -571,11 +716,20 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Focuses <paramref name="selector"/>, types <paramref name="text"/>, and pumps the page.
+        /// Asynchronously clicks and focuses the control that matches <paramref name="selector"/>, types <paramref name="text"/>, and pumps the page.
         /// </summary>
-        /// <param name="selector">CSS selector of a text control.</param>
-        /// <param name="text">Text to type.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="selector">The CSS selector of a text control.</param>
+        /// <param name="text">The text to type. It may be empty.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous typing.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="selector"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="text"/> is <see langword="null"/>.
+        /// </exception>
         public virtual async Task TypeAsync(string selector, string text, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(selector);
@@ -593,17 +747,22 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Protected Methods
 
         /// <summary>
-        /// Pumps the page after a click, type, or key press.
+        /// Asynchronously settles the page after a click, typing, or key press. The default pumps the page five times.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous wait.
+        /// </returns>
         protected virtual Task AfterPageActionAsync(CancellationToken cancellationToken) =>
             PumpAsync(5, cancellationToken);
 
         /// <summary>
-        /// Writes a PNG of the current page next to the test host, ignoring capture failures.
+        /// Asynchronously saves the current page state to the <c>screenshots</c> folder under the test host's base directory, ignoring capture failures.
         /// </summary>
-        /// <param name="name">File stem under the <c>screenshots</c> directory.</param>
-        /// <returns>A task that completes when the dump has been attempted.</returns>
+        /// <param name="name">The file name stem for the saved files.</param>
+        /// <returns>
+        /// A task that completes when the capture has been attempted.
+        /// </returns>
         protected internal virtual async Task CaptureFailureAsync(string name)
         {
             if (page is null)
@@ -653,51 +812,59 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Throws when no page session is open.
+        /// Throws an exception when no page session is open.
         /// </summary>
-        /// <exception cref="InvalidOperationException">The page has not been started.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The page session has not been started.
+        /// </exception>
         protected void EnsurePage() => RequirePage();
 
         /// <summary>
-        /// Configures the running application. The default invokes <see cref="ConfigureApp"/>.
+        /// Configures the built application before it starts. The default invokes <see cref="ConfigureApp"/>.
         /// </summary>
         /// <param name="application">The built application.</param>
         protected virtual void OnConfiguringApp(WebApplication application) =>
             ConfigureApp?.Invoke(application);
 
         /// <summary>
-        /// Configures the host builder. The default invokes <see cref="ConfigureHost"/>.
+        /// Configures the host builder before the host is built. The default invokes <see cref="ConfigureHost"/>.
         /// </summary>
         /// <param name="builder">The host builder.</param>
         protected virtual void OnConfiguringHost(WebApplicationBuilder builder) =>
             ConfigureHost?.Invoke(builder);
 
         /// <summary>
-        /// Called after a host navigation has loaded and resource fetches have settled.
+        /// Asynchronously runs after a host navigation has loaded and its resource fetches have settled. The default calls <see cref="WaitUntilReadyAsync"/>.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous wait.
+        /// </returns>
         protected virtual Task OnNavigatedAsync(CancellationToken cancellationToken) =>
             WaitUntilReadyAsync(cancellationToken);
 
         /// <summary>
-        /// Called immediately before a host navigation.
+        /// Runs immediately before a host navigation. The default does nothing.
         /// </summary>
         protected virtual void OnNavigationStarting()
         {
         }
 
         /// <summary>
-        /// Called immediately before a click, type, or key press.
+        /// Runs immediately before a click, typing, or key press. The default does nothing.
         /// </summary>
         protected virtual void OnPageActionStarting()
         {
         }
 
         /// <summary>
-        /// Advances the page event loop and yields wall-clock time for network I/O.
+        /// Asynchronously advances the page event loop, waiting 50 milliseconds after each step so network I/O can complete.
         /// </summary>
-        /// <param name="times">Number of pump iterations.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="times">The number of event loop steps to run.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous pumping.
+        /// </returns>
         protected internal async Task PumpAsync(int times, CancellationToken cancellationToken = default)
         {
             var session = RequirePage();
@@ -709,10 +876,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Completes after the first navigation. The default is a no-op; resource fetches already
-        /// settled in <see cref="StartPageAsync"/>. Override to wait for app-specific readiness.
+        /// Asynchronously waits until the app is ready after a navigation. The default completes immediately.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the app is ready.
+        /// </returns>
+        /// <remarks>
+        /// Resource fetches have already settled in <see cref="StartPageAsync"/> when this runs. Override it to wait for app-specific readiness, such as a Blazor circuit.
+        /// </remarks>
         protected virtual Task WaitUntilReadyAsync(CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
@@ -721,12 +893,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         #region Private Methods
 
         /// <summary>
-        /// Completes a click: refused page-started navigations keep the document, other errors throw,
-        /// and a successful click pumps the page.
+        /// Asynchronously finishes a click: a refused page navigation keeps the document, other errors throw, and a successful click pumps the page.
         /// </summary>
-        /// <param name="result">Engine click result.</param>
-        /// <param name="operation">Caller name.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="result">The result of the engine's click.</param>
+        /// <param name="operation">The name of the calling method, used in the exception message.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous completion.
+        /// </returns>
         internal async Task CompleteClickAsync(Result<PageState, RenderError> result, string operation, CancellationToken cancellationToken)
         {
             if (result.IsErr && RefuseAppNavigations)
@@ -740,8 +914,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Disposes the Starling page session.
+        /// Asynchronously disposes the Starling page session, if one is open.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         internal async Task DisposePageAsync()
         {
             if (page is not null)
@@ -752,10 +929,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Walks the engine accessibility tree.
+        /// Walks an engine accessibility tree depth first.
         /// </summary>
-        /// <param name="node">Root node.</param>
-        /// <returns>Every engine node.</returns>
+        /// <param name="node">The root node of the tree.</param>
+        /// <returns>
+        /// The root node followed by every descendant.
+        /// </returns>
         internal static IEnumerable<AccessibilityNode> FlattenEngineAccessibility(AccessibilityNode node)
         {
             yield return node;
@@ -769,11 +948,18 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Resolves a CSS-pixel hit point for <paramref name="selector"/>.
+        /// Asynchronously finds the viewport point, in CSS pixels, at the center of the first node that matches <paramref name="selector"/>.
         /// </summary>
-        /// <param name="selector">CSS selector.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Viewport coordinates at the center of the node.</returns>
+        /// <param name="selector">The CSS selector of the node.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the viewport coordinates of the node's center.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// No node matches <paramref name="selector"/>.
+        /// -or-
+        /// The node has no matching accessibility node to take bounds from.
+        /// </exception>
         internal async Task<(double X, double Y)> HitPointAsync(string selector, CancellationToken cancellationToken)
         {
             var matches = await QueryAsync(selector, cancellationToken).ConfigureAwait(false);
@@ -811,10 +997,12 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Maps an engine accessibility node to the tester-facing type.
+        /// Converts an engine accessibility node, and its descendants, to a <see cref="HeadlessAccessibilityNode"/>.
         /// </summary>
-        /// <param name="node">Engine node.</param>
-        /// <returns>The mapped node.</returns>
+        /// <param name="node">The engine node to convert.</param>
+        /// <returns>
+        /// The converted node.
+        /// </returns>
         internal static HeadlessAccessibilityNode MapAccessibility(AccessibilityNode node) =>
             new()
             {
@@ -832,11 +1020,16 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
             };
 
         /// <summary>
-        /// Parses a CSS property name such as <c>text-decoration</c> to Starling's <see cref="PropertyId"/>.
+        /// Converts a CSS property name such as <c>text-decoration</c> to a Starling <see cref="PropertyId"/>.
         /// </summary>
-        /// <param name="cssName">CSS property name.</param>
-        /// <param name="paramName">Public parameter name for exceptions.</param>
-        /// <returns>The property id.</returns>
+        /// <param name="cssName">The CSS property name, in kebab case.</param>
+        /// <param name="paramName">The name of the public parameter to report in the exception.</param>
+        /// <returns>
+        /// The matching property identifier.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="cssName"/> is not a known CSS property.
+        /// </exception>
         internal static PropertyId ParseProperty(string cssName, string paramName)
         {
             var pascal = string.Concat(cssName.Split('-', StringSplitOptions.RemoveEmptyEntries)
@@ -851,11 +1044,15 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
 
         /// <summary>
         /// Resolves <paramref name="path"/> against <paramref name="appUrl"/>.
-        /// A leading slash is an app path on every OS; it is not a <c>file:</c> URI.
         /// </summary>
-        /// <param name="appUrl">The running host URL.</param>
-        /// <param name="path">Absolute http(s) URL or path from the app root.</param>
-        /// <returns>The navigation URL.</returns>
+        /// <param name="appUrl">The base URL of the running host.</param>
+        /// <param name="path">An absolute HTTP or HTTPS URL, or a path from the app root.</param>
+        /// <returns>
+        /// <paramref name="path"/> itself when it is an absolute HTTP or HTTPS URL; otherwise, <paramref name="path"/> resolved against <paramref name="appUrl"/>.
+        /// </returns>
+        /// <remarks>
+        /// A leading slash is an app path on every OS, never a <c>file:</c> URI.
+        /// </remarks>
         internal static Uri ResolveUrl(Uri appUrl, string path)
         {
             if (Uri.TryCreate(path, UriKind.Absolute, out var absolute) &&
@@ -868,9 +1065,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Returns the live page session.
+        /// Gets the open page session, or throws an exception when there is none.
         /// </summary>
-        /// <returns>The page session.</returns>
+        /// <returns>
+        /// The open page session.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync"/> has not been called.
+        /// </exception>
         internal PageSession RequirePage()
         {
             if (page is null)
@@ -882,8 +1084,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Starts Kestrel on loopback.
+        /// Asynchronously builds the host, starts Kestrel on a free loopback port, and sets <see cref="AppUrl"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous start.
+        /// </returns>
         internal async Task StartHostAsync()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -904,8 +1109,14 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Opens a Starling page session and navigates to <see cref="AppUrl"/>.
+        /// Asynchronously opens a 1024 by 768 Starling page session, navigates to <see cref="AppUrl"/>, and waits for resource fetches to settle.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous start.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The first navigation fails.
+        /// </exception>
         internal async Task StartPageAsync()
         {
             ArgumentNullException.ThrowIfNull(AppUrl);
@@ -923,8 +1134,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Stops the Kestrel host.
+        /// Asynchronously stops and disposes the Kestrel host, if it is running, and clears <see cref="AppUrl"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous stop.
+        /// </returns>
         internal async Task StopHostAsync()
         {
             if (app is not null)
@@ -938,10 +1152,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Rejects non-finite or negative click coordinates before they reach the engine.
+        /// Throws an exception when a click coordinate is not finite or is negative, before it reaches the engine.
         /// </summary>
-        /// <param name="value">Coordinate.</param>
-        /// <param name="paramName">Parameter name.</param>
+        /// <param name="value">The coordinate to check, in CSS pixels.</param>
+        /// <param name="paramName">The name of the parameter to report in the exception.</param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="value"/> is not finite or is negative.
+        /// </exception>
         internal static void ThrowIfInvalidCoordinate(double value, string paramName)
         {
             if (!double.IsFinite(value) || value < 0)
@@ -951,10 +1168,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Rejects non-finite scroll offsets before they reach the engine.
+        /// Throws an exception when a scroll offset is not finite, before it reaches the engine.
         /// </summary>
-        /// <param name="value">Offset.</param>
-        /// <param name="paramName">Parameter name.</param>
+        /// <param name="value">The offset to check, in CSS pixels.</param>
+        /// <param name="paramName">The name of the parameter to report in the exception.</param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="value"/> is not finite.
+        /// </exception>
         internal static void ThrowIfInvalidOffset(double value, string paramName)
         {
             if (!double.IsFinite(value))
@@ -964,10 +1184,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Throws when a Starling navigation result is an error.
+        /// Throws an exception when a Starling navigation result is an error.
         /// </summary>
-        /// <param name="result">Navigation result.</param>
-        /// <param name="operation">Caller name.</param>
+        /// <param name="result">The result of the navigation.</param>
+        /// <param name="operation">The name of the calling method, used in the exception message.</param>
+        /// <exception cref="InvalidOperationException">
+        /// <paramref name="result"/> is an error.
+        /// </exception>
         internal static void ThrowIfNavigationFailed(Result<PageState, RenderError> result, string operation)
         {
             if (result.IsErr)
@@ -977,12 +1200,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         }
 
         /// <summary>
-        /// Returns whether <paramref name="url"/> matches a path assertion.
-        /// A fragment of <c>/</c> means the app home path, not every URL that contains a slash.
+        /// Determines whether <paramref name="url"/> satisfies a path assertion.
         /// </summary>
-        /// <param name="url">Current document URL.</param>
-        /// <param name="pathFragment">Expected path or URL fragment.</param>
-        /// <returns>True when the URL matches.</returns>
+        /// <param name="url">The URL of the current document, or <see langword="null"/>.</param>
+        /// <param name="pathFragment">The expected path or URL fragment. A value of <c>/</c> or an empty string means the app's home path.</param>
+        /// <returns>
+        /// <see langword="true"/> if the path of <paramref name="url"/> contains <paramref name="pathFragment"/>, compared case-insensitively; otherwise, <see langword="false"/>.
+        /// </returns>
         internal static bool UrlMatches(string? url, string pathFragment)
         {
             if (url is null)

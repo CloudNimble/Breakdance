@@ -10,7 +10,7 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Resolves `{{variable}}` placeholders in .http file content.
+    /// Substitutes <c>{{variable}}</c> references in .http file text. This class cannot be inherited.
     /// </summary>
     /// <example>
     /// <code>
@@ -22,8 +22,9 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports simple variables, dynamic variables ($datetime, $randomInt, etc.),
-    /// and response references for request chaining per the Microsoft .http file specification.
+    /// The resolver substitutes simple variables and the dynamic variables of the Microsoft .http file specification,
+    /// such as <c>$datetime</c>, <c>$randomInt</c>, and <c>$guid</c>. It detects response references but leaves resolving them
+    /// to <see cref="ResponseCapture"/>. Variable names are case-sensitive.
     /// </remarks>
     public sealed partial class VariableResolver
     {
@@ -38,7 +39,7 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Clears all stored variables.
+        /// Removes every variable that has been set.
         /// </summary>
         /// <example>
         /// <code>
@@ -54,10 +55,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Extracts all response reference names from the input.
+        /// Gets the names of the requests that a string's response references point to.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>Set of request names that are referenced.</returns>
+        /// <param name="input">The text to search.</param>
+        /// <returns>
+        /// A set of the referenced request names, which is empty when <paramref name="input"/> is <see langword="null"/>, empty, or has no references.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -85,10 +88,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Extracts all variable names from the input string.
+        /// Gets the names of the simple <c>{{variable}}</c> references in a string.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>Set of variable names found.</returns>
+        /// <param name="input">The text to search.</param>
+        /// <returns>
+        /// A set of the variable names, which is empty when <paramref name="input"/> is <see langword="null"/>, empty, or has no references.
+        /// Dynamic variables and response references are not included.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -116,10 +122,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Checks if a string contains response references (`{{name.response.*}}`).
+        /// Determines whether a string contains a response reference, such as <c>{{name.response.body.$.path}}</c>.
         /// </summary>
-        /// <param name="input">The input string to check.</param>
-        /// <returns>True if response references are present.</returns>
+        /// <param name="input">The text to check.</param>
+        /// <returns>
+        /// <see langword="true"/> if <paramref name="input"/> contains a response reference; otherwise, <see langword="false"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -138,10 +146,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Checks if a string contains any unresolved variable references.
+        /// Determines whether a string still contains any variable, dynamic variable, or response reference.
         /// </summary>
-        /// <param name="input">The input string to check.</param>
-        /// <returns>True if unresolved variables remain.</returns>
+        /// <param name="input">The text to check, usually the output of <see cref="Resolve(string)"/>.</param>
+        /// <returns>
+        /// <see langword="true"/> if <paramref name="input"/> contains an unresolved reference; otherwise, <see langword="false"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -164,10 +174,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves all variable references in the input string.
+        /// Substitutes the dynamic variables, then the simple variables, in a string.
         /// </summary>
-        /// <param name="input">The input string containing `{{variable}}` placeholders.</param>
-        /// <returns>The resolved string with variables replaced.</returns>
+        /// <param name="input">The text, which may contain <c>{{variable}}</c> references.</param>
+        /// <returns>
+        /// The text with its references substituted, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// A variable that has not been set is left as written.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -193,10 +206,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves dynamic variables like $datetime, $randomInt, $timestamp, etc.
+        /// Substitutes the dynamic variables, such as <c>{{$datetime}}</c>, <c>{{$randomInt}}</c>, and <c>{{$timestamp}}</c>, in a string.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>The resolved string.</returns>
+        /// <param name="input">The text to resolve.</param>
+        /// <returns>
+        /// The text with its dynamic variables substituted, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// An unknown dynamic variable is left as written.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -221,10 +237,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves simple `{{variable}}` placeholders.
+        /// Substitutes the simple <c>{{variable}}</c> references in a string.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>The resolved string.</returns>
+        /// <param name="input">The text to resolve.</param>
+        /// <returns>
+        /// The text with its variables substituted, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// A variable that has not been set is left as written.
+        /// </returns>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -253,10 +272,10 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Sets a variable value for resolution.
+        /// Sets the value of a variable, replacing any earlier value.
         /// </summary>
-        /// <param name="name">The variable name (without @ prefix or {{}} wrapper).</param>
-        /// <param name="value">The variable value.</param>
+        /// <param name="name">The case-sensitive variable name, without the <c>@</c> prefix or the <c>{{ }}</c> braces.</param>
+        /// <param name="value">The value to substitute for the variable.</param>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -269,9 +288,9 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Sets multiple variables at once.
+        /// Sets the values of several variables, replacing any earlier values.
         /// </summary>
-        /// <param name="variables">Dictionary of variable names and values.</param>
+        /// <param name="variables">The variable values keyed by name, or <see langword="null"/> to set nothing.</param>
         /// <example>
         /// <code>
         /// var resolver = new VariableResolver();
@@ -300,15 +319,17 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Applies an offset to a DateTimeOffset.
+        /// Adds an offset to a date and time.
         /// </summary>
-        /// <param name="dateTime">The base datetime.</param>
-        /// <param name="offsetValue">The numeric offset value.</param>
-        /// <param name="offsetUnit">The offset unit (ms, s, m, h, d, w, M, y).</param>
-        /// <returns>The adjusted datetime.</returns>
+        /// <param name="dateTime">The date and time to adjust.</param>
+        /// <param name="offsetValue">The number of units to add. A negative number moves back in time.</param>
+        /// <param name="offsetUnit">The case-sensitive unit: <c>ms</c>, <c>s</c>, <c>m</c>, <c>h</c>, <c>d</c>, <c>w</c>, <c>M</c>, or <c>y</c>.</param>
+        /// <returns>
+        /// The adjusted date and time, or <paramref name="dateTime"/> unchanged when the unit is not recognized.
+        /// </returns>
         /// <remarks>
-        /// Supported units: ms (milliseconds), s (seconds), m (minutes), h (hours),
-        /// d (days), w (weeks), M (months), y (years).
+        /// The units are milliseconds, seconds, minutes, hours, days, weeks, months, and years. Lowercase <c>m</c> is minutes
+        /// and uppercase <c>M</c> is months.
         /// </remarks>
         internal static DateTimeOffset ApplyOffset(DateTimeOffset dateTime, int offsetValue, string offsetUnit)
         {
@@ -327,15 +348,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Parses offset arguments from a dynamic variable.
+        /// Parses the format and offset arguments of a date and time dynamic variable.
         /// </summary>
-        /// <param name="arguments">The arguments string (e.g., "rfc1123 1 d" or "-5 h").</param>
-        /// <param name="format">Output: the format string, if any.</param>
-        /// <param name="offsetValue">Output: the offset value.</param>
-        /// <param name="offsetUnit">Output: the offset unit.</param>
+        /// <param name="arguments">The arguments, such as <c>rfc1123 1 d</c> or <c>-5 h</c>.</param>
+        /// <param name="format">When this method returns, contains the format, or <see langword="null"/> when none is given. This parameter is treated as uninitialized.</param>
+        /// <param name="offsetValue">When this method returns, contains the offset amount, or 0 when none is given. This parameter is treated as uninitialized.</param>
+        /// <param name="offsetUnit">When this method returns, contains the offset unit, or <see langword="null"/> when none is given. This parameter is treated as uninitialized.</param>
         /// <remarks>
-        /// Offset syntax is "number unit" where unit is ms|s|m|h|d|w|M|y.
-        /// Format can be "rfc1123", "iso8601", or a custom format string in quotes.
+        /// The format comes first and is <c>rfc1123</c>, <c>iso8601</c>, or a custom format, optionally in single or double quotes.
+        /// The offset follows as a number and a unit (<c>ms</c>, <c>s</c>, <c>m</c>, <c>h</c>, <c>d</c>, <c>w</c>, <c>M</c>, or <c>y</c>).
         /// </remarks>
         internal static void ParseDateTimeArguments(string arguments, out string format, out int offsetValue, out string offsetUnit)
         {
@@ -424,10 +445,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a $datetime variable with optional format and offset.
+        /// Resolves a <c>$datetime</c> variable to the current UTC date and time.
         /// </summary>
-        /// <param name="arguments">Optional arguments: format and/or offset.</param>
-        /// <returns>The formatted UTC datetime string.</returns>
+        /// <param name="arguments">The format and offset arguments, or <see langword="null"/> for none.</param>
+        /// <returns>
+        /// The UTC date and time, offset as requested, in ISO 8601 format unless another format is given.
+        /// </returns>
         /// <example>
         /// <code>
         /// // {{$datetime}} -> ISO 8601 format
@@ -452,13 +475,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a .env file variable.
+        /// Resolves a <c>$dotEnv</c> variable.
         /// </summary>
         /// <param name="variableName">The name of the variable to resolve.</param>
-        /// <returns>The variable value, or empty string if not found.</returns>
+        /// <returns>
+        /// The value of the variable, or an empty string when it is not set.
+        /// </returns>
         /// <remarks>
-        /// Currently falls back to process environment variables.
-        /// Full .env file loading would need project-specific implementation.
+        /// No .env file is read yet; the value comes from the process environment, as with <c>$processEnv</c>.
+        /// Full .env file loading would need a project-specific implementation.
         /// </remarks>
         internal string ResolveDotEnv(string variableName)
         {
@@ -468,13 +493,16 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a dynamic variable by function name and optional arguments.
+        /// Resolves one dynamic variable by its function name.
         /// </summary>
-        /// <param name="functionName">The dynamic variable function name (e.g., "datetime", "guid").</param>
-        /// <param name="arguments">Optional arguments for the function.</param>
-        /// <returns>The resolved value.</returns>
+        /// <param name="functionName">The lowercase function name, without the <c>$</c>, such as <c>datetime</c> or <c>guid</c>.</param>
+        /// <param name="arguments">The arguments that follow the function name, or <see langword="null"/> for none.</param>
+        /// <returns>
+        /// The resolved value, or the variable as written when the function is not recognized.
+        /// </returns>
         /// <remarks>
-        /// Supported functions: datetime, localDatetime, timestamp, randomInt, guid, processEnv, dotEnv.
+        /// The supported functions are <c>datetime</c>, <c>localDatetime</c>, <c>timestamp</c>, <c>randomInt</c>, <c>guid</c>,
+        /// <c>processEnv</c>, and <c>dotEnv</c>.
         /// </remarks>
         internal string ResolveDynamicVariable(string functionName, string arguments)
         {
@@ -508,10 +536,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a $localDatetime variable with optional format and offset.
+        /// Resolves a <c>$localDatetime</c> variable to the current local date and time.
         /// </summary>
-        /// <param name="arguments">Optional arguments: format and/or offset.</param>
-        /// <returns>The formatted local datetime string with timezone offset.</returns>
+        /// <param name="arguments">The format and offset arguments, or <see langword="null"/> for none.</param>
+        /// <returns>
+        /// The local date and time, offset as requested, in ISO 8601 format with the time zone offset unless another format is given.
+        /// </returns>
         /// <example>
         /// <code>
         /// // {{$localDatetime}} -> Local time with timezone
@@ -534,10 +564,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a $processEnv variable from environment variables.
+        /// Resolves a <c>$processEnv</c> variable from the process environment.
         /// </summary>
-        /// <param name="variableName">The name of the environment variable.</param>
-        /// <returns>The environment variable value, or empty string if not found.</returns>
+        /// <param name="variableName">The name of the environment variable. Surrounding whitespace is ignored.</param>
+        /// <returns>
+        /// The value of the environment variable, or an empty string when it is not set or <paramref name="variableName"/> is <see langword="null"/> or empty.
+        /// </returns>
         internal string ResolveProcessEnv(string variableName)
         {
             if (string.IsNullOrEmpty(variableName))
@@ -549,15 +581,17 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a $randomInt variable with optional min/max range.
+        /// Resolves a <c>$randomInt</c> variable to a random integer.
         /// </summary>
-        /// <param name="arguments">Optional argument in format "max" or "min max".</param>
-        /// <returns>A random integer as a string.</returns>
+        /// <param name="arguments">The upper bound as <c>max</c>, or the range as <c>min max</c>; or <see langword="null"/> for any non-negative integer.</param>
+        /// <returns>
+        /// A random integer, as text, that is at least the lower bound and less than the upper bound.
+        /// </returns>
         /// <example>
         /// <code>
-        /// // {{$randomInt}} -> random int from 0 to int.MaxValue
-        /// // {{$randomInt 100}} -> random int from 0 to 100
-        /// // {{$randomInt 10 100}} -> random int from 10 to 100
+        /// // {{$randomInt}} -> 0 up to, but not including, int.MaxValue
+        /// // {{$randomInt 100}} -> 0 up to, but not including, 100
+        /// // {{$randomInt 10 100}} -> 10 up to, but not including, 100
         /// </code>
         /// </example>
         internal string ResolveRandomInt(string arguments)
@@ -586,10 +620,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a $timestamp variable with optional offset.
+        /// Resolves a <c>$timestamp</c> variable to the current Unix time.
         /// </summary>
-        /// <param name="arguments">Optional offset arguments (e.g., "1 d" for one day from now).</param>
-        /// <returns>The Unix timestamp as a string.</returns>
+        /// <param name="arguments">The offset arguments, such as <c>1 d</c> for one day from now; or <see langword="null"/> for none.</param>
+        /// <returns>
+        /// The number of seconds since the Unix epoch, offset as requested, as text.
+        /// </returns>
         /// <example>
         /// <code>
         /// // {{$timestamp}} -> Current Unix timestamp
@@ -619,11 +655,13 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Private Methods
 
         /// <summary>
-        /// Formats a datetime according to the specified format.
+        /// Formats a UTC date and time.
         /// </summary>
-        /// <param name="dateTime">The datetime to format.</param>
-        /// <param name="format">The format string (rfc1123, iso8601, or custom).</param>
-        /// <returns>The formatted datetime string.</returns>
+        /// <param name="dateTime">The date and time to format.</param>
+        /// <param name="format"><c>rfc1123</c>, <c>iso8601</c>, a custom format string, or <see langword="null"/> for ISO 8601.</param>
+        /// <returns>
+        /// The formatted date and time. An invalid custom format falls back to ISO 8601.
+        /// </returns>
         private static string FormatDateTime(DateTimeOffset dateTime, string format)
         {
             if (string.IsNullOrEmpty(format) || format == "iso8601")
@@ -647,11 +685,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Formats a local datetime according to the specified format.
+        /// Formats a local date and time.
         /// </summary>
-        /// <param name="dateTime">The datetime to format.</param>
-        /// <param name="format">The format string (rfc1123, iso8601, or custom).</param>
-        /// <returns>The formatted datetime string with timezone offset.</returns>
+        /// <param name="dateTime">The date and time to format.</param>
+        /// <param name="format"><c>rfc1123</c>, <c>iso8601</c>, a custom format string, or <see langword="null"/> for ISO 8601.</param>
+        /// <returns>
+        /// The formatted date and time; ISO 8601 output includes the time zone offset. An invalid custom format falls back to ISO 8601.
+        /// </returns>
         private static string FormatLocalDateTime(DateTimeOffset dateTime, string format)
         {
             if (string.IsNullOrEmpty(format) || format == "iso8601")
@@ -685,20 +725,29 @@ namespace CloudNimble.Breakdance.DotHttp
 
 #if NET10_0_OR_GREATER
         /// <summary>
-        /// Regex for dynamic variables. Matches: {{$functionName arguments}}
+        /// Gets the regular expression that matches a dynamic variable, <c>{{$functionName arguments}}</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(DynamicVariablePattern, RegexOptions.CultureInvariant)]
         internal static partial Regex DynamicVariableRegex();
 
         /// <summary>
-        /// Regex for response variable references. Matches: {{name.response.body.$.path}}
+        /// Gets the regular expression that matches a response reference, such as <c>{{name.response.body.$.path}}</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(ResponseReferencePattern, RegexOptions.CultureInvariant)]
         internal static partial Regex ResponseReferenceRegex();
 
         /// <summary>
-        /// Regex for simple variable references. Matches: {{variableName}}
+        /// Gets the regular expression that matches a simple variable reference, <c>{{variableName}}</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(SimpleVariablePattern, RegexOptions.CultureInvariant)]
         internal static partial Regex SimpleVariableRegex();
 #else

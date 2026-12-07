@@ -1,6 +1,6 @@
 ---
 title: CircuitProbe
-description: "Counts Interactive Server circuit open/close and inbound hub activity."
+description: "Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['CircuitProbe', 'CloudNimble.Breakdance.Blazor.Headless.CircuitProbe', 'CloudNimble.Breakdance.Blazor.Headless', 'class']
@@ -20,7 +20,11 @@ CloudNimble.Breakdance.Blazor.Headless.CircuitProbe
 
 ## Summary
 
-Counts Interactive Server circuit open/close and inbound hub activity.
+Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited.
+
+## Remarks
+
+For assertions, prefer [BlazorHeadlessBreakdanceTestBase.Circuit](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase#circuit), which reads these counters.
 
 ## Constructors
 
@@ -46,7 +50,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClosedIds
 
-Circuit ids that have closed.
+Gets the ids of the circuits that have closed.
 
 #### Syntax
 
@@ -57,10 +61,11 @@ public System.Collections.Concurrent.ConcurrentBag<string> ClosedIds { get; }
 #### Property Value
 
 Type: `System.Collections.Concurrent.ConcurrentBag<string>`
+A thread-safe collection of circuit ids.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InboundActivities
 
-Inbound circuit activity (JS interop completions and UI events).
+Gets the number of inbound circuit activities, such as JavaScript interop completions and UI events.
 
 #### Syntax
 
@@ -71,10 +76,11 @@ public int InboundActivities { get; }
 #### Property Value
 
 Type: `int`
+The number of inbound activities recorded so far.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> OpenedIds
 
-Circuit ids that have opened.
+Gets the ids of the circuits that have opened.
 
 #### Syntax
 
@@ -85,6 +91,7 @@ public System.Collections.Concurrent.ConcurrentBag<string> OpenedIds { get; }
 #### Property Value
 
 Type: `System.Collections.Concurrent.ConcurrentBag<string>`
+A thread-safe collection of circuit ids.
 
 ## Methods
 
@@ -204,7 +211,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Snapshot
 
-A snapshot of opened/closed ids and inbound count.
+Captures the current circuit ids and inbound activity count.
 
 #### Syntax
 
@@ -215,7 +222,7 @@ public CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot Snapshot()
 #### Returns
 
 Type: `CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot`
-The current circuit snapshot.
+A snapshot that does not change as more activity is recorded.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 

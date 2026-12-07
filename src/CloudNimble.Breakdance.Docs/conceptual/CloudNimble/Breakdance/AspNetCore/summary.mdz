@@ -1,5 +1,11 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.AspNetCore` tests ASP.NET Core apps on an in-memory TestServer, with no deployment and no open
+port. `AspNetCoreBreakdanceTestBase` builds the server from Breakdance's `IHost`, so your tests register real services,
+call real endpoints with `GetHttpClient`, and resolve the same services the app uses. `AspNetCoreTestHelpers` builds a
+standalone TestServer when you don't need a base class. See [ASP.NET Core REST](/guides/web/aspnet-core-rest).
 
-Describe the purpose and overview of `CloudNimble.Breakdance.AspNetCore` here.
+To drive a running app in a headless browser, use `CloudNimble.Breakdance.AspNetCore.Headless` instead.
 
+<Warning>
+  The synchronous `AspNetCoreTestHelpers.GetTestableHttpServer` overloads are obsolete. Use
+  `GetTestableHttpServerAsync` instead.
+</Warning>

@@ -1,6 +1,6 @@
 ---
 title: PackageUpgrader
-description: "Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code."
+description: "Provides methods that move a solution off what Breakdance 10 replaced: `Breakdance.Extensions.MSTest2`, which generated code replaces, and the `[BreakdanceTe..."
 icon: bolt
 tag: "STATIC"
 keywords: ['PackageUpgrader', 'CloudNimble.Breakdance.Tools.PackageUpgrader', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,13 +20,50 @@ CloudNimble.Breakdance.Tools.PackageUpgrader
 
 ## Summary
 
-Moves a solution off `Breakdance.Extensions.MSTest2`, which Breakdance replaced with generated code.
+Provides methods that move a solution off what Breakdance 10 replaced: `Breakdance.Extensions.MSTest2`, which
+generated code replaces, and the `[BreakdanceTestAssembly]` marker, which nothing reads anymore. This class cannot
+be inherited.
 
 ## Methods
 
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RemoveTestAssemblyAttributes
+
+Removes the `<AssemblyAttribute>` items that add the obsolete `[BreakdanceTestAssembly]` from every project
+file, `Directory.Build.props` and `Directory.Build.targets` under the solution's folder.
+
+#### Syntax
+
+```csharp
+public static System.Collections.Generic.IReadOnlyList<string> RemoveTestAssemblyAttributes(string solutionPath)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `solutionPath` | `string` | The path of the solution file. |
+
+#### Returns
+
+Type: `System.Collections.Generic.IReadOnlyList<string>`
+The paths of the files that had an item and were rewritten.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `IOException` | A file could not be read or written. |
+| `XmlException` | A file is not well-formed XML. |
+
+#### Remarks
+
+The attribute fails the build with BREAK7002. Its code fix removes the item in the IDE, but `dotnet format` cannot
+change a project file, so this is how a whole solution is fixed from the command line. An attribute written in a C#
+file is reported on that line, where the code fix removes it. Files under `bin` and `obj` are skipped.
+
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UpgradeAsync
 
-Applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
+Asynchronously applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
 [PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), at the same version, in every project file under the solution's folder.
 
 #### Syntax
@@ -39,19 +76,19 @@ public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyLi
 
 | Name | Type | Description |
 |------|------|-------------|
-| `solutionPath` | `string` | The solution file. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Stops the upgrade. |
+| `solutionPath` | `string` | The path of the solution file. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. The default is [None](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.none). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
-The project files that were upgraded.
+A task object that, when awaited, produces the paths of the project files that were upgraded.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | A `dotnet` command failed. |
+| `InvalidOperationException` | A `dotnet` command failed. This exception is stored into the returned task. |
 
 #### Remarks
 

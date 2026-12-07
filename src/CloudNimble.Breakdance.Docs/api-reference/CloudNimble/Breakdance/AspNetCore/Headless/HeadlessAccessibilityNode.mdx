@@ -1,6 +1,6 @@
 ---
 title: HeadlessAccessibilityNode
-description: "One node of the page accessibility tree, without engine-specific element handles."
+description: "Represents one node of the page's accessibility tree, without engine-specific element handles. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['HeadlessAccessibilityNode', 'CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class']
@@ -20,7 +20,7 @@ CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode
 
 ## Summary
 
-One node of the page accessibility tree, without engine-specific element handles.
+Represents one node of the page's accessibility tree, without engine-specific element handles. This class cannot be inherited.
 
 ## Constructors
 
@@ -46,7 +46,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Checked
 
-Checked state for a checkbox or radio.
+Gets or initializes a value that indicates whether the node is a checked checkbox or radio button.
 
 #### Syntax
 
@@ -57,10 +57,11 @@ public bool Checked { get; init; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the node is checked; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Children
 
-Child nodes.
+Gets or initializes the child nodes.
 
 #### Syntax
 
@@ -71,10 +72,11 @@ public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCor
 #### Property Value
 
 Type: `System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.HeadlessAccessibilityNode>`
+The child nodes in document order. The default is an empty list.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Focused
 
-Whether this node is focused.
+Gets or initializes a value that indicates whether the node has focus.
 
 #### Syntax
 
@@ -85,10 +87,11 @@ public bool Focused { get; init; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the node has focus; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HeadingLevel
 
-Heading level 1–6, or 0.
+Gets or initializes the heading level of the node.
 
 #### Syntax
 
@@ -99,10 +102,11 @@ public int HeadingLevel { get; init; }
 #### Property Value
 
 Type: `int`
+A level from 1 to 6, or 0 if the node is not a heading.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Height
 
-Height of the node in document CSS pixels.
+Gets or initializes the height of the node.
 
 #### Syntax
 
@@ -113,10 +117,11 @@ public double Height { get; init; }
 #### Property Value
 
 Type: `double`
+The height, in document CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Name
 
-Accessible name.
+Gets or initializes the accessible name of the node.
 
 #### Syntax
 
@@ -127,10 +132,11 @@ public string Name { get; init; }
 #### Property Value
 
 Type: `string`
+The accessible name. The default is an empty string.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Role
 
-Accessibility role name.
+Gets or initializes the accessibility role of the node.
 
 #### Syntax
 
@@ -141,10 +147,11 @@ public string Role { get; init; }
 #### Property Value
 
 Type: `string`
+The role name. The default is an empty string.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Value
 
-Value a screen reader would announce for a control.
+Gets or initializes the value a screen reader announces for a control.
 
 #### Syntax
 
@@ -155,10 +162,11 @@ public string Value { get; init; }
 #### Property Value
 
 Type: `string?`
+The announced value, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the node has none.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Width
 
-Width of the node in document CSS pixels.
+Gets or initializes the width of the node.
 
 #### Syntax
 
@@ -169,10 +177,11 @@ public double Width { get; init; }
 #### Property Value
 
 Type: `double`
+The width, in document CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> X
 
-Left edge in document CSS pixels.
+Gets or initializes the left edge of the node.
 
 #### Syntax
 
@@ -183,10 +192,11 @@ public double X { get; init; }
 #### Property Value
 
 Type: `double`
+The distance from the left of the document, in CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Y
 
-Top edge in document CSS pixels.
+Gets or initializes the top edge of the node.
 
 #### Syntax
 
@@ -197,6 +207,7 @@ public double Y { get; init; }
 #### Property Value
 
 Type: `double`
+The distance from the top of the document, in CSS pixels.
 
 ## Methods
 

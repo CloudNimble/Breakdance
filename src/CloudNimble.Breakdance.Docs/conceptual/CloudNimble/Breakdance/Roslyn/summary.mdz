@@ -1,5 +1,8 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.Roslyn` tests Roslyn analyzers, code fixes, and source generators. `BreakdanceRoslynTestBase`
+derives from `BreakdanceTestBase` and returns Microsoft.CodeAnalysis.Testing's own test types, configured with the
+running runtime's references (nothing is downloaded), the class's references, and its language version. It adds
+`RunGenerator`, which returns generator output and surfaces generator exceptions, `VerifyGeneratorCaching`, and checks
+for what the command-line compiler requires. `GeneratorBaselineHelpers` keeps generator output as baselines.
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Roslyn` here.
-
+The package targets .NET 10 and .NET 11, supports C# only, and references no test framework, so it works in MSTest,
+NUnit, xUnit v3, and TUnit. See [Testing analyzers and source generators](/guides/roslyn).

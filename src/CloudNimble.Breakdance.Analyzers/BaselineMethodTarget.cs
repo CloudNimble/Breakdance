@@ -52,7 +52,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="method">The method marked with a baseline attribute.</param>
         /// <param name="descriptor">BREAK1100 or BREAK1101, or <see langword="null"/> when the method can be called.</param>
         /// <param name="arguments">The message arguments after the method's name, or an empty array.</param>
-        /// <returns><see langword="true"/> when the generated code can call the method.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the generated code can call the method; otherwise, <see langword="false"/>.
+        /// </returns>
         public static bool CanCall(IMethodSymbol method, out DiagnosticDescriptor? descriptor, out object[] arguments)
         {
             descriptor = null;
@@ -95,11 +97,13 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether a type is <c>System.Threading.Tasks.Task</c>, <c>Task&lt;T&gt;</c>, <c>ValueTask</c>, or <c>ValueTask&lt;T&gt;</c>.
+        /// Determines whether a type is <c>System.Threading.Tasks.Task</c>, <c>Task&lt;T&gt;</c>, <c>ValueTask</c>, or <c>ValueTask&lt;T&gt;</c>.
         /// </summary>
         /// <param name="type">The type to check.</param>
         /// <param name="name"><c>Task</c> or <c>ValueTask</c>, or <see langword="null"/> for either.</param>
-        /// <returns><see langword="true"/> when the type is one of them, matched by namespace and name rather than display text.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the type is one of them, matched by namespace and name rather than display text; otherwise, <see langword="false"/>.
+        /// </returns>
         public static bool IsTaskType(ITypeSymbol type, string? name = null) =>
             type is INamedTypeSymbol { Name: TaskTypeName or ValueTaskTypeName, ContainingType: null } named
             && (name is null || named.Name == name)
@@ -111,7 +115,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="method">The method marked with a baseline attribute.</param>
         /// <param name="returnType">The return type as C# writes it, or an empty string.</param>
         /// <param name="fix">The return type to use instead: <c>Task</c> for an awaitable type, otherwise <c>void</c>.</param>
-        /// <returns><see langword="true"/> when the method returns something other than <c>void</c>, <c>Task</c>, or <c>ValueTask</c>.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the method returns something other than <c>void</c>, <c>Task</c>, or <c>ValueTask</c>; otherwise, <see langword="false"/>.
+        /// </returns>
         public static bool ReturnsUnusedValue(IMethodSymbol method, out string returnType, out string fix)
         {
             returnType = string.Empty;
@@ -136,7 +142,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Names a type the way a message refers to it, such as <c>class 'Outer.Inner'</c>.
         /// </summary>
         /// <param name="type">The type.</param>
-        /// <returns>Its kind and its name, with the containing types and type parameters.</returns>
+        /// <returns>
+        /// Its kind and its name, with the containing types and type parameters.
+        /// </returns>
         private static string Describe(INamedTypeSymbol type) =>
             $"{type.TypeKind.ToString().ToLowerInvariant()} '{type.ToDisplayString(TypeNameFormat)}'";
 
@@ -145,7 +153,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="method">The method.</param>
         /// <param name="generic">The outermost generic type that contains the method, or <see langword="null"/>.</param>
-        /// <returns>The end of the BREAK1101 message, or <see langword="null"/>.</returns>
+        /// <returns>
+        /// The end of the BREAK1101 message, or <see langword="null"/>.
+        /// </returns>
         private static string? FindCreationProblem(IMethodSymbol method, INamedTypeSymbol? generic)
         {
             if (method.IsGenericMethod)
@@ -175,18 +185,22 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether <c>new Type()</c> can call a constructor from elsewhere in the assembly.
+        /// Determines whether <c>new Type()</c> can call a constructor from elsewhere in the assembly.
         /// </summary>
         /// <param name="constructor">The constructor.</param>
-        /// <returns><see langword="true"/> when every parameter is optional and the constructor is visible to the assembly.</returns>
+        /// <returns>
+        /// <see langword="true"/> if every parameter is optional and the constructor is visible to the assembly; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsParameterlessAndVisible(IMethodSymbol constructor) =>
             IsVisibleToTheAssembly(constructor.DeclaredAccessibility) && constructor.Parameters.All(parameter => parameter.IsOptional || parameter.IsParams);
 
         /// <summary>
-        /// Whether code elsewhere in the same assembly can use a member with this accessibility.
+        /// Determines whether code elsewhere in the same assembly can use a member with this accessibility.
         /// </summary>
         /// <param name="accessibility">The declared accessibility.</param>
-        /// <returns><see langword="true"/> for public, internal, and protected internal.</returns>
+        /// <returns>
+        /// <see langword="true"/> for public, internal, and protected internal; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsVisibleToTheAssembly(Accessibility accessibility) =>
             accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
 
@@ -194,7 +208,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Writes an accessibility that hides a member from the rest of its assembly the way C# does.
         /// </summary>
         /// <param name="accessibility">The declared accessibility.</param>
-        /// <returns>The C# keywords, such as <c>private protected</c>.</returns>
+        /// <returns>
+        /// The C# keywords, such as <c>private protected</c>.
+        /// </returns>
         private static string Keywords(Accessibility accessibility) => accessibility switch
         {
             Accessibility.Protected => "protected",

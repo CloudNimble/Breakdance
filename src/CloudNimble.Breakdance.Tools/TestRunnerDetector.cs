@@ -6,11 +6,12 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// Finds out whether <c>dotnet test</c> runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does.
+    /// Provides a method that determines whether <c>dotnet test</c> runs in Microsoft.Testing.Platform mode or VSTest mode, the way
+    /// the .NET SDK does. This class cannot be inherited.
     /// </summary>
     /// <remarks>
-    /// Mirrors <c>TestCommandDefinition.Create</c> in the .NET SDK (https://github.com/dotnet/sdk,
-    /// <c>src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs</c>): the nearest <c>global.json</c>,
+    /// The logic mirrors <c>TestCommandDefinition.Create</c> in the <see href="https://github.com/dotnet/sdk">.NET SDK</see>
+    /// (<c>src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs</c>): the nearest <c>global.json</c>,
     /// searching up from the folder <c>dotnet test</c> runs in, decides through its <c>test.runner</c> value.
     /// </remarks>
     public static class TestRunnerDetector
@@ -19,12 +20,12 @@ namespace CloudNimble.Breakdance.Tools
         #region Fields
 
         /// <summary>
-        /// The <c>test.runner</c> value that selects Microsoft.Testing.Platform mode.
+        /// Specifies the <c>test.runner</c> value that selects Microsoft.Testing.Platform mode.
         /// </summary>
         public const string TestingPlatformRunnerName = "Microsoft.Testing.Platform";
 
         /// <summary>
-        /// The <c>test.runner</c> value that selects VSTest mode, which is also the mode when no runner is set.
+        /// Specifies the <c>test.runner</c> value that selects VSTest mode, which is also the mode when no runner is set.
         /// </summary>
         public const string VSTestRunnerName = "VSTest";
 
@@ -33,15 +34,20 @@ namespace CloudNimble.Breakdance.Tools
         #region Public Methods
 
         /// <summary>
-        /// Checks whether <c>dotnet test</c> started in a folder runs in Microsoft.Testing.Platform mode.
+        /// Determines whether <c>dotnet test</c>, started in the specified folder, runs in Microsoft.Testing.Platform mode.
         /// </summary>
         /// <param name="startDirectory">The folder <c>dotnet test</c> runs in.</param>
         /// <returns>
-        /// <see langword="true"/> when the nearest <c>global.json</c> sets <c>test.runner</c> to
-        /// <see cref="TestingPlatformRunnerName"/>; <see langword="false"/> when there is no <c>global.json</c>, no runner, or
-        /// <see cref="VSTestRunnerName"/>.
+        /// <see langword="true"/> if the nearest <c>global.json</c> sets <c>test.runner</c> to <see cref="TestingPlatformRunnerName"/>;
+        /// <see langword="false"/> if there is no <c>global.json</c>, no runner, or <see cref="VSTestRunnerName"/>.
+        /// The runner name is compared without regard to case.
         /// </returns>
-        /// <exception cref="InvalidOperationException">The runner is a value the .NET SDK does not support.</exception>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="startDirectory"/> is <see langword="null"/>, empty, or whitespace.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The runner is a value the .NET SDK does not support.
+        /// </exception>
         /// <example>
         /// <code>
         /// // global.json: { "test": { "runner": "Microsoft.Testing.Platform" } }
@@ -88,8 +94,10 @@ namespace CloudNimble.Breakdance.Tools
         /// <summary>
         /// Finds the nearest <c>global.json</c> in a folder or its parents.
         /// </summary>
-        /// <param name="directory">The folder to start in.</param>
-        /// <returns>The file path, or <see langword="null"/> when there is none.</returns>
+        /// <param name="directory">The full path of the folder to start in.</param>
+        /// <returns>
+        /// The path of the nearest <c>global.json</c>, or <see langword="null"/> when there is none.
+        /// </returns>
         private static string FindGlobalJson(string directory)
         {
             for (var current = directory; current is not null; current = Path.GetDirectoryName(current))

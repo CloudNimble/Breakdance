@@ -77,21 +77,27 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Reads the target framework being built.
         /// </summary>
         /// <param name="options">The global analyzer config options.</param>
-        /// <returns>The moniker, such as <c>net10.0</c>, or an empty string when the property is missing.</returns>
+        /// <returns>
+        /// The moniker, such as <c>net10.0</c>, or an empty string when the property is missing.
+        /// </returns>
         public static string GetTargetFramework(AnalyzerConfigOptions options) => Get(options, TargetFrameworkKey);
 
         /// <summary>
         /// Reads the project's target frameworks.
         /// </summary>
         /// <param name="options">The global analyzer config options.</param>
-        /// <returns>The semicolon-separated monikers, or an empty string when the property is missing.</returns>
+        /// <returns>
+        /// The semicolon-separated monikers, or an empty string when the property is missing.
+        /// </returns>
         public static string GetTargetFrameworks(AnalyzerConfigOptions options) => Get(options, TargetFrameworksKey);
 
         /// <summary>
         /// Reads every property from the global analyzer config options.
         /// </summary>
         /// <param name="options">The global analyzer config options.</param>
-        /// <returns>The build properties.</returns>
+        /// <returns>
+        /// The build properties.
+        /// </returns>
         public static BuildProperties Read(AnalyzerConfigOptions options)
         {
             var targetFramework = GetTargetFramework(options);
@@ -113,7 +119,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="options">The global analyzer config options.</param>
         /// <param name="key">The property's analyzer config key.</param>
-        /// <returns>The value, or an empty string when the property is missing.</returns>
+        /// <returns>
+        /// The value, or an empty string when the property is missing.
+        /// </returns>
         private static string Get(AnalyzerConfigOptions options, string key) =>
             options.TryGetValue(key, out var value) ? value : string.Empty;
 
@@ -122,7 +130,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="options">The global analyzer config options.</param>
         /// <param name="key">The property's analyzer config key.</param>
-        /// <returns><see langword="true"/> when the value is <c>true</c>.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the value is <c>true</c>; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsTrue(AnalyzerConfigOptions options, string key) =>
             string.Equals(Get(options, key), bool.TrueString, StringComparison.OrdinalIgnoreCase);
 

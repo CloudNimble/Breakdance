@@ -1,6 +1,6 @@
 ---
 title: EnvironmentLoader
-description: "Loads and parses http-client.env.json environment files."
+description: "Provides methods that load `http-client.env.json` files and resolve their variables for an environment."
 icon: file-brackets-curly
 keywords: ['EnvironmentLoader', 'CloudNimble.Breakdance.DotHttp.EnvironmentLoader', 'CloudNimble.Breakdance.DotHttp', 'class']
 ---
@@ -19,11 +19,12 @@ CloudNimble.Breakdance.DotHttp.EnvironmentLoader
 
 ## Summary
 
-Loads and parses http-client.env.json environment files.
+Provides methods that load `http-client.env.json` files and resolve their variables for an environment.
 
 ## Remarks
 
-Supports $shared variables, environment-specific values, provider-based secrets, and .user file overrides.
+The loader handles `$shared` variables, environment-specific values, provider-based secrets,
+and overrides from an `http-client.env.json.user` file.
 
 ## Examples
 
@@ -112,7 +113,7 @@ Type: `int`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResolvedVariables
 
-Gets the resolved variables for a specific environment, including $shared values.
+Resolves the variables for the specified environment, including the `$shared` values.
 
 #### Syntax
 
@@ -124,13 +125,14 @@ public System.Collections.Generic.Dictionary<string, string> GetResolvedVariable
 
 | Name | Type | Description |
 |------|------|-------------|
-| `environment` | `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment` | The environment configuration. |
-| `environmentName` | `string` | The name of the environment (e.g., "dev", "staging"). |
+| `environment` | `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment` | The loaded environment file. |
+| `environmentName` | `string` | The name of the environment, such as `dev` or `staging`. An unknown name yields only the shared values. |
 
 #### Returns
 
 Type: `System.Collections.Generic.Dictionary<string, string>`
-A dictionary of resolved variable names and values.
+A dictionary of variable values keyed by name, where an environment-specific value replaces a shared value of the same name,
+and each secret is replaced by a `{{secret:provider:secretName}}` placeholder.
 
 #### Examples
 
@@ -157,7 +159,7 @@ Type: `System.Type`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LoadFromFile
 
-Loads an environment configuration from a JSON file path.
+Loads an environment file from disk.
 
 #### Syntax
 
@@ -169,12 +171,12 @@ public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment LoadFromFile(str
 
 | Name | Type | Description |
 |------|------|-------------|
-| `filePath` | `string` | The path to the http-client.env.json file. |
+| `filePath` | `string` | The path of the `http-client.env.json` file. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment`
-A [DotHttpEnvironment](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpEnvironment) containing the parsed configuration.
+The parsed environment file, or an empty one when *filePath* does not exist.
 
 #### Examples
 
@@ -203,7 +205,7 @@ Type: `object`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MergeWithUserOverrides
 
-Merges the user override file (.user) with the base environment.
+Merges the values from a user override file into an environment.
 
 #### Syntax
 
@@ -215,13 +217,13 @@ public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment MergeWithUserOve
 
 | Name | Type | Description |
 |------|------|-------------|
-| `baseEnvironment` | `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment` | The base environment from http-client.env.json. |
-| `userFilePath` | `string` | The path to the http-client.env.json.user file. |
+| `baseEnvironment` | `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment` | The environment loaded from `http-client.env.json`. This instance is modified in place. |
+| `userFilePath` | `string` | The path of the `http-client.env.json.user` file. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment`
-The merged environment configuration.
+*baseEnvironment*, with the user values merged in; or unchanged when *userFilePath* does not exist.
 
 #### Examples
 
@@ -233,11 +235,11 @@ var mergedEnv = loader.MergeWithUserOverrides(baseEnv, "http-client.env.json.use
 
 #### Remarks
 
-User override values take precedence over base environment values.
+A user value replaces the base value of the same name. Environments that only the user file defines are added.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Parse
 
-Parses environment configuration from JSON content.
+Parses the JSON text of an environment file.
 
 #### Syntax
 
@@ -249,12 +251,18 @@ public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment Parse(string jso
 
 | Name | Type | Description |
 |------|------|-------------|
-| `jsonContent` | `string` | The JSON content of the environment file. |
+| `jsonContent` | `string` | The JSON text of an `http-client.env.json` file. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment`
-A [DotHttpEnvironment](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpEnvironment) containing the parsed configuration.
+The parsed environment file, or an empty one when *jsonContent* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or whitespace.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `JsonException` | *jsonContent* is not valid JSON. |
 
 #### Examples
 

@@ -12,7 +12,7 @@ namespace CloudNimble.Breakdance.Azurite
 {
 
     /// <summary>
-    /// Describes where the Azurite npm package is installed and which script each of its commands runs.
+    /// Represents where the Azurite npm package is installed and which script each of its commands runs. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// The installation is located once per process and shared by every <see cref="AzuriteInstance"/>, because
@@ -38,6 +38,9 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Gets the directory the Azurite process should run in.
         /// </summary>
+        /// <value>
+        /// The folder that contains the local <c>node_modules</c> folder, or the current directory for a global installation.
+        /// </value>
         /// <remarks>
         /// Azurite stores its data in the working directory when disk persistence is enabled without an explicit location.
         /// A global installation runs in the current directory, read each time so a change of directory is honored.
@@ -52,7 +55,7 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Initializes a new instance of the <see cref="AzuriteInstallation"/> class.
         /// </summary>
-        /// <param name="localDirectory">The directory containing the local <c>node_modules</c> folder, or null for a global installation.</param>
+        /// <param name="localDirectory">The directory containing the local <c>node_modules</c> folder, or <see langword="null"/> for a global installation.</param>
         /// <param name="commandScripts">The full path of the script behind each Azurite command, keyed by command name.</param>
         private AzuriteInstallation(string localDirectory, Dictionary<string, string> commandScripts)
         {
@@ -68,8 +71,15 @@ namespace CloudNimble.Breakdance.Azurite
         /// Gets the full path of the script that an Azurite command runs.
         /// </summary>
         /// <param name="command">The Azurite command name, such as <c>azurite</c> or <c>azurite-table</c>.</param>
-        /// <returns>The full path of the script to pass to Node.js.</returns>
-        /// <exception cref="InvalidOperationException">The installed Azurite package does not provide <paramref name="command"/>.</exception>
+        /// <returns>
+        /// The full path of the script to pass to Node.js.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="command"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The installed Azurite package does not provide <paramref name="command"/>.
+        /// </exception>
         public string GetScriptPath(string command)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(command);
@@ -85,11 +95,17 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Locates the Azurite installation, reusing the result of an earlier successful search.
+        /// Asynchronously locates the Azurite installation, reusing the result of an earlier successful search.
         /// </summary>
-        /// <returns>The installation that Azurite processes should be started from.</returns>
-        /// <exception cref="DirectoryNotFoundException">Azurite is installed neither globally nor next to this assembly.</exception>
-        /// <exception cref="InvalidOperationException">The installation could not be inspected.</exception>
+        /// <returns>
+        /// A task object that, when awaited, produces the installation that Azurite processes should be started from.
+        /// </returns>
+        /// <exception cref="DirectoryNotFoundException">
+        /// Azurite is installed neither globally nor next to this assembly. This exception is stored into the returned task.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The installation could not be inspected. This exception is stored into the returned task.
+        /// </exception>
         /// <remarks>
         /// A globally installed Azurite takes precedence over a <c>node_modules</c> folder next to this assembly.
         /// A failed search is not cached, so installing Azurite and starting another instance works without restarting the process.
@@ -112,9 +128,11 @@ namespace CloudNimble.Breakdance.Azurite
         #region Private Methods
 
         /// <summary>
-        /// Finds the global npm <c>node_modules</c> folder.
+        /// Asynchronously finds the global npm <c>node_modules</c> folder.
         /// </summary>
-        /// <returns>The folder path, or null when npm is unavailable or reports no usable folder.</returns>
+        /// <returns>
+        /// A task object that, when awaited, produces the folder path, or <see langword="null"/> when npm is unavailable or reports no usable folder.
+        /// </returns>
         private static async Task<string> GetGlobalModulesDirectoryAsync()
         {
             // npm is a batch file on Windows, which only the command interpreter can start.
@@ -154,9 +172,17 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Searches for the Azurite package and reads its command table.
+        /// Asynchronously searches for the Azurite package, globally first and then next to this assembly, and reads its command table.
         /// </summary>
-        /// <returns>The located installation.</returns>
+        /// <returns>
+        /// A task object that, when awaited, produces the located installation.
+        /// </returns>
+        /// <exception cref="DirectoryNotFoundException">
+        /// Azurite is installed neither globally nor next to this assembly.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The installation could not be inspected.
+        /// </exception>
         private static async Task<AzuriteInstallation> LocateCoreAsync()
         {
             try
@@ -193,7 +219,12 @@ namespace CloudNimble.Breakdance.Azurite
         /// Reads the <c>bin</c> table of the Azurite package, which maps each command name to the script it runs.
         /// </summary>
         /// <param name="packageDirectory">The directory containing Azurite's <c>package.json</c>.</param>
-        /// <returns>The full script path for each command.</returns>
+        /// <returns>
+        /// The full script path for each command, keyed by command name.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The package has no <c>package.json</c>, declares no commands, or points a command at a script that does not exist.
+        /// </exception>
         private static Dictionary<string, string> ReadCommandScripts(string packageDirectory)
         {
             var manifestPath = Path.Combine(packageDirectory, "package.json");

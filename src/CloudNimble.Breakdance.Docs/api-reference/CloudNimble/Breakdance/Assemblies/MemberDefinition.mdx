@@ -1,6 +1,6 @@
 ---
 title: MemberDefinition
-description: "Allows for the storage of metadata information for a specific type member."
+description: "Represents one member of a type in a Public API report: its declaration and its attributes."
 icon: file-brackets-curly
 keywords: ['MemberDefinition', 'CloudNimble.Breakdance.Assemblies.MemberDefinition', 'CloudNimble.Breakdance.Assemblies', 'class']
 ---
@@ -19,11 +19,13 @@ CloudNimble.Breakdance.Assemblies.MemberDefinition
 
 ## Summary
 
-Allows for the storage of metadata information for a specific type member.
+Represents one member of a type in a Public API report: its declaration and its attributes.
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Initializes a new instance of the [MemberDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/MemberDefinition) class with the specified declaration and attributes.
 
 #### Syntax
 
@@ -35,8 +37,8 @@ public MemberDefinition(string member, System.Collections.Generic.List<string> a
 
 | Name | Type | Description |
 |------|------|-------------|
-| `member` | `string` | - |
-| `attributes` | `System.Collections.Generic.List<string>` | - |
+| `member` | `string` | The C#-like declaration of the member. |
+| `attributes` | `System.Collections.Generic.List<string>` | The declarations of the member's attributes, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -52,7 +54,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Attributes
 
-A [List`1](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1) containing the full name of each attribute on the type member.
+Gets the attributes applied to the member.
 
 #### Syntax
 
@@ -63,10 +65,12 @@ public System.Collections.Generic.List<string> Attributes { get; private set; }
 #### Property Value
 
 Type: `System.Collections.Generic.List<string>`
+A list that contains the declaration of each attribute, such as `[System.ObsoleteAttribute]`. The list is empty
+when the member has no reported attributes.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberName
 
-The full name of the type member in question.
+Gets or sets the declaration of the member.
 
 #### Syntax
 
@@ -77,6 +81,7 @@ public string MemberName { get; set; }
 #### Property Value
 
 Type: `string`
+The C#-like declaration, such as `public int Count(string value)`.
 
 ## Methods
 

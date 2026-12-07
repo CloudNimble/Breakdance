@@ -1,6 +1,6 @@
 ---
 title: PublicApiBaselineHelpers
-description: "Writes and reads Public API surface baselines that are portable between machines."
+description: "Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
 keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies', 'class']
@@ -20,7 +20,23 @@ CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers
 
 ## Summary
 
-Writes and reads Public API surface baselines that are portable between machines.
+Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot
+be inherited.
+
+## Usage
+
+You rarely call `PublicApiBaselineHelpers` yourself: the Public API tests and baseline writers Breakdance generates call
+`ReadBaseline` and `WriteReport` for you. Call it directly when you write your own Public API check:
+
+| Method | Does |
+|---|---|
+| `GetBaselinePath(rootPath, tfm, assemblyFileName)` | Returns `<rootPath>/Baselines/<tfm>/<name>.txt` |
+| `ReadBaseline(rootPath, tfm, assemblyFileName)` | Reads the baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the command that writes it |
+| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report the compiler generated |
+| `GetReport(assemblyPath, filter)` and `WriteBaseline(...)` | Build or write the older reflection report, for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
+
+The generated tests compare against the report the compiler writes, which shows C# as declared. The reflection report
+differs from it, so don't mix the two in one baseline.
 
 ## Remarks
 
@@ -68,7 +84,13 @@ public static string GetBaselinePath(string rootPath, string targetFramework, st
 #### Returns
 
 Type: `string`
-`<rootPath>/Baselines/<targetFramework>/<assembly name>.txt`.
+The path `<rootPath>/Baselines/<targetFramework>/<assembly name>.txt`.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *rootPath*, *targetFramework*, or *assemblyFileName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReport
 
@@ -97,8 +119,10 @@ The report, with `\n` line endings.
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentException` | *assemblyPath* or *filter* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space.
+-or-
+*filter* contains an empty entry. |
 | `FileNotFoundException` | The assembly does not exist. |
-| `ArgumentException` | The filter contains an empty entry. |
 | `InvalidOperationException` | The assembly could not be loaded, or the filter selected no public types. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReadBaseline
@@ -128,6 +152,7 @@ The baseline, with `\n` line endings.
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentException` | *rootPath*, *targetFramework*, or *assemblyFileName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space. |
 | `FileNotFoundException` | The baseline does not exist. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline

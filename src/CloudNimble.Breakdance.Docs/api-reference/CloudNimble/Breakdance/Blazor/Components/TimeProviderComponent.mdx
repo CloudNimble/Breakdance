@@ -1,6 +1,6 @@
 ---
 title: TimeProviderComponent
-description: "A probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow) so a vendor can assert a test clock."
+description: "Represents a probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow), so component vendors can verify ..."
 icon: file-brackets-curly
 keywords: ['TimeProviderComponent', 'CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
 ---
@@ -21,7 +21,11 @@ CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent
 
 ## Summary
 
-A probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow) so a vendor can assert a test clock.
+Represents a probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow), so component vendors can verify a test clock.
+
+## Remarks
+
+The component renders the current UTC time in the round-trip (`O`) format, using the invariant culture.
 
 ## Examples
 
@@ -45,7 +49,7 @@ public TimeProviderComponent()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Clock
 
-The clock injected from the test host or bUnit container.
+Gets or sets the clock the component reads.
 
 #### Syntax
 
@@ -56,4 +60,5 @@ public System.TimeProvider Clock { get; set; }
 #### Property Value
 
 Type: `System.TimeProvider`
+The [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) injected from the bUnit container or the test host.
 

@@ -1,6 +1,6 @@
 ---
 title: DotHttpTestBase
-description: "Base class for generated .http file tests. Provides HTTP client management, variable resolution, and response capture for request chaining."
+description: "Defines the core behavior of tests generated from .http files and provides a base for them: the HTTP client, variable resolution, and the response capture th..."
 icon: shapes
 tag: "ABSTRACT"
 keywords: ['DotHttpTestBase', 'CloudNimble.Breakdance.DotHttp.DotHttpTestBase', 'CloudNimble.Breakdance.DotHttp', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
@@ -22,13 +22,13 @@ CloudNimble.Breakdance.DotHttp.DotHttpTestBase
 
 ## Summary
 
-Base class for generated .http file tests. Provides HTTP client management,
-variable resolution, and response capture for request chaining.
+Defines the core behavior of tests generated from .http files and provides a base for them: the HTTP client,
+variable resolution, and the response capture that request chaining needs.
 
 ## Remarks
 
-Inherits from BreakdanceTestBase for integration with the Breakdance testing framework.
-Generated test classes are partial, allowing customization of setup and assertions.
+The class derives from [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) for integration with the Breakdance testing framework.
+Generated test classes are partial, so a test project can customize setup and assertions in its own half of the class.
 
 ## Examples
 
@@ -52,7 +52,7 @@ public partial class ApiTests : DotHttpTestBase
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LoadEnvironment
 
-Loads environment configuration from an http-client.env.json file.
+Loads an `http-client.env.json` file and applies the variables of the specified environment.
 
 #### Syntax
 
@@ -64,8 +64,8 @@ public void LoadEnvironment(string filePath, string environmentName = null)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `filePath` | `string` | The path to the environment file. |
-| `environmentName` | `string` | The environment to use (e.g., "dev", "staging"). |
+| `filePath` | `string` | The path of the environment file. A missing file loads no variables. |
+| `environmentName` | `string` | The environment to apply, such as `dev` or `staging`; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to keep `CurrentEnvironmentName`. |
 
 #### Examples
 
@@ -76,7 +76,7 @@ LoadEnvironment("http-client.env.json", "dev");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LoadEnvironmentWithOverrides
 
-Loads environment configuration with user overrides.
+Loads an `http-client.env.json` file, merges its user override file, and applies the variables of the specified environment.
 
 #### Syntax
 
@@ -88,9 +88,9 @@ public void LoadEnvironmentWithOverrides(string baseFilePath, string userFilePat
 
 | Name | Type | Description |
 |------|------|-------------|
-| `baseFilePath` | `string` | The path to the http-client.env.json file. |
-| `userFilePath` | `string` | The path to the http-client.env.json.user file. |
-| `environmentName` | `string` | The environment to use. |
+| `baseFilePath` | `string` | The path of the `http-client.env.json` file. |
+| `userFilePath` | `string` | The path of the `http-client.env.json.user` file. A missing file adds no overrides. |
+| `environmentName` | `string` | The environment to apply, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to keep `CurrentEnvironmentName`. |
 
 #### Examples
 
@@ -103,7 +103,7 @@ LoadEnvironmentWithOverrides(
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetVariable
 
-Sets a variable for use in request resolution.
+Sets a variable that requests can reference.
 
 #### Syntax
 
@@ -115,8 +115,8 @@ public void SetVariable(string name, string value)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | The variable name (without @ prefix or {{}} wrapper). |
-| `value` | `string` | The variable value. |
+| `name` | `string` | The variable name, without the `@` prefix or the `{{ }}` braces. |
+| `value` | `string` | The value to substitute for the variable. |
 
 #### Examples
 
@@ -127,7 +127,7 @@ SetVariable("apiKey", "my-secret-key");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SwitchEnvironment
 
-Switches to a different environment from the loaded configuration.
+Applies the variables of another environment from the loaded environment file.
 
 #### Syntax
 
@@ -139,7 +139,7 @@ public void SwitchEnvironment(string environmentName)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `environmentName` | `string` | The environment name to switch to. |
+| `environmentName` | `string` | The name of the environment to apply. |
 
 #### Examples
 
@@ -152,7 +152,7 @@ SwitchEnvironment("staging");
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="blue">Override</Badge>
 
-Sets up the test environment.
+Asynchronously clears the captured responses, then runs the base setup.
 
 #### Syntax
 
@@ -163,10 +163,11 @@ public override System.Threading.Tasks.Task TestSetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous setup.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDownAsync <Badge color="blue">Override</Badge>
 
-Cleans up resources after each test.
+Asynchronously clears the captured responses, then runs the base teardown.
 
 #### Syntax
 
@@ -177,4 +178,5 @@ public override System.Threading.Tasks.Task TestTearDownAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous teardown.
 

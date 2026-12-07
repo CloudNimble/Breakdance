@@ -7,7 +7,8 @@ namespace Microsoft.Testing.Platform.Builder
 {
 
     /// <summary>
-    /// Registers Breakdance baseline generation with Microsoft.Testing.Platform.
+    /// Provides methods that register Breakdance baseline generation with Microsoft.Testing.Platform. This class cannot be
+    /// inherited.
     /// </summary>
     public static class BreakdanceTestingPlatformExtensions
     {
@@ -19,7 +20,8 @@ namespace Microsoft.Testing.Platform.Builder
         /// exits with their result instead of running tests.
         /// </summary>
         /// <param name="builder">The test application builder.</param>
-        /// <param name="generateBaselines">Runs every baseline generator and returns 0 when all of them succeeded.</param>
+        /// <param name="generateBaselines">The delegate that runs every baseline generator and returns 0 when all of them succeeded.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="generateBaselines"/> is <see langword="null"/>.</exception>
         /// <example>
         /// The Breakdance source generator emits the call from the project's <c>TestingPlatformBuilderHook</c>:
         /// <code>

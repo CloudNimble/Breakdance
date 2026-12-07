@@ -1,6 +1,6 @@
 ---
 title: JsConstructorComponent
-description: "A probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync) on first ..."
+description: "Represents a probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync..."
 icon: file-brackets-curly
 keywords: ['JsConstructorComponent', 'CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
 ---
@@ -21,8 +21,12 @@ CloudNimble.Breakdance.Blazor.Components.JsConstructorComponent
 
 ## Summary
 
-A probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync) on first render
-so a vendor can assert bUnit JSInterop against .NET 10 constructor interop.
+Represents a probe component that calls [InvokeConstructorAsync](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime.invokeconstructorasync) on first render,
+so component vendors can verify bUnit JavaScript interop against .NET 10 constructor interop.
+
+## Remarks
+
+The component renders `created` once the constructor call returns a reference and `none` before that.
 
 ## Examples
 
@@ -46,7 +50,7 @@ public JsConstructorComponent()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Created
 
-The object reference returned by the constructor call, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the call was skipped or disconnected.
+Gets the object reference returned by the constructor call.
 
 #### Syntax
 
@@ -57,10 +61,11 @@ public Microsoft.JSInterop.IJSObjectReference Created { get; private set; }
 #### Property Value
 
 Type: `Microsoft.JSInterop.IJSObjectReference?`
+The reference, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the call has not run or the JavaScript runtime was disconnected.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> JS
 
-The JS runtime used to invoke the constructor.
+Gets or sets the JavaScript runtime used to invoke the constructor.
 
 #### Syntax
 
@@ -71,4 +76,5 @@ public Microsoft.JSInterop.IJSRuntime JS { get; set; }
 #### Property Value
 
 Type: `Microsoft.JSInterop.IJSRuntime`
+The injected [IJSRuntime](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime).
 

@@ -7,8 +7,8 @@ namespace CloudNimble.Breakdance.Roslyn
 {
 
     /// <summary>
-    /// Analyzer config options that hold MSBuild properties under their <c>build_property.</c> keys, the way the compiler receives
-    /// properties a project lists as <c>CompilerVisibleProperty</c> items.
+    /// Represents analyzer config options that hold MSBuild properties under their <c>build_property.</c> keys, the way the compiler
+    /// receives the properties a project lists as <c>CompilerVisibleProperty</c> items. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// MSBuild writes those properties, unescaped, into a generated <c>.editorconfig</c>, and the compiler reads each value only up
@@ -21,22 +21,22 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Fields
 
         /// <summary>
-        /// The prefix the compiler puts before the name of each MSBuild property.
+        /// Specifies the prefix the compiler puts before the name of each MSBuild property.
         /// </summary>
         public const string BuildPropertyPrefix = "build_property.";
 
         /// <summary>
-        /// Options with no properties, for source files and additional texts.
+        /// Represents options with no properties, for source files and additional texts.
         /// </summary>
         public static readonly BuildPropertyOptions Empty = new(null);
 
         /// <summary>
-        /// The characters that start a comment in an analyzer config line.
+        /// Represents the characters that start a comment in an analyzer config line.
         /// </summary>
         private static readonly char[] CommentStarts = ['#', ';'];
 
         /// <summary>
-        /// The characters that end a line in an analyzer config file.
+        /// Represents the characters that end a line in an analyzer config file.
         /// </summary>
         private static readonly char[] LineEnds = ['\r', '\n'];
 
@@ -54,9 +54,9 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Constructors
 
         /// <summary>
-        /// Creates options from MSBuild property names and values.
+        /// Initializes a new instance of the <see cref="BuildPropertyOptions"/> class with the specified MSBuild properties.
         /// </summary>
-        /// <param name="buildProperties">The MSBuild property names, without the prefix, and their values.</param>
+        /// <param name="buildProperties">The MSBuild property values keyed by name, without the prefix; or <see langword="null"/> for no properties.</param>
         public BuildPropertyOptions(IReadOnlyDictionary<string, string> buildProperties)
         {
             _values = (buildProperties ?? ImmutableDictionary<string, string>.Empty)
@@ -80,8 +80,10 @@ namespace CloudNimble.Breakdance.Roslyn
         /// <summary>
         /// Reads a property value the way the compiler reads it from the <c>.editorconfig</c> MSBuild generates.
         /// </summary>
-        /// <param name="value">The value as MSBuild has it.</param>
-        /// <returns>The first line, up to its first <c>#</c> or <c>;</c>, trimmed.</returns>
+        /// <param name="value">The value as MSBuild has it, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The first line of the value, up to its first <c>#</c> or <c>;</c>, trimmed; or an empty string when <paramref name="value"/> is <see langword="null"/>.
+        /// </returns>
         private static string ReadAsTheCompilerDoes(string value)
         {
             if (value is null)

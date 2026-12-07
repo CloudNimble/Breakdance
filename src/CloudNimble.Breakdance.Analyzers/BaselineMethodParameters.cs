@@ -43,7 +43,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="method">The method marked with a baseline attribute.</param>
         /// <param name="arguments">The comma-separated generated expressions, in parameter order, when the shape is supported.</param>
         /// <param name="problem">Why the shape is unsupported, completing the BREAK1000 message, or <see langword="null"/>.</param>
-        /// <returns><see langword="true"/> when Breakdance can supply every parameter.</returns>
+        /// <returns>
+        /// <see langword="true"/> if Breakdance can supply every parameter; otherwise, <see langword="false"/>.
+        /// </returns>
         public static bool TryGetArguments(IMethodSymbol method, out string arguments, out string? problem)
         {
             arguments = string.Empty;
@@ -80,10 +82,12 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Private Methods
 
         /// <summary>
-        /// Whether a parameter receives the target framework being built.
+        /// Determines whether a parameter receives the target framework being built.
         /// </summary>
         /// <param name="parameter">The parameter to check.</param>
-        /// <returns><see langword="true"/> when the parameter is named <c>tfm</c>, ignoring case.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the parameter is named <c>tfm</c>, ignoring case; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsTfmParameter(IParameterSymbol parameter) =>
             string.Equals(parameter.Name, TfmParameterName, StringComparison.OrdinalIgnoreCase);
 

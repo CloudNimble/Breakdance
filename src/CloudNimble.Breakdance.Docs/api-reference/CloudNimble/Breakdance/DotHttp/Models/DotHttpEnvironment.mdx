@@ -1,6 +1,6 @@
 ---
 title: DotHttpEnvironment
-description: "Represents the configuration from an http-client.env.json file."
+description: "Represents the variables loaded from an `http-client.env.json` file."
 icon: file-brackets-curly
 keywords: ['DotHttpEnvironment', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment', 'CloudNimble.Breakdance.DotHttp.Models', 'class']
 ---
@@ -19,11 +19,11 @@ CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment
 
 ## Summary
 
-Represents the configuration from an http-client.env.json file.
+Represents the variables loaded from an `http-client.env.json` file.
 
 ## Remarks
 
-Supports $shared variables, environment-specific values, and provider-based secrets.
+The file holds `$shared` variables, environment-specific values, and provider-based secrets.
 
 ## Examples
 
@@ -65,7 +65,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Environments
 
-Gets or sets the environment-specific variable sets, keyed by environment name.
+Gets or sets the environment-specific variable sets.
 
 #### Syntax
 
@@ -76,14 +76,15 @@ public System.Collections.Generic.Dictionary<string, System.Collections.Generic.
 #### Property Value
 
 Type: `System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue>>`
+The variable sets, keyed by environment name. The default is an empty dictionary.
 
 #### Remarks
 
-Common environment names include "dev", "staging", and "prod".
+Common environment names include `dev`, `staging`, and `prod`.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Shared
 
-Gets or sets the shared variables that apply to all environments.
+Gets or sets the shared variables that apply to every environment.
 
 #### Syntax
 
@@ -94,10 +95,11 @@ public System.Collections.Generic.Dictionary<string, CloudNimble.Breakdance.DotH
 #### Property Value
 
 Type: `System.Collections.Generic.Dictionary<string, CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue>`
+The variables from the `$shared` section, keyed by variable name. The default is an empty dictionary.
 
 #### Remarks
 
-Parsed from the "$shared" section in http-client.env.json.
+An environment-specific value overrides a shared value with the same name.
 
 ## Methods
 

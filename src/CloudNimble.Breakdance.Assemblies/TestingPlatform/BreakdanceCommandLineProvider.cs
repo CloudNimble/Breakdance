@@ -8,7 +8,8 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Declares the <c>--breakdance-generate</c> option, which takes no arguments.
+    /// Provides the <c>--breakdance-generate</c> option, which takes no arguments, to Microsoft.Testing.Platform. This class
+    /// cannot be inherited.
     /// </summary>
     internal sealed class BreakdanceCommandLineProvider : ICommandLineOptionsProvider
     {

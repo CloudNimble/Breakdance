@@ -7,7 +7,7 @@ namespace CloudNimble.Breakdance.DotHttp.Models
 {
 
     /// <summary>
-    /// Represents a complete parsed .http file containing variables and requests.
+    /// Represents a parsed .http file, with its file-level variables and requests.
     /// </summary>
     /// <example>
     /// <code>
@@ -24,8 +24,8 @@ namespace CloudNimble.Breakdance.DotHttp.Models
     /// </code>
     /// </example>
     /// <remarks>
-    /// A .http file can contain multiple requests separated by ### and file-level variables.
-    /// Variables are case-sensitive per the Microsoft specification.
+    /// A .http file holds file-level variables and any number of requests separated by <c>###</c>.
+    /// Variable names are case-sensitive, as the Microsoft .http file specification requires.
     /// </remarks>
     public class DotHttpFile
     {
@@ -33,37 +33,47 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         #region Properties
 
         /// <summary>
-        /// Gets or sets the file path relative to the project.
+        /// Gets or sets the path of the .http file.
         /// </summary>
+        /// <value>
+        /// The path of the file, relative to the project.
+        /// </value>
         public string FilePath { get; set; }
 
         /// <summary>
-        /// Gets a value indicating whether any requests in this file have dependencies on other requests.
+        /// Gets a value that indicates whether any request in the file depends on another request's response.
         /// </summary>
-        /// <remarks>
-        /// Returns true when any request uses response variable references like `{{login.response.body.$.token}}`.
-        /// </remarks>
+        /// <value>
+        /// <see langword="true"/> if any request uses a response reference such as <c>{{login.response.body.$.token}}</c>;
+        /// otherwise, <see langword="false"/>.
+        /// </value>
         public bool HasChainedRequests => Requests.Any(r => r.HasResponseReferences);
 
         /// <summary>
-        /// Gets or sets the parsing diagnostics encountered while parsing this file.
+        /// Gets or sets the diagnostics reported while parsing the file.
         /// </summary>
-        /// <remarks>
-        /// Contains Roslyn diagnostic information for malformed content that could not be parsed.
-        /// </remarks>
+        /// <value>
+        /// The Roslyn diagnostics for content that could not be parsed. The default is an empty list.
+        /// </value>
         public List<Diagnostic> Diagnostics { get; set; } = [];
 
         /// <summary>
-        /// Gets or sets all HTTP requests defined in the file.
+        /// Gets or sets the HTTP requests defined in the file.
         /// </summary>
+        /// <value>
+        /// The requests, in the order they appear in the file. The default is an empty list.
+        /// </value>
         /// <remarks>
-        /// Requests are separated by ### in the source file.
+        /// Requests are separated by <c>###</c> in the source file.
         /// </remarks>
         public List<DotHttpRequest> Requests { get; set; } = [];
 
         /// <summary>
-        /// Gets or sets the file-level variables defined with @name=value syntax.
+        /// Gets or sets the file-level variables defined with <c>@name = value</c> syntax.
         /// </summary>
+        /// <value>
+        /// The variable values, keyed by case-sensitive variable name. The default is an empty dictionary.
+        /// </value>
         /// <example>
         /// <code>
         /// @baseUrl = https://api.example.com
@@ -71,7 +81,7 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         /// </code>
         /// </example>
         /// <remarks>
-        /// Variable names are case-sensitive per the Microsoft specification.
+        /// Variable names are case-sensitive, as the Microsoft .http file specification requires.
         /// </remarks>
         public Dictionary<string, string> Variables { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 

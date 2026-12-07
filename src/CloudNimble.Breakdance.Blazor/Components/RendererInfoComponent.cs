@@ -5,17 +5,20 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that writes <see cref="ComponentBase.RendererInfo"/> so a vendor can assert interactive vs
-    /// static SSR branches.
+    /// Represents a probe component that renders whether <see cref="ComponentBase.RendererInfo"/> is interactive, so component vendors can verify
+    /// interactive and static server-side rendering branches.
     /// </summary>
     /// <example>
     /// <code>
     /// TestSetup();
     /// SetRendererInfo("Static", isInteractive: false);
     /// var cut = Render&lt;RendererInfoComponent&gt;();
-    /// cut.Markup == "static";
+    /// cut.Markup.Should().Be("static");
     /// </code>
     /// </example>
+    /// <remarks>
+    /// The component renders <c>interactive</c> or <c>static</c>.
+    /// </remarks>
     public class RendererInfoComponent : ComponentBase
     {
 

@@ -8,7 +8,8 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Runs the baseline generators before any test runs, then ends the process with their result.
+    /// Represents a test host lifetime handler that runs the baseline generators before any test runs, then ends the process
+    /// with their result. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// Enabled only when <c>--breakdance-generate</c> is on the command line.
@@ -19,12 +20,12 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Fields
 
         /// <summary>
-        /// Runs every baseline generator and returns 0 when all of them succeeded.
+        /// Represents the delegate that runs every baseline generator and returns 0 when all of them succeeded.
         /// </summary>
         private readonly Func<Task<int>> _generateBaselines;
 
         /// <summary>
-        /// The parsed command line.
+        /// Represents the parsed command line.
         /// </summary>
         private readonly ICommandLineOptions _options;
 
@@ -49,10 +50,10 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Constructors
 
         /// <summary>
-        /// Creates the lifetime handler.
+        /// Initializes a new instance of the <see cref="BreakdanceGenerateLifetime"/> class.
         /// </summary>
         /// <param name="options">The parsed command line.</param>
-        /// <param name="generateBaselines">Runs every baseline generator and returns 0 when all of them succeeded.</param>
+        /// <param name="generateBaselines">The delegate that runs every baseline generator and returns 0 when all of them succeeded.</param>
         public BreakdanceGenerateLifetime(ICommandLineOptions options, Func<Task<int>> generateBaselines)
         {
             _options = options;
@@ -67,10 +68,12 @@ namespace CloudNimble.Breakdance.Assemblies
         public Task AfterRunAsync(int exitCode, CancellationToken cancellation) => Task.CompletedTask;
 
         /// <summary>
-        /// Runs the baseline generators and exits the process with their result, so no tests run.
+        /// Asynchronously runs the baseline generators and exits the process with their result, so no tests run.
         /// </summary>
-        /// <param name="cancellationToken">Not used; generation runs to completion.</param>
-        /// <returns>A task that never completes normally, because the process exits.</returns>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests. It is not used; generation runs to completion.</param>
+        /// <returns>
+        /// A task that never completes normally, because the process exits.
+        /// </returns>
         public async Task BeforeRunAsync(CancellationToken cancellationToken)
         {
             var exitCode = await _generateBaselines().ConfigureAwait(false);

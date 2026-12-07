@@ -5,7 +5,7 @@ namespace Microsoft.CodeAnalysis.Testing
 {
 
     /// <summary>
-    /// Extension methods that configure the project a <see cref="SolutionState"/> describes.
+    /// Provides extension methods that configure the project a <see cref="SolutionState"/> describes. This class cannot be inherited.
     /// </summary>
     public static class Roslyn_SolutionStateExtensions
     {
@@ -15,10 +15,18 @@ namespace Microsoft.CodeAnalysis.Testing
         /// <summary>
         /// Gives the analyzers and generators under test an MSBuild property, as a project's <c>CompilerVisibleProperty</c> item does.
         /// </summary>
-        /// <param name="state">The test state, such as <c>TestState</c> or <c>FixedState</c>.</param>
-        /// <param name="name">The MSBuild property's name, without the <c>build_property.</c> prefix.</param>
-        /// <param name="value">The property's value.</param>
-        /// <returns>The same <paramref name="state"/>, so calls can be chained.</returns>
+        /// <param name="state">The test state to configure, such as <c>TestState</c> or <c>FixedState</c>.</param>
+        /// <param name="name">The name of the MSBuild property, without the <c>build_property.</c> prefix.</param>
+        /// <param name="value">The value of the property. An empty string is allowed.</param>
+        /// <returns>
+        /// The same <paramref name="state"/>, so calls can be chained.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="state"/> or <paramref name="value"/> is <see langword="null"/>.
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="name"/> is <see langword="null"/>, empty, or whitespace.
+        /// </exception>
         /// <example>
         /// <code>
         /// var test = CreateGeneratorTest&lt;MyGenerator&gt;(source);

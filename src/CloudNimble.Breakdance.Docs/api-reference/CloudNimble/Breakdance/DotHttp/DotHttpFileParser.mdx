@@ -1,6 +1,6 @@
 ---
 title: DotHttpFileParser
-description: "Parses .http files into structured [DotHttpFile](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile) objects."
+description: "Parses the text of a .http file into a [DotHttpFile](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile). This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['DotHttpFileParser', 'CloudNimble.Breakdance.DotHttp.DotHttpFileParser', 'CloudNimble.Breakdance.DotHttp', 'class']
@@ -20,13 +20,13 @@ CloudNimble.Breakdance.DotHttp.DotHttpFileParser
 
 ## Summary
 
-Parses .http files into structured [DotHttpFile](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile) objects.
+Parses the text of a .http file into a [DotHttpFile](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile). This class cannot be inherited.
 
 ## Remarks
 
-Implements the full .http file specification as documented at
-https://learn.microsoft.com/en-us/aspnet/core/test/http-files
-including variables, request chaining, file references, and multi-line headers.
+The parser follows the [.http file specification](https://learn.microsoft.com/aspnet/core/test/http-files),
+including variables, request chaining, body file references, and multi-line headers.
+Malformed content does not throw; it is reported in [DotHttpFile.Diagnostics](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile#diagnostics).
 
 ## Examples
 
@@ -154,7 +154,7 @@ Type: `object`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Parse
 
-Parses a .http file content into a structured model.
+Parses the text of a .http file.
 
 #### Syntax
 
@@ -166,19 +166,19 @@ public CloudNimble.Breakdance.DotHttp.Models.DotHttpFile Parse(string content, s
 
 | Name | Type | Description |
 |------|------|-------------|
-| `content` | `string` | The content of the .http file. |
-| `filePath` | `string` | The file path for reference in the model. |
+| `content` | `string` | The text of the .http file. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or whitespace text yields a file with no requests. |
+| `filePath` | `string` | The path of the file, stored in the model and used in diagnostic locations. |
 
 #### Returns
 
 Type: `CloudNimble.Breakdance.DotHttp.Models.DotHttpFile`
-A [DotHttpFile](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile) containing the parsed requests, variables, and any parse errors.
+The parsed file, with its requests, variables, and any diagnostics.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` | Thrown when *filePath* is null. |
+| `ArgumentNullException` | *filePath* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Examples
 

@@ -5,7 +5,8 @@ namespace Microsoft.CodeAnalysis.Testing
 {
 
     /// <summary>
-    /// Extension methods that configure any <see cref="AnalyzerTest{TVerifier}"/>, whatever its verifier.
+    /// Provides extension methods that configure any <see cref="AnalyzerTest{TVerifier}"/>, whatever its verifier.
+    /// This class cannot be inherited.
     /// </summary>
     public static class Roslyn_AnalyzerTestExtensions
     {
@@ -13,11 +14,14 @@ namespace Microsoft.CodeAnalysis.Testing
         #region Public Methods
 
         /// <summary>
-        /// Compiles every C# project in the test with the given language version.
+        /// Compiles every C# project in the test with the specified language version.
         /// </summary>
-        /// <typeparam name="TVerifier">The test's verifier.</typeparam>
-        /// <param name="test">The analyzer, code fix or generator test.</param>
-        /// <param name="languageVersion">The C# version to compile with.</param>
+        /// <typeparam name="TVerifier">The type of the test's verifier.</typeparam>
+        /// <param name="test">The analyzer, code fix, or generator test to configure.</param>
+        /// <param name="languageVersion">One of the enumeration values that specifies the C# version to compile with.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="test"/> is <see langword="null"/>.
+        /// </exception>
         /// <example>
         /// <code>
         /// var test = CreateAnalyzerTest&lt;MyAnalyzer&gt;(source, expected);

@@ -5,8 +5,11 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// Counts Interactive Server circuit open/close and inbound hub activity.
+    /// Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited.
     /// </summary>
+    /// <remarks>
+    /// For assertions, prefer <see cref="BlazorHeadlessBreakdanceTestBase.Circuit"/>, which reads these counters.
+    /// </remarks>
     public sealed class CircuitProbe
     {
 
@@ -19,18 +22,27 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Properties
 
         /// <summary>
-        /// Circuit ids that have closed.
+        /// Gets the ids of the circuits that have closed.
         /// </summary>
+        /// <value>
+        /// A thread-safe collection of circuit ids.
+        /// </value>
         public ConcurrentBag<string> ClosedIds { get; } = [];
 
         /// <summary>
-        /// Inbound circuit activity (JS interop completions and UI events).
+        /// Gets the number of inbound circuit activities, such as JavaScript interop completions and UI events.
         /// </summary>
+        /// <value>
+        /// The number of inbound activities recorded so far.
+        /// </value>
         public int InboundActivities => Volatile.Read(ref inboundActivities);
 
         /// <summary>
-        /// Circuit ids that have opened.
+        /// Gets the ids of the circuits that have opened.
         /// </summary>
+        /// <value>
+        /// A thread-safe collection of circuit ids.
+        /// </value>
         public ConcurrentBag<string> OpenedIds { get; } = [];
 
         #endregion
@@ -43,9 +55,11 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         public void RecordInbound() => Interlocked.Increment(ref inboundActivities);
 
         /// <summary>
-        /// A snapshot of opened/closed ids and inbound count.
+        /// Captures the current circuit ids and inbound activity count.
         /// </summary>
-        /// <returns>The current circuit snapshot.</returns>
+        /// <returns>
+        /// A snapshot that does not change as more activity is recorded.
+        /// </returns>
         public CircuitSnapshot Snapshot() =>
             new(OpenedIds.ToArray(), ClosedIds.ToArray(), InboundActivities);
 

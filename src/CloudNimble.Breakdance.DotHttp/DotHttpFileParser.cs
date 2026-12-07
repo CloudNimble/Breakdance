@@ -9,7 +9,7 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Parses .http files into structured <see cref="DotHttpFile"/> objects.
+    /// Parses the text of a .http file into a <see cref="DotHttpFile"/>. This class cannot be inherited.
     /// </summary>
     /// <example>
     /// <code>
@@ -30,9 +30,9 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Implements the full .http file specification as documented at
-    /// https://learn.microsoft.com/en-us/aspnet/core/test/http-files
-    /// including variables, request chaining, file references, and multi-line headers.
+    /// The parser follows the <see href="https://learn.microsoft.com/aspnet/core/test/http-files">.http file specification</see>,
+    /// including variables, request chaining, body file references, and multi-line headers.
+    /// Malformed content does not throw; it is reported in <see cref="DotHttpFile.Diagnostics"/>.
     /// </remarks>
     public sealed partial class DotHttpFileParser
     {
@@ -40,12 +40,12 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Fields
 
         /// <summary>
-        /// The category of the HTTP files band, <c>BREAK4000</c> to <c>BREAK4999</c> (<c>specs/03-diagnostic-ids.md</c>).
+        /// Specifies the diagnostic category of the HTTP files band, <c>BREAK4000</c> to <c>BREAK4999</c> (<c>specs/03-diagnostic-ids.md</c>).
         /// </summary>
         internal const string Category = "Breakdance.Http";
 
         /// <summary>
-        /// BREAK4101: a body file reference is followed by more lines, which are ignored. Formatted with the file path.
+        /// Represents BREAK4101, reported when more lines follow a body file reference and are ignored. The message is formatted with the file path.
         /// </summary>
         internal static readonly DiagnosticDescriptor BodyWarningDescriptor = new(
             "BREAK4101",
@@ -56,7 +56,7 @@ namespace CloudNimble.Breakdance.DotHttp
             isEnabledByDefault: true);
 
         /// <summary>
-        /// BREAK4100: a header line is not <c>Name: Value</c>. Formatted with the line and what is wrong with it.
+        /// Represents BREAK4100, reported when a header line is not <c>Name: Value</c>. The message is formatted with the line and what is wrong with it.
         /// </summary>
         internal static readonly DiagnosticDescriptor HeaderErrorDescriptor = new(
             "BREAK4100",
@@ -67,7 +67,7 @@ namespace CloudNimble.Breakdance.DotHttp
             isEnabledByDefault: true);
 
         /// <summary>
-        /// BREAK4000: a line that starts with an HTTP method is not a request line. Formatted with the line.
+        /// Represents BREAK4000, reported when a line that starts with an HTTP method is not a valid request line. The message is formatted with the line.
         /// </summary>
         internal static readonly DiagnosticDescriptor RequestLineErrorDescriptor = new(
             "BREAK4000",
@@ -78,7 +78,7 @@ namespace CloudNimble.Breakdance.DotHttp
             isEnabledByDefault: true);
 
         /// <summary>
-        /// BREAK4001: a request uses a method that is not a standard HTTP method. Formatted with the method.
+        /// Represents BREAK4001, reported when a request uses a method that is not a standard HTTP method. The message is formatted with the method.
         /// </summary>
         internal static readonly DiagnosticDescriptor UnknownMethodWarningDescriptor = new(
             "BREAK4001",
@@ -89,7 +89,7 @@ namespace CloudNimble.Breakdance.DotHttp
             isEnabledByDefault: true);
 
         /// <summary>
-        /// BREAK4200: a variable definition is not <c>@name=value</c>. Formatted with the line and what is wrong with it.
+        /// Represents BREAK4200, reported when a variable definition is not <c>@name=value</c>. The message is formatted with the line and what is wrong with it.
         /// </summary>
         internal static readonly DiagnosticDescriptor VariableErrorDescriptor = new(
             "BREAK4200",
@@ -100,7 +100,7 @@ namespace CloudNimble.Breakdance.DotHttp
             isEnabledByDefault: true);
 
         /// <summary>
-        /// Set of valid HTTP methods per the specification.
+        /// Represents the standard HTTP methods that the specification allows, compared without regard to case.
         /// </summary>
         private static readonly HashSet<string> ValidHttpMethods = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -112,12 +112,16 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Parses a .http file content into a structured model.
+        /// Parses the text of a .http file.
         /// </summary>
-        /// <param name="content">The content of the .http file.</param>
-        /// <param name="filePath">The file path for reference in the model.</param>
-        /// <returns>A <see cref="DotHttpFile"/> containing the parsed requests, variables, and any parse errors.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="filePath"/> is null.</exception>
+        /// <param name="content">The text of the .http file. A <see langword="null"/> or whitespace text yields a file with no requests.</param>
+        /// <param name="filePath">The path of the file, stored in the model and used in diagnostic locations.</param>
+        /// <returns>
+        /// The parsed file, with its requests, variables, and any diagnostics.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="filePath"/> is <see langword="null"/>.
+        /// </exception>
         /// <example>
         /// <code>
         /// var parser = new DotHttpFileParser();
@@ -155,11 +159,11 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Adds a diagnostic to the context.
+        /// Adds a diagnostic, located at the line being parsed, to the file model.
         /// </summary>
         /// <param name="context">The parse context.</param>
-        /// <param name="descriptor">The diagnostic descriptor.</param>
-        /// <param name="messageArgs">The values that fill the descriptor's message format.</param>
+        /// <param name="descriptor">The descriptor of the diagnostic to report.</param>
+        /// <param name="messageArgs">An array that contains the values that fill the descriptor's message format.</param>
         internal static void AddDiagnostic(ParseContext context, DiagnosticDescriptor descriptor, params object[] messageArgs)
         {
             var line = context.LineNumber - 1;
@@ -172,12 +176,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Checks for response variable references in the given text and updates the request's dependency tracking.
+        /// Records the response references in a piece of request text as dependencies of the request.
         /// </summary>
-        /// <param name="request">The request to update with dependency information.</param>
+        /// <param name="request">The request to update.</param>
         /// <param name="text">The text to search for response references.</param>
         /// <remarks>
-        /// Detects patterns like {{login.response.body.$.token}} and adds "login" to the request's DependsOn list.
+        /// A reference such as <c>{{login.response.body.$.token}}</c> sets <see cref="DotHttpRequest.HasResponseReferences"/>
+        /// and adds <c>login</c> to <see cref="DotHttpRequest.DependsOn"/> once.
         /// </remarks>
         internal static void CheckForResponseReferences(DotHttpRequest request, ReadOnlySpan<char> text)
         {
@@ -199,11 +204,14 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Finalizes a request by setting its body content from accumulated lines.
+        /// Completes a request by setting its body, or its body file, from the collected body lines.
         /// </summary>
         /// <param name="context">The parse context.</param>
-        /// <param name="request">The request to finalize.</param>
-        /// <param name="bodyLines">The accumulated body lines.</param>
+        /// <param name="request">The request to complete.</param>
+        /// <param name="bodyLines">The body lines collected for the request. Trailing blank lines are removed from this list.</param>
+        /// <remarks>
+        /// A first line of the form <c>&lt; path</c> makes the request read its body from that file, and reports BREAK4101 when more lines follow.
+        /// </remarks>
         internal static void FinishRequest(ParseContext context, DotHttpRequest request, List<string> bodyLines)
         {
             if (bodyLines.Count == 0)
@@ -247,9 +255,9 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Parses all content in the context.
+        /// Parses every line in the context into requests and variables on the file model.
         /// </summary>
-        /// <param name="context">The parse context.</param>
+        /// <param name="context">The parse context, whose line index advances to the end.</param>
         internal static void ParseContent(ParseContext context)
         {
             DotHttpRequest currentRequest = null;
@@ -330,13 +338,16 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Processes a line when in the header parsing state.
+        /// Parses one line while the parser reads request headers.
         /// </summary>
         /// <param name="context">The parse context.</param>
-        /// <param name="line">The original line with whitespace preserved.</param>
-        /// <param name="trimmedLine">The trimmed line for comparison.</param>
-        /// <param name="currentRequest">The current request being built.</param>
-        /// <param name="state">The current parser state, may transition to InBody.</param>
+        /// <param name="line">The line as written, with leading whitespace kept to detect header continuations.</param>
+        /// <param name="trimmedLine">The line with surrounding whitespace removed.</param>
+        /// <param name="currentRequest">The request being built.</param>
+        /// <param name="state">The parser state, passed by reference. An empty line changes it to <see cref="ParserState.InBody"/>.</param>
+        /// <remarks>
+        /// A line that starts with whitespace continues the previous header. A line without a name before a colon reports BREAK4100.
+        /// </remarks>
         internal static void ProcessHeaderState(
             ParseContext context,
             ReadOnlySpan<char> line,
@@ -394,18 +405,23 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Processes a line when in the start state (before a request line is found).
+        /// Parses one line while the parser looks for the next request line.
         /// </summary>
         /// <param name="context">The parse context.</param>
-        /// <param name="line">The original line.</param>
-        /// <param name="trimmedLine">The trimmed line to process.</param>
-        /// <param name="currentRequest">The current request, set when a request line is found.</param>
-        /// <param name="currentRequestName">The current request name from @name directive.</param>
-        /// <param name="currentSeparatorTitle">The text after ### separator, used for test method naming.</param>
-        /// <param name="state">The current parser state, may transition to InHeaders.</param>
-        /// <param name="currentComments">The accumulated comments for the next request.</param>
-        /// <param name="currentRequestVariables">The request-level variables.</param>
-        /// <param name="isFirstRequest">Whether this is the first request (for file-level vs request-level variable handling).</param>
+        /// <param name="line">The line as written.</param>
+        /// <param name="trimmedLine">The line with surrounding whitespace removed.</param>
+        /// <param name="currentRequest">The request being built, passed by reference. A request line sets it to a new request.</param>
+        /// <param name="currentRequestName">The name from the last <c>@name</c> directive, passed by reference. A request line consumes and clears it.</param>
+        /// <param name="currentSeparatorTitle">The text after the last <c>###</c> separator, passed by reference. A request line consumes and clears it.</param>
+        /// <param name="state">The parser state, passed by reference. A request line changes it to <see cref="ParserState.InHeaders"/>.</param>
+        /// <param name="currentComments">The comments collected for the next request. A request line consumes and clears them.</param>
+        /// <param name="currentRequestVariables">The request-level variables collected for the next request.</param>
+        /// <param name="isFirstRequest"><see langword="true"/> if no <c>###</c> separator has been read yet, so variables are file-level; <see langword="false"/> if variables are request-level.</param>
+        /// <remarks>
+        /// The line can be a blank line, a variable definition, a comment or <c>@name</c> directive, or a request line.
+        /// A malformed variable reports BREAK4200, an unknown method reports BREAK4001, and a line that starts with a known method
+        /// but is not a valid request line reports BREAK4000.
+        /// </remarks>
         internal static void ProcessStartState(
             ParseContext context,
             ReadOnlySpan<char> line,
@@ -544,10 +560,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Splits content into lines, handling different line ending styles.
+        /// Splits text into lines at CRLF, CR, or LF line endings.
         /// </summary>
-        /// <param name="content">The content to split.</param>
-        /// <returns>An array of lines.</returns>
+        /// <param name="content">The text to split.</param>
+        /// <returns>
+        /// An array that contains the lines, or an empty array when <paramref name="content"/> is <see langword="null"/> or empty.
+        /// </returns>
         internal static string[] SplitLines(string content)
         {
             if (string.IsNullOrEmpty(content))
@@ -563,10 +581,12 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Private Methods
 
         /// <summary>
-        /// Gets the first word from a span.
+        /// Gets the characters before the first space.
         /// </summary>
-        /// <param name="span">The span to extract from.</param>
-        /// <returns>The first word.</returns>
+        /// <param name="span">The text to read.</param>
+        /// <returns>
+        /// The first word, or all of <paramref name="span"/> when it has no space after the first character.
+        /// </returns>
         private static ReadOnlySpan<char> GetFirstWord(ReadOnlySpan<char> span)
         {
             var spaceIndex = span.IndexOf(' ');
@@ -586,20 +606,29 @@ namespace CloudNimble.Breakdance.DotHttp
 
 #if NET10_0_OR_GREATER
         /// <summary>
-        /// Regex for parsing HTTP request lines. Matches: METHOD URL [HTTP/VERSION]
+        /// Gets the regular expression that matches a request line, <c>METHOD URL [HTTP/VERSION]</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(RequestLinePattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         internal static partial Regex RequestLineRegex();
 
         /// <summary>
-        /// Regex for parsing request name directives. Matches: # @name RequestName or // @name RequestName
+        /// Gets the regular expression that matches a request name directive, <c># @name RequestName</c> or <c>// @name RequestName</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(RequestNamePattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         internal static partial Regex RequestNameRegex();
 
         /// <summary>
-        /// Regex for detecting response variable references. Matches: {{name.response.body.$.path}}
+        /// Gets the regular expression that matches a response reference, such as <c>{{name.response.body.$.path}}</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(ResponseReferencePattern, RegexOptions.CultureInvariant)]
         internal static partial Regex ResponseReferenceRegex();
 #else

@@ -57,6 +57,7 @@ Breakdance's source generators, analyzers and code fixes, in one `netstandard2.0
 - Descriptors go in `BreakdanceDiagnostics`, in alphabetical order; the DotHttp generator's are in `DotHttpFileParser`.
 - Every new id needs an entry in `AnalyzerReleases.Unshipped.md` (without it, `RS2008` fails the build) and a section in `src/CloudNimble.Breakdance.Docs/breakdance-diagnostics.mdx`.
 - A deprecated public member is reported through `[Obsolete(DiagnosticId = "BREAK7xxx")]` on the member, with no descriptor and no release entry. A code fix can target that id.
+- Exception: when the compiler reports the use in a file the developer cannot edit (an `<AssemblyAttribute>` item lands in MSBuild's generated assembly info), an analyzer also reports the same id on `GeneratedCode.FindAnchor`'s file, with a descriptor and a release entry (BREAK7002). That copy shows only in the IDE: the command-line compiler runs no analyzers on a compilation that has errors.
 
 ## Diagnostic messages
 

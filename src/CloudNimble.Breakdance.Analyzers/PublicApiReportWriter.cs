@@ -230,7 +230,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <c>Assembly</c> for every type, or comma-separated metadata type names where <c>*</c> matches any characters, as
         /// <c>PublicApiBaselineHelpers.GetReport</c> accepts. A valid filter, as <see cref="BreakdancePublicApiGenerator.ValidateFilter"/> checks.
         /// </param>
-        /// <returns>The report, or an empty string when the filter selects no public type.</returns>
+        /// <returns>
+        /// The report, or an empty string when the filter selects no public type.
+        /// </returns>
         internal static string Write(IAssemblySymbol assembly, string assemblyFileName, string filter)
         {
             var selects = CreateTypeFilter(filter);
@@ -264,7 +266,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Turns a filter into a predicate over metadata type names, such as <c>MyLib.Outer+Inner</c> or <c>MyLib.Box`1</c>.
         /// </summary>
         /// <param name="filter">The filter; see <see cref="Write"/>.</param>
-        /// <returns>The predicate.</returns>
+        /// <returns>
+        /// The predicate.
+        /// </returns>
         private static Func<string, bool> CreateTypeFilter(string filter)
         {
             if (string.Equals(filter.Trim(), BreakdancePublicApiGenerator.AllTypesFilter, StringComparison.OrdinalIgnoreCase))
@@ -283,7 +287,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="extensionClass">The static class that declares the extension blocks.</param>
         /// <param name="grouping">The grouping type that holds the member.</param>
         /// <param name="member">The extension member: a method or accessor.</param>
-        /// <returns>The implementation, or <see langword="null"/> when none matches.</returns>
+        /// <returns>
+        /// The implementation, or <see langword="null"/> when none matches.
+        /// </returns>
         /// <remarks>
         /// The implementation has the member's name, the grouping's type parameters followed by the member's, and its parameters:
         /// for an instance member, the receiver first. Parameter types are compared with type parameters replaced by their
@@ -306,7 +312,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Writes an attribute as C#, with its arguments.
         /// </summary>
         /// <param name="attribute">The attribute.</param>
-        /// <returns>The attribute, such as <c>[System.ObsoleteAttribute("Use Bar.")]</c>.</returns>
+        /// <returns>
+        /// The attribute, such as <c>[System.ObsoleteAttribute("Use Bar.")]</c>.
+        /// </returns>
         private static string FormatAttribute(AttributeData attribute)
         {
             var arguments = attribute.ConstructorArguments.Select(argument => argument.ToCSharpString())
@@ -321,7 +329,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Writes a member as C# declares it, with the features Roslyn 4.8 does not know shown as their source.
         /// </summary>
         /// <param name="member">The member.</param>
-        /// <returns>The declaration.</returns>
+        /// <returns>
+        /// The declaration.
+        /// </returns>
         private static string FormatMember(ISymbol member)
         {
             var text = member.ToDisplayString(MemberFormat);
@@ -358,7 +368,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <c>scoped</c> it implies, and an enum default value qualified with its type.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
-        /// <returns>The declaration, such as <c>[System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out string? value</c>.</returns>
+        /// <returns>
+        /// The declaration, such as <c>[System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out string? value</c>.
+        /// </returns>
         private static string FormatParameter(IParameterSymbol parameter)
         {
             var attributes = string.Concat(GetAttributes(parameter).Select(attribute => attribute + " "));
@@ -370,7 +382,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <c>scoped</c> it implies, and an enum default value qualified with its type.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
-        /// <returns>The declaration.</returns>
+        /// <returns>
+        /// The declaration.
+        /// </returns>
         private static string FormatParameterWithoutAttributes(IParameterSymbol parameter)
         {
             var text = parameter.ToDisplayString(ParameterFormat);
@@ -399,7 +413,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the C# keywords for an accessibility the report includes.
         /// </summary>
         /// <param name="accessibility">The accessibility.</param>
-        /// <returns><c>public</c>, <c>protected</c>, or <c>protected internal</c>.</returns>
+        /// <returns>
+        /// <c>public</c>, <c>protected</c>, or <c>protected internal</c>.
+        /// </returns>
         private static string GetAccessibility(Accessibility accessibility) => accessibility switch
         {
             Accessibility.Protected => "protected",
@@ -412,7 +428,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="symbol">The type, member or parameter.</param>
         /// <param name="keepUnionAttribute">Whether to keep <c>[Union]</c>, on a union type not written as a <c>union</c> declaration.</param>
-        /// <returns>The attributes, in ordinal order.</returns>
+        /// <returns>
+        /// The attributes, in ordinal order.
+        /// </returns>
         /// <remarks>
         /// Attributes the compiler writes to encode a language feature are left out, because the report shows the feature. So is the
         /// <c>[Obsolete]</c> the compiler adds, with <c>[CompilerFeatureRequired]</c>, to constructors of types with required members.
@@ -424,7 +442,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the constraint clauses of a type: the part of its display after its name.
         /// </summary>
         /// <param name="type">The type.</param>
-        /// <returns>The clauses with a leading space, such as <c> where T : class</c>, or an empty string.</returns>
+        /// <returns>
+        /// The clauses with a leading space, such as <c> where T : class</c>, or an empty string.
+        /// </returns>
         private static string GetConstraints(INamedTypeSymbol type)
         {
             var withConstraints = type.ToDisplayString(TypeConstraintsFormat);
@@ -437,7 +457,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="type">The type.</param>
         /// <param name="isUnion">Whether the type is a union declaration, written as <c>union</c>.</param>
-        /// <returns>The declaration.</returns>
+        /// <returns>
+        /// The declaration.
+        /// </returns>
         /// <remarks>
         /// A <c>record struct</c> is written as a <c>struct</c>: unlike a record class, which has a <c>&lt;Clone&gt;$</c> method,
         /// nothing in metadata marks it.
@@ -544,7 +566,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the full metadata name of a type without its arity, such as <c>System.ObsoleteAttribute</c>.
         /// </summary>
         /// <param name="type">The type.</param>
-        /// <returns>The name.</returns>
+        /// <returns>
+        /// The name.
+        /// </returns>
         private static string GetFullName(INamedTypeSymbol type) =>
             type.ContainingNamespace is { IsGlobalNamespace: false } ns ? $"{ns.ToDisplayString()}.{type.Name}" : type.Name;
 
@@ -552,7 +576,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets where a kind of member is written: fields, constructors, properties, events, methods, then operators.
         /// </summary>
         /// <param name="member">The member.</param>
-        /// <returns>The order of its kind.</returns>
+        /// <returns>
+        /// The order of its kind.
+        /// </returns>
         private static int GetKindOrder(ISymbol member) => member switch
         {
             IFieldSymbol => 0,
@@ -568,7 +594,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the name of the extension marker type an extension member's <c>[ExtensionMarker]</c> names.
         /// </summary>
         /// <param name="member">The member of an extension grouping type.</param>
-        /// <returns>The marker type's name, or <see langword="null"/> when the member has none.</returns>
+        /// <returns>
+        /// The marker type's name, or <see langword="null"/> when the member has none.
+        /// </returns>
         private static string? GetMarkerName(ISymbol member) =>
             member.GetAttributes()
                 .FirstOrDefault(attribute => attribute.AttributeClass is { } attributeClass && GetFullName(attributeClass) == ExtensionMarkerAttributeName)?
@@ -578,7 +606,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the attribute lines written above a member: its own attributes, then a method's return attributes.
         /// </summary>
         /// <param name="member">The member.</param>
-        /// <returns>The attributes, each group in ordinal order.</returns>
+        /// <returns>
+        /// The attributes, each group in ordinal order.
+        /// </returns>
         private static IEnumerable<string> GetMemberAttributes(ISymbol member) =>
             member is IMethodSymbol method ? GetAttributes(member).Concat(GetReturnAttributes(method)) : GetAttributes(member);
 
@@ -587,8 +617,12 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="type">The type.</param>
         /// <param name="hidden">Methods to leave out: the implementations of the type's extension members.</param>
-        /// <returns>The members, each with its declaration, formatted once.</returns>
-        /// <remarks>An enum's members are written in order of their values, as they are usually declared.</remarks>
+        /// <returns>
+        /// The members, each with its declaration, formatted once.
+        /// </returns>
+        /// <remarks>
+        /// An enum's members are written in order of their values, as they are usually declared.
+        /// </remarks>
         private static IEnumerable<(ISymbol Member, string Text)> GetMembers(INamedTypeSymbol type, ISet<IMethodSymbol> hidden) =>
             type.GetMembers()
                 .Where(member => member is not INamedTypeSymbol && IsVisible(member) && IsReported(member) && !(member is IMethodSymbol method && hidden.Contains(method)))
@@ -602,7 +636,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the metadata name a filter matches, as <c>Type.FullName</c> gives it: <c>MyLib.Outer+Inner</c>, <c>MyLib.Box`1</c>.
         /// </summary>
         /// <param name="type">The type.</param>
-        /// <returns>The name.</returns>
+        /// <returns>
+        /// The name.
+        /// </returns>
         private static string GetMetadataFullName(INamedTypeSymbol type)
         {
             if (type.ContainingType is { } containing)
@@ -619,7 +655,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="grouping">The grouping type that holds the member.</param>
         /// <param name="member">The extension member.</param>
-        /// <returns>The receiver, or <see langword="null"/> when the member names no marker.</returns>
+        /// <returns>
+        /// The receiver, or <see langword="null"/> when the member names no marker.
+        /// </returns>
         private static IParameterSymbol? GetReceiver(INamedTypeSymbol grouping, ISymbol member) =>
             GetMarkerName(member) is { } markerName
                 ? grouping.GetTypeMembers(markerName).FirstOrDefault()?.GetMembers(ExtensionMarkerMethodName).OfType<IMethodSymbol>().FirstOrDefault()?.Parameters.FirstOrDefault()
@@ -629,7 +667,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the attributes on a method's return value that belong in the report, written with the <c>return:</c> target.
         /// </summary>
         /// <param name="method">The method, or a delegate's <c>Invoke</c> method.</param>
-        /// <returns>The attributes, such as <c>[return: System.Diagnostics.CodeAnalysis.NotNullAttribute]</c>, in ordinal order.</returns>
+        /// <returns>
+        /// The attributes, such as <c>[return: System.Diagnostics.CodeAnalysis.NotNullAttribute]</c>, in ordinal order.
+        /// </returns>
         private static IEnumerable<string> GetReturnAttributes(IMethodSymbol method) =>
             SelectReported(method.GetReturnTypeAttributes(), keepUnionAttribute: false)
                 .Select(attribute => "[return: " + FormatAttribute(attribute).Substring(1))
@@ -645,7 +685,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// The implementation candidate the type belongs to, whose first type parameters are the grouping's; <see langword="null"/>
         /// for a type on the grouping side.
         /// </param>
-        /// <returns>The key: <c>!0</c> for the block's first type parameter, <c>!!0</c> for the member's, metadata names for the rest.</returns>
+        /// <returns>
+        /// The key: <c>!0</c> for the block's first type parameter, <c>!!0</c> for the member's, metadata names for the rest.
+        /// </returns>
         private static string GetTypeKey(ITypeSymbol type, INamedTypeSymbol grouping, IMethodSymbol? implementation) => type switch
         {
             ITypeParameterSymbol parameter when implementation is not null && SymbolEqualityComparer.Default.Equals(parameter.DeclaringMethod, implementation) =>
@@ -663,7 +705,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets every type in a namespace and its nested namespaces and types.
         /// </summary>
         /// <param name="ns">The namespace.</param>
-        /// <returns>The types.</returns>
+        /// <returns>
+        /// The types.
+        /// </returns>
         private static IEnumerable<INamedTypeSymbol> GetTypes(INamespaceOrTypeSymbol ns)
         {
             foreach (var type in ns.GetTypeMembers())
@@ -691,27 +735,33 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the case types of a union declaration: the parameter types of its public one-parameter constructors.
         /// </summary>
         /// <param name="type">The union type.</param>
-        /// <returns>The case types, in declaration order.</returns>
+        /// <returns>
+        /// The case types, in declaration order.
+        /// </returns>
         private static IEnumerable<ITypeSymbol> GetUnionCaseTypes(INamedTypeSymbol type) =>
             type.InstanceConstructors
                 .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public && constructor.Parameters.Length == 1)
                 .Select(constructor => constructor.Parameters[0].Type);
 
         /// <summary>
-        /// Whether a symbol carries an attribute.
+        /// Determines whether a symbol carries an attribute.
         /// </summary>
         /// <param name="symbol">The symbol.</param>
         /// <param name="attributeName">The attribute's full name.</param>
-        /// <returns><see langword="true"/> when it does.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it does; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool HasAttribute(ISymbol symbol, string attributeName) =>
             symbol.GetAttributes().Any(attribute => attribute.AttributeClass is { } attributeClass && GetFullName(attributeClass) == attributeName);
 
         /// <summary>
-        /// Whether a parameter has a non-null default value of an enum type, or of a nullable enum type.
+        /// Determines whether a parameter has a non-null default value of an enum type, or of a nullable enum type.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
         /// <param name="enumType">The enum type, when it does.</param>
-        /// <returns><see langword="true"/> when it does.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it does; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool HasEnumDefault(IParameterSymbol parameter, out ITypeSymbol enumType)
         {
             enumType = parameter.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : parameter.Type;
@@ -719,19 +769,23 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether a parameter is a C# 13 params collection, which Roslyn 4.8 does not report as <c>params</c>.
+        /// Determines whether a parameter is a C# 13 params collection, which Roslyn 4.8 does not report as <c>params</c>.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
-        /// <returns><see langword="true"/> when it is.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it is; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsParamsCollection(IParameterSymbol parameter) =>
             !parameter.IsParams && HasAttribute(parameter, ParamCollectionAttributeName);
 
         /// <summary>
-        /// Whether an interface is the <c>IEquatable&lt;T&gt;</c> of itself that the compiler implements for every record.
+        /// Determines whether an interface is the <c>IEquatable&lt;T&gt;</c> of itself that the compiler implements for every record.
         /// </summary>
         /// <param name="type">The type.</param>
         /// <param name="implemented">An interface the type implements.</param>
-        /// <returns><see langword="true"/> when it is.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it is; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsRecordEquatable(INamedTypeSymbol type, INamedTypeSymbol implemented) =>
             type.IsRecord
             && GetFullName(implemented) == "System.IEquatable"
@@ -739,11 +793,13 @@ namespace CloudNimble.Breakdance.Analyzers
             && SymbolEqualityComparer.Default.Equals(implemented.TypeArguments[0], type);
 
         /// <summary>
-        /// Whether a member belongs in the report: accessors, compiler-generated members, static constructors, and the parameterless
+        /// Determines whether a member belongs in the report: accessors, compiler-generated members, static constructors, and the parameterless
         /// constructors Roslyn synthesizes for structs and enums do not.
         /// </summary>
         /// <param name="member">The member.</param>
-        /// <returns><see langword="true"/> when it does.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it does; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsReported(ISymbol member) => !member.IsImplicitlyDeclared && member switch
         {
             IMethodSymbol { MethodKind: MethodKind.Constructor } => true,
@@ -755,17 +811,21 @@ namespace CloudNimble.Breakdance.Analyzers
         };
 
         /// <summary>
-        /// Whether a name can be written in C#: compiler-generated names contain <c>&lt;</c> or <c>$</c>.
+        /// Determines whether a name can be written in C#: compiler-generated names contain <c>&lt;</c> or <c>$</c>.
         /// </summary>
         /// <param name="name">The name.</param>
-        /// <returns><see langword="true"/> when it can.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it can; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsSpeakable(string name) => name.IndexOf('<') < 0 && name.IndexOf('$') < 0;
 
         /// <summary>
-        /// Whether a type or member can be used from outside its assembly: public or protected, in types that are too.
+        /// Determines whether a type or member can be used from outside its assembly: public or protected, in types that are too.
         /// </summary>
         /// <param name="symbol">The type or member.</param>
-        /// <returns><see langword="true"/> when it can.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it can; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsVisible(ISymbol symbol)
         {
             for (var current = symbol; current is not null and not INamespaceSymbol; current = current.ContainingSymbol)
@@ -780,11 +840,13 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether <see cref="FormatParameter"/> can write a parameter differently from Roslyn: an enum default value, a C# 13
+        /// Determines whether <see cref="FormatParameter"/> can write a parameter differently from Roslyn: an enum default value, a C# 13
         /// params collection, or attributes the report shows.
         /// </summary>
         /// <param name="parameter">The parameter.</param>
-        /// <returns><see langword="true"/> when it can.</returns>
+        /// <returns>
+        /// <see langword="true"/> if it can; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool NeedsRewriting(IParameterSymbol parameter) =>
             HasEnumDefault(parameter, out _) || IsParamsCollection(parameter) || SelectReported(parameter.GetAttributes(), keepUnionAttribute: false).Any();
 
@@ -793,7 +855,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="attributes">The attributes of a type, member, parameter or return value.</param>
         /// <param name="keepUnionAttribute">Whether to keep <c>[Union]</c>, on a union type not written as a <c>union</c> declaration.</param>
-        /// <returns>The attributes to show, in their declared order.</returns>
+        /// <returns>
+        /// The attributes to show, in their declared order.
+        /// </returns>
         private static IEnumerable<AttributeData> SelectReported(ImmutableArray<AttributeData> attributes, bool keepUnionAttribute)
         {
             var known = attributes.Where(attribute => attribute.AttributeClass is not null).ToList();

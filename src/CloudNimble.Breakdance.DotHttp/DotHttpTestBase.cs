@@ -8,8 +8,8 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Base class for generated .http file tests. Provides HTTP client management,
-    /// variable resolution, and response capture for request chaining.
+    /// Defines the core behavior of tests generated from .http files and provides a base for them: the HTTP client,
+    /// variable resolution, and the response capture that request chaining needs.
     /// </summary>
     /// <example>
     /// <code>
@@ -29,8 +29,8 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Inherits from BreakdanceTestBase for integration with the Breakdance testing framework.
-    /// Generated test classes are partial, allowing customization of setup and assertions.
+    /// The class derives from <see cref="BreakdanceTestBase"/> for integration with the Breakdance testing framework.
+    /// Generated test classes are partial, so a test project can customize setup and assertions in its own half of the class.
     /// </remarks>
     public abstract class DotHttpTestBase : BreakdanceTestBase
     {
@@ -50,23 +50,35 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Properties
 
         /// <summary>
-        /// Gets the current environment name.
+        /// Gets the name of the environment whose variables are applied.
         /// </summary>
+        /// <value>
+        /// The environment name. The default is <c>dev</c>.
+        /// </value>
         protected string CurrentEnvironmentName => _currentEnvironmentName;
 
         /// <summary>
-        /// Gets the HTTP client used for making requests.
+        /// Gets the HTTP client that sends requests.
         /// </summary>
+        /// <value>
+        /// The client from <see cref="CreateHttpClient"/>, created on first use.
+        /// </value>
         protected HttpClient HttpClient => _httpClient ??= CreateHttpClient();
 
         /// <summary>
-        /// Gets the response capture for request chaining.
+        /// Gets the store of captured responses that chained requests reference.
         /// </summary>
+        /// <value>
+        /// The response capture, which is cleared before and after each test.
+        /// </value>
         protected ResponseCapture ResponseCapture => _responseCapture;
 
         /// <summary>
-        /// Gets the variable resolver for {{variable}} substitution.
+        /// Gets the resolver that substitutes <c>{{variable}}</c> references.
         /// </summary>
+        /// <value>
+        /// The variable resolver for this test instance.
+        /// </value>
         protected VariableResolver VariableResolver => _variableResolver;
 
         #endregion
@@ -74,10 +86,10 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Loads environment configuration from an http-client.env.json file.
+        /// Loads an <c>http-client.env.json</c> file and applies the variables of the specified environment.
         /// </summary>
-        /// <param name="filePath">The path to the environment file.</param>
-        /// <param name="environmentName">The environment to use (e.g., "dev", "staging").</param>
+        /// <param name="filePath">The path of the environment file. A missing file loads no variables.</param>
+        /// <param name="environmentName">The environment to apply, such as <c>dev</c> or <c>staging</c>; or <see langword="null"/> to keep <see cref="CurrentEnvironmentName"/>.</param>
         /// <example>
         /// <code>
         /// LoadEnvironment("http-client.env.json", "dev");
@@ -93,11 +105,11 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Loads environment configuration with user overrides.
+        /// Loads an <c>http-client.env.json</c> file, merges its user override file, and applies the variables of the specified environment.
         /// </summary>
-        /// <param name="baseFilePath">The path to the http-client.env.json file.</param>
-        /// <param name="userFilePath">The path to the http-client.env.json.user file.</param>
-        /// <param name="environmentName">The environment to use.</param>
+        /// <param name="baseFilePath">The path of the <c>http-client.env.json</c> file.</param>
+        /// <param name="userFilePath">The path of the <c>http-client.env.json.user</c> file. A missing file adds no overrides.</param>
+        /// <param name="environmentName">The environment to apply, or <see langword="null"/> to keep <see cref="CurrentEnvironmentName"/>.</param>
         /// <example>
         /// <code>
         /// LoadEnvironmentWithOverrides(
@@ -116,10 +128,10 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Sets a variable for use in request resolution.
+        /// Sets a variable that requests can reference.
         /// </summary>
-        /// <param name="name">The variable name (without @ prefix or {{}} wrapper).</param>
-        /// <param name="value">The variable value.</param>
+        /// <param name="name">The variable name, without the <c>@</c> prefix or the <c>{{ }}</c> braces.</param>
+        /// <param name="value">The value to substitute for the variable.</param>
         /// <example>
         /// <code>
         /// SetVariable("baseUrl", "https://api.example.com");
@@ -132,9 +144,9 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Switches to a different environment from the loaded configuration.
+        /// Applies the variables of another environment from the loaded environment file.
         /// </summary>
-        /// <param name="environmentName">The environment name to switch to.</param>
+        /// <param name="environmentName">The name of the environment to apply.</param>
         /// <example>
         /// <code>
         /// LoadEnvironment("http-client.env.json", "dev");
@@ -154,11 +166,14 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Protected Methods
 
         /// <summary>
-        /// Captures a response for use in subsequent chained requests.
+        /// Asynchronously captures a response so that later requests can reference it.
         /// </summary>
-        /// <param name="name">The request name (from # @name directive).</param>
+        /// <param name="name">The request name from its <c># @name</c> directive.</param>
         /// <param name="response">The HTTP response to capture.</param>
-        /// <param name="requestBody">The original request body.</param>
+        /// <param name="requestBody">The body of the request that produced the response, or <see langword="null"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous capture.
+        /// </returns>
         /// <example>
         /// <code>
         /// var response = await HttpClient.SendAsync(request);
@@ -172,9 +187,11 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Creates the HTTP client for requests. Override to provide custom configuration.
+        /// Creates the HTTP client that sends requests.
         /// </summary>
-        /// <returns>A configured HttpClient instance.</returns>
+        /// <returns>
+        /// A client that uses the handler from <see cref="CreateHttpMessageHandler"/>, or the default handler when that returns <see langword="null"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// protected override HttpClient CreateHttpClient()
@@ -186,6 +203,9 @@ namespace CloudNimble.Breakdance.DotHttp
         /// }
         /// </code>
         /// </example>
+        /// <remarks>
+        /// Override this method to configure the client, for example to set a timeout.
+        /// </remarks>
         protected virtual HttpClient CreateHttpClient()
         {
             _httpMessageHandler = CreateHttpMessageHandler();
@@ -199,10 +219,11 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Creates the HTTP message handler. Override to provide custom handlers
-        /// like TestCacheReadDelegatingHandler for cached responses.
+        /// Creates the HTTP message handler that the client sends requests through.
         /// </summary>
-        /// <returns>An HttpMessageHandler, or null for default behavior.</returns>
+        /// <returns>
+        /// The handler, or <see langword="null"/> to use the default handler. The base implementation returns <see langword="null"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// protected override HttpMessageHandler CreateHttpMessageHandler()
@@ -211,26 +232,33 @@ namespace CloudNimble.Breakdance.DotHttp
         /// }
         /// </code>
         /// </example>
+        /// <remarks>
+        /// Override this method to provide a custom handler, such as <c>TestCacheReadDelegatingHandler</c> for cached responses.
+        /// </remarks>
         protected virtual HttpMessageHandler CreateHttpMessageHandler()
         {
             return null;
         }
 
         /// <summary>
-        /// Resolves a URL with variable substitution.
+        /// Substitutes the variable and response references in a URL.
         /// </summary>
-        /// <param name="url">The URL containing {{variable}} placeholders.</param>
-        /// <returns>The resolved URL.</returns>
+        /// <param name="url">The URL, which may contain <c>{{variable}}</c> references.</param>
+        /// <returns>
+        /// The URL with its references resolved.
+        /// </returns>
         protected string ResolveUrl(string url)
         {
             return ResolveVariables(url);
         }
 
         /// <summary>
-        /// Resolves all variables in the input string.
+        /// Substitutes the response references, then the variable references, in a string.
         /// </summary>
-        /// <param name="input">The input containing {{variable}} placeholders.</param>
-        /// <returns>The resolved string.</returns>
+        /// <param name="input">The text, which may contain <c>{{variable}}</c> references.</param>
+        /// <returns>
+        /// The text with its references resolved, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// </returns>
         /// <example>
         /// <code>
         /// SetVariable("baseUrl", "https://api.example.com");
@@ -255,10 +283,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Sends an HTTP request with variable resolution.
+        /// Asynchronously resolves the references in a parsed request and sends it.
         /// </summary>
-        /// <param name="request">The request definition.</param>
-        /// <returns>The HTTP response.</returns>
+        /// <param name="request">The parsed request to send.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the HTTP response.
+        /// </returns>
         /// <example>
         /// <code>
         /// var request = new DotHttpRequest
@@ -270,6 +300,10 @@ namespace CloudNimble.Breakdance.DotHttp
         /// var response = await SendRequestAsync(request);
         /// </code>
         /// </example>
+        /// <remarks>
+        /// A body is sent with the request's <c>Content-Type</c> header, or <c>application/json</c> when it has none.
+        /// When the request has a <see cref="DotHttpRequest.Name"/>, its response is captured for later requests.
+        /// </remarks>
         protected async Task<HttpResponseMessage> SendRequestAsync(DotHttpRequest request)
         {
             var httpRequest = new HttpRequestMessage(
@@ -309,9 +343,9 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Overrides
 
         /// <summary>
-        /// Disposes of managed resources.
+        /// Releases the HTTP client and message handler, then the resources the base class holds.
         /// </summary>
-        /// <param name="disposing">Whether disposing is occurring.</param>
+        /// <param name="disposing"><see langword="true"/> to release managed and unmanaged resources; <see langword="false"/> to release only unmanaged resources.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -324,8 +358,11 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Sets up the test environment.
+        /// Asynchronously clears the captured responses, then runs the base setup.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous setup.
+        /// </returns>
         public override Task TestSetupAsync()
         {
             _responseCapture.Clear();
@@ -333,8 +370,11 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Cleans up resources after each test.
+        /// Asynchronously clears the captured responses, then runs the base teardown.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous teardown.
+        /// </returns>
         public override Task TestTearDownAsync()
         {
             _responseCapture.Clear();
@@ -346,8 +386,11 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Applies the current environment's variables to the resolver.
+        /// Copies the variables of <see cref="CurrentEnvironmentName"/> into the variable resolver.
         /// </summary>
+        /// <remarks>
+        /// Does nothing until an environment file is loaded.
+        /// </remarks>
         internal void ApplyEnvironmentVariables()
         {
             if (_environment == null)

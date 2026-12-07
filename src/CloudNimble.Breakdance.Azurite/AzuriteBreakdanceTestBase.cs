@@ -6,24 +6,18 @@ namespace CloudNimble.Breakdance.Azurite
 {
 
     /// <summary>
-    /// Base class for tests that require an Azurite instance.
+    /// Defines the core behavior of tests that require an Azurite storage emulator and provides a base for them.
     /// Each derived class must declare its own static <see cref="AzuriteInstance"/> field
     /// and override the <see cref="Azurite"/> property to return it.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// MSTest requires [ClassInitialize] and [ClassCleanup] to be static methods.
-    /// To avoid cross-class pollution (static fields on a base class are shared by ALL derived classes),
-    /// each test class must own its own static instance.
-    /// </para>
     /// <example>
     /// <code>
     /// [TestClass]
-    /// public class MyTests : AzuriteTestBase
+    /// public class MyTests : AzuriteBreakdanceTestBase
     /// {
     ///     private static AzuriteInstance _azurite;
     ///
-    ///     protected override AzuriteInstance Azurite => _azurite;
+    ///     protected override AzuriteInstance Azurite =&gt; _azurite;
     ///
     ///     [ClassInitialize]
     ///     public static async Task ClassInit(TestContext ctx)
@@ -54,6 +48,9 @@ namespace CloudNimble.Breakdance.Azurite
     /// }
     /// </code>
     /// </example>
+    /// <remarks>
+    /// MSTest requires <c>[ClassInitialize]</c> and <c>[ClassCleanup]</c> methods to be static. Static fields on a base class are shared by
+    /// every derived class, so to keep test classes from polluting each other, each test class must own its own static instance.
     /// </remarks>
     public abstract class AzuriteBreakdanceTestBase : BreakdanceTestBase
     {
@@ -61,44 +58,70 @@ namespace CloudNimble.Breakdance.Azurite
         #region Properties
 
         /// <summary>
-        /// Gets the Azurite instance for this test class.
-        /// Each derived class must override this to return its own static instance.
+        /// When overridden in a derived class, gets the Azurite instance for the test class.
         /// </summary>
+        /// <value>
+        /// The derived class's own static <see cref="AzuriteInstance"/>, or <see langword="null"/> before it is created.
+        /// </value>
+        /// <remarks>
+        /// Each derived class must override this to return its own static instance.
+        /// </remarks>
         protected abstract AzuriteInstance Azurite { get; }
 
         /// <summary>
-        /// Gets the Blob service endpoint URL.
+        /// Gets the endpoint URL of the Blob service.
         /// </summary>
+        /// <value>
+        /// The Blob endpoint, or <see langword="null"/> when <see cref="Azurite"/> is <see langword="null"/>.
+        /// </value>
         public string BlobEndpoint => Azurite?.BlobEndpoint;
 
         /// <summary>
-        /// Gets the Queue service endpoint URL.
+        /// Gets the endpoint URL of the Queue service.
         /// </summary>
+        /// <value>
+        /// The Queue endpoint, or <see langword="null"/> when <see cref="Azurite"/> is <see langword="null"/>.
+        /// </value>
         public string QueueEndpoint => Azurite?.QueueEndpoint;
 
         /// <summary>
-        /// Gets the Table service endpoint URL.
+        /// Gets the endpoint URL of the Table service.
         /// </summary>
+        /// <value>
+        /// The Table endpoint, or <see langword="null"/> when <see cref="Azurite"/> is <see langword="null"/>.
+        /// </value>
         public string TableEndpoint => Azurite?.TableEndpoint;
 
         /// <summary>
-        /// Gets the Blob service port number, or null if not started.
+        /// Gets the port of the Blob service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? BlobPort => Azurite?.BlobPort;
 
         /// <summary>
-        /// Gets the Queue service port number, or null if not started.
+        /// Gets the port of the Queue service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? QueuePort => Azurite?.QueuePort;
 
         /// <summary>
-        /// Gets the Table service port number, or null if not started.
+        /// Gets the port of the Table service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? TablePort => Azurite?.TablePort;
 
         /// <summary>
-        /// Gets a connection string for the Azurite Development Storage account.
+        /// Gets a connection string for the Azurite development storage account.
         /// </summary>
+        /// <value>
+        /// The connection string, or <see langword="null"/> when <see cref="Azurite"/> is <see langword="null"/>.
+        /// </value>
         public string ConnectionString => Azurite?.GetConnectionString();
 
         #endregion
@@ -106,11 +129,16 @@ namespace CloudNimble.Breakdance.Azurite
         #region Static Factory Methods
 
         /// <summary>
-        /// Creates and starts an Azurite instance with the specified configuration.
-        /// Call this from your [ClassInitialize] or [AssemblyInitialize] method.
+        /// Asynchronously creates and starts an Azurite instance with the specified configuration.
         /// </summary>
-        /// <param name="config">The configuration for the Azurite instance. If null, uses defaults.</param>
-        /// <returns>A running <see cref="AzuriteInstance"/>.</returns>
+        /// <param name="config">The configuration for the instance, or <see langword="null"/> to use the defaults.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the running <see cref="AzuriteInstance"/>.
+        /// </returns>
+        /// <remarks>
+        /// Call this from your <c>[ClassInitialize]</c> or <c>[AssemblyInitialize]</c> method. When <see cref="AzuriteConfiguration.InstanceName"/>
+        /// is not set, it is set to the name of the calling class.
+        /// </remarks>
         protected static async Task<AzuriteInstance> CreateAndStartInstanceAsync(AzuriteConfiguration config = null)
         {
             config ??= new AzuriteConfiguration();
@@ -128,10 +156,15 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Stops and disposes an Azurite instance.
-        /// Call this from your [ClassCleanup] or [AssemblyCleanup] method.
+        /// Asynchronously stops and disposes an Azurite instance.
         /// </summary>
-        /// <param name="instance">The instance to stop and dispose.</param>
+        /// <param name="instance">The instance to stop and dispose, or <see langword="null"/> to do nothing.</param>
+        /// <returns>
+        /// A task that represents the asynchronous stop.
+        /// </returns>
+        /// <remarks>
+        /// Call this from your <c>[ClassCleanup]</c> or <c>[AssemblyCleanup]</c> method.
+        /// </remarks>
         protected static async Task StopAndDisposeAsync(AzuriteInstance instance)
         {
             if (instance is not null)

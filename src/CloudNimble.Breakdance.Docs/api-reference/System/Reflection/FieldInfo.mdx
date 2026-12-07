@@ -32,6 +32,8 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/system.refl
 
 <Note>Extension method from `System.Reflection.Breakdance_Assemblies_MethodBaseExtensions`</Note>
 
+Determines whether a field is protected and can be accessed from a derived type.
+
 #### Syntax
 
 ```csharp
@@ -42,10 +44,18 @@ public static bool IsProtected(System.Reflection.FieldInfo info, System.Type typ
 
 | Name | Type | Description |
 |------|------|-------------|
-| `info` | `System.Reflection.FieldInfo` | - |
-| `type` | `System.Type` | - |
+| `info` | `System.Reflection.FieldInfo` | The field to check. |
+| `type` | `System.Type` | The type that declares the field. |
 
 #### Returns
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the field is `protected`, `protected internal`, or `private protected` and
+*type* is not a sealed class; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *info* or *type* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

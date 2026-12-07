@@ -7,7 +7,7 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that renders <see cref="TimeProvider.GetUtcNow"/> so a vendor can assert a test clock.
+    /// Represents a probe component that renders <see cref="TimeProvider.GetUtcNow"/>, so component vendors can verify a test clock.
     /// </summary>
     /// <example>
     /// <code>
@@ -16,14 +16,20 @@ namespace CloudNimble.Breakdance.Blazor.Components
     /// var cut = Render&lt;TimeProviderComponent&gt;();
     /// </code>
     /// </example>
+    /// <remarks>
+    /// The component renders the current UTC time in the round-trip (<c>O</c>) format, using the invariant culture.
+    /// </remarks>
     public class TimeProviderComponent : ComponentBase
     {
 
         #region Properties
 
         /// <summary>
-        /// The clock injected from the test host or bUnit container.
+        /// Gets or sets the clock the component reads.
         /// </summary>
+        /// <value>
+        /// The <see cref="TimeProvider"/> injected from the bUnit container or the test host.
+        /// </value>
         [Inject]
         public TimeProvider Clock { get; set; } = null!;
 

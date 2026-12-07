@@ -4,10 +4,11 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// Handler for capturing HTTP responses and writing them to files.
+    /// Represents a handler that sends requests to the live endpoint and saves each response to a file.
     /// </summary>
     /// <remarks>
-    /// This class is deprecated. Use <see cref="ResponseSnapshotCaptureHandler"/> instead.
+    /// This API is obsolete. Use <see cref="ResponseSnapshotCaptureHandler"/> instead. This class will be removed in a future
+    /// major version.
     /// </remarks>
     [Obsolete("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.")]
     public class TestCacheWriteDelegatingHandler : ResponseSnapshotCaptureHandler
@@ -16,11 +17,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="TestCacheWriteDelegatingHandler"/> with the specified root folder path.
+        /// Initializes a new instance of the <see cref="TestCacheWriteDelegatingHandler"/> class that saves response files under
+        /// the specified folder.
         /// </summary>
-        /// <param name="responseFilesPath">Root folder path for storing static response files.</param>
+        /// <param name="responseFilesPath">The root folder for response files, absolute or relative to the current directory.</param>
         /// <remarks>
-        /// This constructor is deprecated. Use <see cref="ResponseSnapshotCaptureHandler"/> instead.
+        /// This API is obsolete. Use the <see cref="ResponseSnapshotCaptureHandler"/> constructor instead.
         /// </remarks>
         public TestCacheWriteDelegatingHandler(string responseFilesPath) : base(responseFilesPath)
         {

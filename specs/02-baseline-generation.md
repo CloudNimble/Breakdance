@@ -51,7 +51,7 @@ Every capability is marked **Verified** (prototyped and run; INV reference given
 | Triggers are `dotnet breakdance generate` and `dotnet test` only | User decision | Implemented (§12) |
 | The `--breakdance-generate` argument (or `-p:BreakdanceGenerate=true`) is the opt-in to run generators; project configuration never blocks it | User decision | Implemented, with one exception: a VSTest project with `BreakdanceEntryPoint=false` has no entry point to run, and warns with BREAK2002 (§16 #9) |
 | The VSTest entry point takeover is on by default; `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` opts out. Nothing has to be added to a project to turn Breakdance on | User decision; INV §18 | Implemented (§10) |
-| `[BreakdanceTestAssembly]` stays for now, but the new system does not require it | User decision | Implemented (§7) |
+| ~~`[BreakdanceTestAssembly]` stays for now, but the new system does not require it~~ Superseded: `[BreakdanceTestAssembly]` is obsolete as an error (BREAK7002), with a code fix and `dotnet breakdance upgrade` to remove it | User decision | Implemented (§7; spec 03) |
 
 ## 5. Architecture
 
@@ -76,7 +76,7 @@ graph TD
 |---|---|---|---|
 | Source generator: registry + entry points | Compiler | Discovers generators, emits the registry and the platform entry point | Verified (INV §4b, §5, §12) |
 | Source generator: Public API code | Compiler | Emits Public API baseline generators and verification tests | Built and Verified (§9) |
-| Analyzers | Compiler | Report misconfiguration as diagnostics | Built and Verified: BREAK0100, BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3001, BREAK3100–3101, BREAK4000–4200, BREAK7000–7001 and their code fixes (§13). BREAK0300 and BREAK2002 are raised by the `.targets` (§10). BREAK2000 is withdrawn |
+| Analyzers | Compiler | Report misconfiguration as diagnostics | Built and Verified: BREAK0100, BREAK0200–0202, BREAK0400, BREAK1000–1001, BREAK1100–1101, BREAK2001, BREAK2100, BREAK3000–3002, BREAK3100–3101, BREAK4000–4200, BREAK7000–7002 and their code fixes (§13). BREAK0300 and BREAK2002 are raised by the `.targets` (§10). BREAK2000 is withdrawn |
 | MTP extension | Test process (MTP) | Owns `--breakdance-generate`, runs the registry, exits before tests run | Verified (INV §5) |
 | Generated `Main` | Test process (VSTest) | Handles `--breakdance-generate`, otherwise forwards to the project's own entry point | Verified (INV §4b, §10) |
 | buildTransitive `.targets` | MSBuild | Exposes properties to the compiler, wires the MTP hook, sets the VSTest entry point, handles `-p:BreakdanceGenerate` and `-- Breakdance.Generate=true` | Verified packaged (INV §20) |
@@ -179,7 +179,7 @@ Superseded by `BreakdanceBaselineAttribute`. How it is treated is §16 #1.
 
 ### `BreakdanceTestAssemblyAttribute`
 
-Kept for now (§4). The source generator, the MTP hook, and the VSTest takeover do not read it: the generator finds `[BreakdanceBaseline]` methods by their own attribute, and MTP and VSTest projects without it generate (INV §18).
+Obsolete as an error, BREAK7002 (§4; spec 03 describes the analyzer, code fix and upgrade step). The source generator, the MTP hook, and the VSTest takeover do not read it: the generator finds `[BreakdanceBaseline]` methods by their own attribute, and MTP and VSTest projects without it generate (INV §18).
 
 It has no members. An `EnableGenerators` property was prototyped to gate the takeover (INV §17, §18), superseded by the default-on design, and removed with its `AssemblyAttribute Update` item in the `.targets` (§16 #8).
 
@@ -270,7 +270,7 @@ Custom `ProjectReference` metadata is not visible to Roslyn without the `Additio
 | `Assembly` (case-insensitive) | Every public type of the referenced assembly | Built and Verified |
 | Comma-separated full type names, `*` matching any characters (e.g. `MyLib.Models.*,MyLib.Widget`) | Only matching types; case-sensitive glob over `Type.FullName` (user decision, §16 #5) | Built and Verified |
 
-An empty value, an empty entry, or an entry with a character that cannot appear in a type name (anything but letters, digits, `_`, `.`, `*`, `+`, or a backtick) is BREAK3000. A `;` separates entries like `,`: the compiler reads the metadata from a generated `.editorconfig`, where `;` starts a comment and would cut the filter short without a word, so `BreakdanceCollectPublicApiReferences` turns it into `,` (Built and Verified: `BreakdanceCollectPublicApiReferences_TurnsSemicolonsIntoCommas_SoTheCompilerSeesTheWholeFilter`, `GenerateBaselines_WithASemicolonInTheFilter_UsesEveryEntry`).
+An empty entry, or an entry with a character that cannot appear in a type name (anything but letters, digits, `_`, `.`, `*`, `+`, or a backtick) is BREAK3000, and so is an empty attribute `Filter`. An empty metadata value (`BreakdancePublicApi=""`) marks nothing, like no metadata at all (user decision): MSBuild conditions, transforms and `HasMetadata` cannot tell the two apart, and only a task could (Built and Verified: `Build_WithAnEmptyMetadataValue_TreatsTheReferenceAsUnmarked`). A valid filter that selects no public type is BREAK3002, a warning, because the generated test could only fail (Built and Verified: `Build_WithAFilterThatSelectsNoType_ReportsBreak3002_AndTheGeneratedTestSaysWhy`). Any marked `ReferencePath` counts, so a plain `<Reference>` with a `HintPath` works like a `ProjectReference` (Built and Verified: `GenerateBaselines_WithTheMetadataOnAPlainReference_GeneratesAPassingTest`); `PackageReference` metadata does not reach `ReferencePath`. A `;` separates entries like `,`: the compiler reads the metadata from a generated `.editorconfig`, where `;` starts a comment and would cut the filter short without a word, so `BreakdanceCollectPublicApiReferences` turns it into `,` (Built and Verified: `BreakdanceCollectPublicApiReferences_TurnsSemicolonsIntoCommas_SoTheCompilerSeesTheWholeFilter`, `GenerateBaselines_WithASemicolonInTheFilter_UsesEveryEntry`).
 
 ### Generated test per marked assembly
 
@@ -278,7 +278,7 @@ An empty value, an empty entry, or an entry with a character that cannot appear 
 
 | Step | Code | Status |
 |---|---|---|
-| Report | `BreakdancePublicApiReports.<Assembly>`: the report the generator wrote at compile time from the reference's metadata (spec 08). Null when the assembly is not a reference (BREAK3001) or empty when the filter selects nothing; either throws, naming BREAK3001 | Built and Verified |
+| Report | `BreakdancePublicApiReports.<Assembly>`: the report the generator wrote at compile time from the reference's metadata (spec 08). Null when the assembly is not a reference (BREAK3001) or empty when the filter selects nothing (BREAK3002); either throws, naming both ids | Built and Verified |
 | Baseline | `PublicApiBaselineHelpers.ReadBaseline(AppContext.BaseDirectory, "<tfm>", "<file>.dll")`: `Baselines/<tfm>/<name>.txt` in the output directory (user decisions, §16 #4 and #6) | Built and Verified |
 | Assertion | FluentAssertions `Should().Be(baseline, because)` when FluentAssertions is referenced; otherwise MSTest `Assert.AreEqual`, NUnit `Assert.That(…, Is.EqualTo(…))`, xUnit `Assert.Equal`, or TUnit `await Assert.That(…).IsEqualTo(…)`. Failure messages name `dotnet test -p:BreakdanceGenerate=true` | Built and Verified |
 

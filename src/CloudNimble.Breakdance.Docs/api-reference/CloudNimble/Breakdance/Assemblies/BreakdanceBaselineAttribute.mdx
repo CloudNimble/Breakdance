@@ -24,6 +24,33 @@ CloudNimble.Breakdance.Assemblies.BreakdanceBaselineAttribute
 
 Marks a method that writes baseline files for tests to compare against.
 
+## Usage
+
+Put `[BreakdanceBaseline]` on a method that writes baseline files. Breakdance's source generator calls it when you run
+`dotnet breakdance generate` or `dotnet test -p:BreakdanceGenerate=true`, and never during a normal test run.
+
+Breakdance matches arguments by parameter name:
+
+| Parameter | Breakdance passes |
+|---|---|
+| `string tfm` | The target framework of the build being run, such as `net10.0` |
+| Any other single `string` parameter | The test project's folder |
+
+So `M()`, `M(string projectPath)`, `M(string tfm)`, and both orders of `M(string projectPath, string tfm)` all work.
+The method can be static or an instance method, and can return `void`, `Task`, or `ValueTask`.
+
+```csharp
+// Runs once, on the default target framework.
+[BreakdanceBaseline]
+public void WriteSharedBaseline(string projectPath) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "Shared.txt"), GetReport());
+
+// Runs in every target framework's build, on that framework's runtime.
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteRuntimeBaseline(string projectPath, string tfm) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "Runtime.txt"), GetReport());
+```
+
 ## Remarks
 
 The method runs in the test project's own process, on the runtime of the target framework being generated for. It may
@@ -49,6 +76,17 @@ public void WriteRuntimeBaseline(string projectPath, string tfm)
 }
 ```
 Generate the baselines with `dotnet test -p:BreakdanceGenerate=true`.
+
+## Considerations
+
+- A method Breakdance can't call fails the build instead of being skipped: a non-`string` parameter or two `tfm`
+  parameters is [BREAK1000](/breakdance-diagnostics#break1000); a `private` or `protected` method or containing type is
+  [BREAK1100](/breakdance-diagnostics#break1100); a generic method, or an instance method on an abstract type or one
+  without a parameterless constructor, is [BREAK1101](/breakdance-diagnostics#break1101). `internal` is enough.
+- A method that returns a value still runs, with a warning ([BREAK1001](/breakdance-diagnostics#break1001)).
+- The default target framework is the one that matches the SDK `global.json` selects. Set
+  `BreakdanceDefaultTargetFramework` in the project to choose another.
+- Baselines are generated only by a developer, never in CI. Commit the files the methods write.
 
 ## Constructors
 
@@ -84,7 +122,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> PerTfm
 
-Gets or sets whether the method runs once for every target framework the test project builds.
+Gets or sets a value that indicates whether the method runs once for every target framework the test project builds.
 
 #### Syntax
 
@@ -95,10 +133,12 @@ public bool PerTfm { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the method runs once for every target framework; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The
+default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Remarks
 
-When [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) (the default), the method runs only for the default target framework: the one matching
+When [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), the method runs only for the default target framework: the one matching
 the .NET SDK that builds the project, or the project's highest target framework when it does not target that one.
 Set `<BreakdanceDefaultTargetFramework>` in the project file to choose it explicitly.
 

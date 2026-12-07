@@ -31,6 +31,8 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.e
 
 <Note>Extension method from `Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_ServiceCollectionExtensions`</Note>
 
+Gets a log of the services registered in a collection, one line per service.
+
 #### Syntax
 
 ```csharp
@@ -41,9 +43,22 @@ public static string GetContainerContentsLog(Microsoft.Extensions.DependencyInje
 
 | Name | Type | Description |
 |------|------|-------------|
-| `collection` | `Microsoft.Extensions.DependencyInjection.ServiceCollection` | - |
+| `collection` | `Microsoft.Extensions.DependencyInjection.ServiceCollection` | The collection to inspect. |
 
 #### Returns
 
 Type: `string`
+The lifetime, service type, implementation type, and implementation factory of each service, or an empty string when
+none is registered.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *collection* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Remarks
+
+To log the services of a host that has been built, use
+[Breakdance_Assemblies_IHostBuilderExtensions.GetContainerContentsLog](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder#getcontainercontentslog).
 

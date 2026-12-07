@@ -82,7 +82,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="attribute">The attribute.</param>
         /// <param name="markedType">The type the attribute names, from <see cref="GetMarkedType"/>.</param>
         /// <param name="compilation">The compilation the attribute is in, used to find the marked assembly's file.</param>
-        /// <returns>The marked reference.</returns>
+        /// <returns>
+        /// The marked reference.
+        /// </returns>
         /// <remarks>
         /// The file name comes from the metadata reference the compiler loaded the assembly from, so it is right even when the
         /// file is not named after the assembly. An unset <c>Filter</c> means every public type; one set to <see langword="null"/>

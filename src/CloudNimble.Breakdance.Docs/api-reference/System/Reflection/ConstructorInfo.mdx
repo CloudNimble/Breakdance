@@ -32,6 +32,8 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/system.refl
 
 <Note>Extension method from `System.Reflection.Breakdance_Assemblies_MethodBaseExtensions`</Note>
 
+Determines whether a constructor is protected and can be called from a derived type.
+
 #### Syntax
 
 ```csharp
@@ -42,10 +44,18 @@ public static bool IsProtected(System.Reflection.ConstructorInfo info, System.Ty
 
 | Name | Type | Description |
 |------|------|-------------|
-| `info` | `System.Reflection.ConstructorInfo` | - |
-| `type` | `System.Type` | - |
+| `info` | `System.Reflection.ConstructorInfo` | The constructor to check. |
+| `type` | `System.Type` | The type that declares the constructor. |
 
 #### Returns
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the constructor is `protected`, `protected internal`, or `private protected`
+and *type* is not a sealed class; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *info* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

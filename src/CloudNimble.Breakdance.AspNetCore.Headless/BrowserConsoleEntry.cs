@@ -4,11 +4,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
 {
 
     /// <summary>
-    /// One page-console line captured from the Starling session.
+    /// Represents one line of page console output captured from the Starling session. This class cannot be inherited.
     /// </summary>
-    /// <param name="Timestamp">When the line was recorded.</param>
-    /// <param name="Level">Log level name (Information, Warning, Error, …).</param>
-    /// <param name="Message">Console text.</param>
+    /// <param name="Timestamp">The time the line was recorded.</param>
+    /// <param name="Level">The log level name, such as <c>Information</c>, <c>Warning</c>, or <c>Error</c>.</param>
+    /// <param name="Message">The console text.</param>
     public sealed record BrowserConsoleEntry(DateTimeOffset Timestamp, string Level, string Message);
 
 }

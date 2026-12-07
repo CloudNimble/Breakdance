@@ -16,8 +16,8 @@ namespace CloudNimble.Breakdance.DotHttp.Models
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports all standard HTTP methods, request chaining via response variable references,
-    /// file-based request bodies, and request-level variable overrides.
+    /// A request can use any standard HTTP method, chain to earlier responses through response references,
+    /// load its body from a file, and override file-level variables.
     /// </remarks>
     public class DotHttpRequest
     {
@@ -25,17 +25,23 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         #region Properties
 
         /// <summary>
-        /// Gets or sets the request body content for POST, PUT, and PATCH requests.
+        /// Gets or sets the inline request body.
         /// </summary>
+        /// <value>
+        /// The body text, which may contain <c>{{variable}}</c> references resolved at run time; or <see langword="null"/>
+        /// when the request has no inline body.
+        /// </value>
         /// <remarks>
-        /// May contain {{variable}} references that are resolved at runtime.
-        /// For file references, this will be null and <see cref="BodyFilePath"/> will be set.
+        /// When the body comes from a file, this property is <see langword="null"/> and <see cref="BodyFilePath"/> is set.
         /// </remarks>
         public string Body { get; set; }
 
         /// <summary>
-        /// Gets or sets the file path for request body when using file reference syntax.
+        /// Gets or sets the path of the file that supplies the request body.
         /// </summary>
+        /// <value>
+        /// The path from the <c>&lt; path</c> body syntax, relative to the .http file; or <see langword="null"/> for an inline body.
+        /// </value>
         /// <example>
         /// <code>
         /// POST {{baseUrl}}/upload
@@ -45,23 +51,24 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         /// </code>
         /// </example>
         /// <remarks>
-        /// When set, the body content should be loaded from this file path at runtime.
-        /// The path is relative to the .http file location.
+        /// The body is read from the file at run time.
         /// </remarks>
         public string BodyFilePath { get; set; }
 
         /// <summary>
-        /// Gets or sets the comments and documentation that appeared before this request.
+        /// Gets or sets the comment lines that precede the request line.
         /// </summary>
-        /// <remarks>
-        /// Comments are parsed from lines starting with # or // that precede the request line.
-        /// The comment markers are preserved for accurate representation.
-        /// </remarks>
+        /// <value>
+        /// The text of each <c>#</c> or <c>//</c> comment line, after its comment marker. The default is an empty list.
+        /// </value>
         public List<string> Comments { get; set; } = [];
 
         /// <summary>
-        /// Gets or sets the names of requests this request depends on for chaining.
+        /// Gets or sets the names of the requests whose responses this request references.
         /// </summary>
+        /// <value>
+        /// The request names, which must run before this request. The default is an empty list.
+        /// </value>
         /// <example>
         /// <code>
         /// // A request using {{login.response.body.$.token}} would have "login" in DependsOn
@@ -70,61 +77,73 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         public List<string> DependsOn { get; set; } = [];
 
         /// <summary>
-        /// Gets a value indicating whether this request references variables from previous responses.
+        /// Gets or sets a value that indicates whether the request references an earlier request's response.
         /// </summary>
-        /// <example>
-        /// <code>
-        /// // True when the request contains syntax like {{login.response.body.$.token}}
-        /// </code>
-        /// </example>
+        /// <value>
+        /// <see langword="true"/> if the request contains a reference such as <c>{{login.response.body.$.token}}</c>;
+        /// otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+        /// </value>
         public bool HasResponseReferences { get; set; }
 
         /// <summary>
-        /// Gets or sets the request headers as key-value pairs.
+        /// Gets or sets the request headers.
         /// </summary>
-        /// <remarks>
-        /// Headers are stored with case-insensitive keys per RFC 7230.
-        /// Header values may contain {{variable}} references that are resolved at runtime.
-        /// </remarks>
+        /// <value>
+        /// The header values, keyed by header name without regard to case as RFC 7230 requires. Values may contain
+        /// <c>{{variable}}</c> references resolved at run time. The default is an empty dictionary.
+        /// </value>
         public Dictionary<string, string> Headers { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Gets or sets the HTTP version (HTTP/1.1, HTTP/2, HTTP/3).
+        /// Gets or sets the HTTP version named on the request line.
         /// </summary>
-        /// <remarks>
-        /// Optional. When not specified, the default HTTP version is used.
-        /// </remarks>
+        /// <value>
+        /// The version, such as <c>HTTP/1.1</c>, <c>HTTP/2</c>, or <c>HTTP/3</c>; or <see langword="null"/> to use the default version.
+        /// </value>
         public string HttpVersion { get; set; }
 
         /// <summary>
-        /// Gets a value indicating whether the request body should be loaded from a file.
+        /// Gets a value that indicates whether the request body comes from a file.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if <see cref="BodyFilePath"/> is set; otherwise, <see langword="false"/>.
+        /// </value>
         public bool IsFileBody => !string.IsNullOrEmpty(BodyFilePath);
 
         /// <summary>
-        /// Gets or sets the line number in the source file where this request begins.
+        /// Gets or sets the line in the .http file where the request begins.
         /// </summary>
-        /// <remarks>
-        /// Used for diagnostics and error reporting.
-        /// </remarks>
+        /// <value>
+        /// The one-based line number, used in diagnostics.
+        /// </value>
         public int LineNumber { get; set; }
 
         /// <summary>
-        /// Gets or sets the HTTP method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, TRACE, CONNECT).
+        /// Gets or sets the HTTP method.
         /// </summary>
+        /// <value>
+        /// The method, such as <c>GET</c>, <c>POST</c>, <c>PUT</c>, <c>PATCH</c>, <c>DELETE</c>, <c>HEAD</c>, <c>OPTIONS</c>,
+        /// <c>TRACE</c>, or <c>CONNECT</c>.
+        /// </value>
         public string Method { get; set; }
 
         /// <summary>
-        /// Gets or sets the optional name for the request, parsed from "# @name RequestName" comment.
+        /// Gets or sets the name of the request.
         /// </summary>
+        /// <value>
+        /// The name from a <c># @name RequestName</c> comment, or <see langword="null"/> when the request has none.
+        /// </value>
         /// <remarks>
-        /// Used for generating test method names and for referencing in request chaining.
+        /// The source generator derives the test method name from it, and other requests use it to reference this request's response.
         /// </remarks>
         public string Name { get; set; }
 
         /// <summary>
-        /// Gets or sets the text that appeared after the ### separator on the same line.
+        /// Gets or sets the text that follows the <c>###</c> separator on the same line.
         /// </summary>
+        /// <value>
+        /// The separator title, or <see langword="null"/> when the separator has none.
+        /// </value>
         /// <example>
         /// <code>
         /// ### Get All Users
@@ -132,21 +151,24 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         /// </code>
         /// </example>
         /// <remarks>
-        /// This text is used for generating descriptive test method names when @name is not specified.
+        /// When the request has no <c># @name</c>, the source generator derives the test method name from the separator title.
         /// </remarks>
         public string SeparatorTitle { get; set; }
 
         /// <summary>
         /// Gets or sets the request URL.
         /// </summary>
-        /// <remarks>
-        /// May contain {{variable}} references that are resolved at runtime.
-        /// </remarks>
+        /// <value>
+        /// The URL, which may contain <c>{{variable}}</c> references resolved at run time.
+        /// </value>
         public string Url { get; set; }
 
         /// <summary>
         /// Gets or sets the request-level variables that override file-level variables.
         /// </summary>
+        /// <value>
+        /// The variable values, keyed by variable name without regard to case. The default is an empty dictionary.
+        /// </value>
         /// <example>
         /// <code>
         /// @baseUrl = https://override.example.com

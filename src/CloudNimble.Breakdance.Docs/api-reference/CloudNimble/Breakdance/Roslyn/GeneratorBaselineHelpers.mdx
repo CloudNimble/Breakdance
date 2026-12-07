@@ -1,6 +1,6 @@
 ---
 title: GeneratorBaselineHelpers
-description: "Writes a source generator's output to baseline files, and compares later runs with them, one folder per generator."
+description: "Provides methods that write a source generator's output to baseline files, one folder per generator, and compare later runs with them. This class cannot be i..."
 icon: bolt
 tag: "STATIC"
 keywords: ['GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers', 'CloudNimble.Breakdance.Roslyn', 'class']
@@ -20,7 +20,31 @@ CloudNimble.Breakdance.Roslyn.GeneratorBaselineHelpers
 
 ## Summary
 
-Writes a source generator's output to baseline files, and compares later runs with them, one folder per generator.
+Provides methods that write a source generator's output to baseline files, one folder per generator, and compare later runs
+with them. This class cannot be inherited.
+
+## Usage
+
+Write the baseline from a `[BreakdanceBaseline]` method, so `dotnet breakdance generate` writes it, and compare in a
+test:
+
+```csharp
+[BreakdanceBaseline]
+public void WriteClassNamesBaseline(string projectPath)
+{
+    GeneratorBaselineHelpers.WriteBaseline(projectPath, "TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+
+[TestMethod]
+public void VerifyBaseline_MatchesTheBaselineThisProjectKeeps()
+{
+    GeneratorBaselineHelpers.VerifyBaseline("TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+```
+
+Each generated file is written to `Baselines/Generators/<name>/<generator type>/<hint name>.txt`. Pass `generator` to
+write or compare one generator's output when a run has several. A failed comparison lists missing, new, and changed
+files, with the first changed line of each.
 
 ## Remarks
 
@@ -73,7 +97,13 @@ public static string GetBaselineFolder(string rootPath, string name)
 #### Returns
 
 Type: `string`
-`<rootPath>/Baselines/Generators/<name>`.
+The path `<rootPath>/Baselines/Generators/<name>`.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *rootPath* or *name* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> VerifyBaseline
 
@@ -90,16 +120,20 @@ public static void VerifyBaseline(string name, Microsoft.CodeAnalysis.GeneratorD
 | Name | Type | Description |
 |------|------|-------------|
 | `name` | `string` | The name the baselines were written under. |
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
-| `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
-| `rootPath` | `string` | Where the `Baselines` folder is. Defaults to the test output directory. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The result of the run, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
+| `generator` | `System.Type` | The type of the one generator whose output is compared, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to compare every generator in the run. |
+| `rootPath` | `string` | The directory that contains the `Baselines` folder, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the test output directory. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *result* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | *generator* is not part of the run.
+-or-
+*name* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 | `DirectoryNotFoundException` | No baselines were written under *name*. |
-| `InvalidOperationException` | A file is missing, new, or different from its baseline. |
+| `InvalidOperationException` | A file is missing, new, or different from its baseline. The message lists every difference. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline
 
@@ -117,13 +151,22 @@ public static string WriteBaseline(string projectPath, string name, Microsoft.Co
 |------|------|-------------|
 | `projectPath` | `string` | The test project directory, which a `[BreakdanceBaseline]` method receives. |
 | `name` | `string` | The name to keep the baselines under, such as `TwoClasses`. |
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
-| `generator` | `System.Type` | Only this generator's output, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for every generator in the run. |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The result of the run, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
+| `generator` | `System.Type` | The type of the one generator whose output is written, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to write every generator in the run. |
 
 #### Returns
 
 Type: `string`
 The folder the baselines were written to.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *result* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | *generator* is not part of the run.
+-or-
+*projectPath* or *name* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 
 #### Remarks
 

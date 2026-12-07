@@ -1,0 +1,237 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.DotHttp.dll
+------------------------------------------------------------
+
+public class CloudNimble.Breakdance.DotHttp.DotHttpAssertionException : System.Exception
+{
+
+	public DotHttpAssertionException()
+
+	public DotHttpAssertionException(string message)
+
+	public DotHttpAssertionException(string message, System.Exception innerException)
+
+}
+
+public static class CloudNimble.Breakdance.DotHttp.DotHttpAssertions
+{
+
+	public const int DefaultMaxBodyPreviewLength = 500
+
+	public static System.Threading.Tasks.Task AssertBodyContainsAsync(System.Net.Http.HttpResponseMessage response, string expectedText, int maxBodyPreviewLength = 500)
+
+	public static void AssertContentType(System.Net.Http.HttpResponseMessage response, string expectedContentType)
+
+	public static void AssertHeader(System.Net.Http.HttpResponseMessage response, string headerName, string expectedValue = null)
+
+	public static System.Threading.Tasks.Task AssertNoErrorsInBodyAsync(System.Net.Http.HttpResponseMessage response, int maxBodyPreviewLength = 500)
+
+	public static System.Threading.Tasks.Task AssertStatusCodeAsync(System.Net.Http.HttpResponseMessage response, int expectedStatusCode, int maxBodyPreviewLength = 500)
+
+	public static System.Threading.Tasks.Task AssertValidResponseAsync(System.Net.Http.HttpResponseMessage response, bool checkStatusCode = true, bool checkContentType = true, bool checkBodyForErrors = true, bool logResponseOnFailure = true, int maxBodyPreviewLength = 500)
+
+}
+
+public sealed class CloudNimble.Breakdance.DotHttp.DotHttpFileParser
+{
+
+	public DotHttpFileParser()
+
+	public CloudNimble.Breakdance.DotHttp.Models.DotHttpFile Parse(string content, string filePath)
+
+}
+
+public abstract class CloudNimble.Breakdance.DotHttp.DotHttpTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+{
+
+	protected DotHttpTestBase()
+
+	protected string CurrentEnvironmentName { get; }
+
+	protected System.Net.Http.HttpClient HttpClient { get; }
+
+	protected CloudNimble.Breakdance.DotHttp.ResponseCapture ResponseCapture { get; }
+
+	protected CloudNimble.Breakdance.DotHttp.VariableResolver VariableResolver { get; }
+
+	protected System.Threading.Tasks.Task CaptureResponseAsync(string name, System.Net.Http.HttpResponseMessage response, string requestBody = null)
+
+	protected virtual System.Net.Http.HttpClient CreateHttpClient()
+
+	protected virtual System.Net.Http.HttpMessageHandler CreateHttpMessageHandler()
+
+	protected override void Dispose(bool disposing)
+
+	public void LoadEnvironment(string filePath, string environmentName = null)
+
+	public void LoadEnvironmentWithOverrides(string baseFilePath, string userFilePath, string environmentName = null)
+
+	protected string ResolveUrl(string url)
+
+	protected string ResolveVariables(string input)
+
+	protected System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendRequestAsync(CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest request)
+
+	public void SetVariable(string name, string value)
+
+	public void SwitchEnvironment(string environmentName)
+
+	public override System.Threading.Tasks.Task TestSetupAsync()
+
+	public override System.Threading.Tasks.Task TestTearDownAsync()
+
+}
+
+public class CloudNimble.Breakdance.DotHttp.EnvironmentLoader
+{
+
+	public EnvironmentLoader()
+
+	public System.Collections.Generic.Dictionary<string, string> GetResolvedVariables(CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment environment, string environmentName)
+
+	public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment LoadFromFile(string filePath)
+
+	public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment MergeWithUserOverrides(CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment baseEnvironment, string userFilePath)
+
+	public CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment Parse(string jsonContent)
+
+}
+
+[Microsoft.CodeAnalysis.GeneratorAttribute("C#", {})]
+public sealed class CloudNimble.Breakdance.DotHttp.Generator.DotHttpSourceGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+{
+
+	public DotHttpSourceGenerator()
+
+	public void Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context)
+
+}
+
+public class CloudNimble.Breakdance.DotHttp.Models.DotHttpEnvironment
+{
+
+	public DotHttpEnvironment()
+
+	public System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue>> Environments { get; set; }
+
+	public System.Collections.Generic.Dictionary<string, CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue> Shared { get; set; }
+
+}
+
+public class CloudNimble.Breakdance.DotHttp.Models.DotHttpFile
+{
+
+	public DotHttpFile()
+
+	public System.Collections.Generic.List<Microsoft.CodeAnalysis.Diagnostic> Diagnostics { get; set; }
+
+	public string FilePath { get; set; }
+
+	public bool HasChainedRequests { get; }
+
+	public System.Collections.Generic.List<CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest> Requests { get; set; }
+
+	public System.Collections.Generic.Dictionary<string, string> Variables { get; set; }
+
+}
+
+public class CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest
+{
+
+	public DotHttpRequest()
+
+	public string Body { get; set; }
+
+	public string BodyFilePath { get; set; }
+
+	public System.Collections.Generic.List<string> Comments { get; set; }
+
+	public System.Collections.Generic.List<string> DependsOn { get; set; }
+
+	public bool HasResponseReferences { get; set; }
+
+	public System.Collections.Generic.Dictionary<string, string> Headers { get; set; }
+
+	public string HttpVersion { get; set; }
+
+	public bool IsFileBody { get; }
+
+	public int LineNumber { get; set; }
+
+	public string Method { get; set; }
+
+	public string Name { get; set; }
+
+	public string SeparatorTitle { get; set; }
+
+	public string Url { get; set; }
+
+	public System.Collections.Generic.Dictionary<string, string> Variables { get; set; }
+
+}
+
+public class CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue
+{
+
+	public EnvironmentValue()
+
+	public bool IsSecret { get; }
+
+	public string Provider { get; set; }
+
+	public string ResourceId { get; set; }
+
+	public string SecretName { get; set; }
+
+	public string Value { get; set; }
+
+	public static CloudNimble.Breakdance.DotHttp.Models.EnvironmentValue FromString(string value)
+
+}
+
+public sealed class CloudNimble.Breakdance.DotHttp.ResponseCapture
+{
+
+	public ResponseCapture()
+
+	public System.Threading.Tasks.Task CaptureAsync(string name, System.Net.Http.HttpResponseMessage response, string requestBody = null)
+
+	public void Clear()
+
+	public string GetResponseBody(string name)
+
+	public bool HasResponse(string name)
+
+	public string ResolveAllReferences(string input)
+
+	public string ResolveReference(string reference)
+
+}
+
+public sealed class CloudNimble.Breakdance.DotHttp.VariableResolver
+{
+
+	public VariableResolver()
+
+	public void Clear()
+
+	public System.Collections.Generic.HashSet<string> GetResponseReferenceNames(string input)
+
+	public System.Collections.Generic.HashSet<string> GetVariableNames(string input)
+
+	public bool HasResponseReferences(string input)
+
+	public bool HasUnresolvedVariables(string input)
+
+	public string Resolve(string input)
+
+	public string ResolveDynamicVariables(string input)
+
+	public string ResolveSimpleVariables(string input)
+
+	public void SetVariable(string name, string value)
+
+	public void SetVariables(System.Collections.Generic.IDictionary<string, string> variables)
+
+}
+

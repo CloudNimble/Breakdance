@@ -1,6 +1,6 @@
 ---
 title: AzuriteBreakdanceTestBase
-description: "Base class for tests that require an Azurite instance. Each derived class must declare its own static [AzuriteInstance](/api-reference/CloudNimble/Breakdance..."
+description: "Defines the core behavior of tests that require an Azurite storage emulator and provides a base for them. Each derived class must declare its own static [Azu..."
 icon: shapes
 tag: "ABSTRACT"
 keywords: ['AzuriteBreakdanceTestBase', 'CloudNimble.Breakdance.Azurite.AzuriteBreakdanceTestBase', 'CloudNimble.Breakdance.Azurite', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
@@ -22,21 +22,20 @@ CloudNimble.Breakdance.Azurite.AzuriteBreakdanceTestBase
 
 ## Summary
 
-Base class for tests that require an Azurite instance.
+Defines the core behavior of tests that require an Azurite storage emulator and provides a base for them.
 Each derived class must declare its own static [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) field
 and override the `Azurite` property to return it.
 
 ## Remarks
 
-MSTest requires [ClassInitialize] and [ClassCleanup] to be static methods.
-To avoid cross-class pollution (static fields on a base class are shared by ALL derived classes),
-each test class must own its own static instance.
+MSTest requires `[ClassInitialize]` and `[ClassCleanup]` methods to be static. Static fields on a base class are shared by
+every derived class, so to keep test classes from polluting each other, each test class must own its own static instance.
 
 ## Examples
 
 ```csharp
 [TestClass]
-public class MyTests : AzuriteTestBase
+public class MyTests : AzuriteBreakdanceTestBase
 {
     private static AzuriteInstance _azurite;
 
@@ -75,7 +74,7 @@ public class MyTests : AzuriteTestBase
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BlobEndpoint
 
-Gets the Blob service endpoint URL.
+Gets the endpoint URL of the Blob service.
 
 #### Syntax
 
@@ -86,10 +85,11 @@ public string BlobEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The Blob endpoint, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when `Azurite` is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BlobPort
 
-Gets the Blob service port number, or null if not started.
+Gets the port of the Blob service.
 
 #### Syntax
 
@@ -100,10 +100,11 @@ public int? BlobPort { get; }
 #### Property Value
 
 Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConnectionString
 
-Gets a connection string for the Azurite Development Storage account.
+Gets a connection string for the Azurite development storage account.
 
 #### Syntax
 
@@ -114,10 +115,11 @@ public string ConnectionString { get; }
 #### Property Value
 
 Type: `string`
+The connection string, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when `Azurite` is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueueEndpoint
 
-Gets the Queue service endpoint URL.
+Gets the endpoint URL of the Queue service.
 
 #### Syntax
 
@@ -128,10 +130,11 @@ public string QueueEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The Queue endpoint, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when `Azurite` is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueuePort
 
-Gets the Queue service port number, or null if not started.
+Gets the port of the Queue service.
 
 #### Syntax
 
@@ -142,10 +145,11 @@ public int? QueuePort { get; }
 #### Property Value
 
 Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TableEndpoint
 
-Gets the Table service endpoint URL.
+Gets the endpoint URL of the Table service.
 
 #### Syntax
 
@@ -156,10 +160,11 @@ public string TableEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The Table endpoint, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when `Azurite` is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TablePort
 
-Gets the Table service port number, or null if not started.
+Gets the port of the Table service.
 
 #### Syntax
 
@@ -170,4 +175,5 @@ public int? TablePort { get; }
 #### Property Value
 
 Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 

@@ -4,7 +4,7 @@ namespace CloudNimble.Breakdance.Blazor
 {
 
     /// <summary>
-    /// A <see cref="BlazorWebAppBreakdanceTestBase"/> that maps <typeparamref name="TRoot"/> as the Razor Components root.
+    /// Provides a base for Blazor Web App tests that maps <typeparamref name="TRoot"/> as the Razor Components root.
     /// </summary>
     /// <typeparam name="TRoot">The root component for <see cref="Microsoft.AspNetCore.Builder.RazorComponentsEndpointRouteBuilderExtensions.MapRazorComponents{TRoot}"/>.</typeparam>
     /// <example>
@@ -19,7 +19,8 @@ namespace CloudNimble.Breakdance.Blazor
         #region Constructors
 
         /// <summary>
-        /// Creates a new instance and maps <typeparamref name="TRoot"/> through <see cref="BlazorWebAppBreakdanceTestBase.AddRazorComponents{TRoot}"/>.
+        /// Initializes a new instance of the <see cref="BlazorWebAppBreakdanceTestBase{TRoot}"/> class and maps <typeparamref name="TRoot"/> through
+        /// <see cref="BlazorWebAppBreakdanceTestBase.AddRazorComponents{TRoot}"/> with its defaults.
         /// </summary>
         public BlazorWebAppBreakdanceTestBase()
         {

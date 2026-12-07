@@ -1,0 +1,145 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.Azurite.dll
+------------------------------------------------------------
+
+public abstract class CloudNimble.Breakdance.Azurite.AzuriteBreakdanceTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+{
+
+	protected AzuriteBreakdanceTestBase()
+
+	protected abstract CloudNimble.Breakdance.Azurite.AzuriteInstance Azurite { get; }
+
+	public string BlobEndpoint { get; }
+
+	public int? BlobPort { get; }
+
+	public string ConnectionString { get; }
+
+	public string QueueEndpoint { get; }
+
+	public int? QueuePort { get; }
+
+	public string TableEndpoint { get; }
+
+	public int? TablePort { get; }
+
+	protected static System.Threading.Tasks.Task<CloudNimble.Breakdance.Azurite.AzuriteInstance> CreateAndStartInstanceAsync(CloudNimble.Breakdance.Azurite.AzuriteConfiguration config = null)
+
+	protected static System.Threading.Tasks.Task StopAndDisposeAsync(CloudNimble.Breakdance.Azurite.AzuriteInstance instance)
+
+}
+
+public class CloudNimble.Breakdance.Azurite.AzuriteConfiguration
+{
+
+	public AzuriteConfiguration()
+
+	public bool AutoAssignPorts { get; set; }
+
+	public int? BlobPort { get; set; }
+
+	public string DebugLogPath { get; set; }
+
+	public bool DisableTelemetry { get; set; }
+
+	public int? ExtentMemoryLimitMB { get; set; }
+
+	public bool InMemoryPersistence { get; set; }
+
+	public string InstanceName { get; set; }
+
+	public string Location { get; set; }
+
+	public bool LooseMode { get; set; }
+
+	public int MaxRetries { get; set; }
+
+	public int? QueuePort { get; set; }
+
+	public CloudNimble.Breakdance.Azurite.AzuriteServiceType Services { get; set; }
+
+	public bool Silent { get; set; }
+
+	public bool SkipApiVersionCheck { get; set; }
+
+	public int StartupTimeoutSeconds { get; set; }
+
+	public int? TablePort { get; set; }
+
+}
+
+public class CloudNimble.Breakdance.Azurite.AzuriteInstance : System.IAsyncDisposable, System.IDisposable
+{
+
+	public AzuriteInstance(CloudNimble.Breakdance.Azurite.AzuriteConfiguration configuration = null)
+
+	public string BlobEndpoint { get; }
+
+	public int? BlobPort { get; }
+
+	public bool IsRunning { get; }
+
+	public string QueueEndpoint { get; }
+
+	public int? QueuePort { get; }
+
+	public string StandardError { get; }
+
+	public string StandardOutput { get; }
+
+	public string TableEndpoint { get; }
+
+	public int? TablePort { get; }
+
+	public System.Threading.Tasks.Task ClearAllBlobContainersAsync()
+
+	public System.Threading.Tasks.Task ClearAllQueuesAsync()
+
+	public System.Threading.Tasks.Task ClearAllTablesAsync()
+
+	public System.Threading.Tasks.Task ClearQueueMessagesAsync(string queueName)
+
+	public System.Threading.Tasks.Task DeleteBlobContainerAsync(string containerName)
+
+	public System.Threading.Tasks.Task DeleteQueueAsync(string queueName)
+
+	public System.Threading.Tasks.Task DeleteTableAsync(string tableName)
+
+	protected virtual void Dispose(bool disposing)
+
+	public void Dispose()
+
+	public System.Threading.Tasks.ValueTask DisposeAsync()
+
+	protected virtual System.Threading.Tasks.ValueTask DisposeAsyncCore()
+
+	public string GetConnectionString(string accountName = "devstoreaccount1", string accountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==")
+
+	public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> ListBlobContainersAsync()
+
+	public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> ListQueuesAsync()
+
+	public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> ListTablesAsync()
+
+	public System.Threading.Tasks.Task StartAsync()
+
+	public System.Threading.Tasks.Task StopAsync()
+
+}
+
+[System.FlagsAttribute]
+public enum CloudNimble.Breakdance.Azurite.AzuriteServiceType
+{
+
+	None = 0
+
+	Blob = 1
+
+	Queue = 2
+
+	Table = 4
+
+	All = Blob | Queue | Table
+
+}
+

@@ -1,6 +1,6 @@
 ---
 title: SolutionLocator
-description: "Finds the solution that `dotnet breakdance generate` runs `dotnet test` on."
+description: "Provides a method that finds the solution `dotnet breakdance generate` runs `dotnet test` on. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
 keywords: ['SolutionLocator', 'CloudNimble.Breakdance.Tools.SolutionLocator', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,13 +20,14 @@ CloudNimble.Breakdance.Tools.SolutionLocator
 
 ## Summary
 
-Finds the solution that `dotnet breakdance generate` runs `dotnet test` on.
+Provides a method that finds the solution `dotnet breakdance generate` runs `dotnet test` on.
+This class cannot be inherited.
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Find
 
-Finds the solution file.
+Finds the solution file at, or directly in, the specified path.
 
 #### Syntax
 
@@ -38,7 +39,7 @@ public static string Find(string path)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `path` | `string` | A solution file, or a folder that contains exactly one solution file. |
+| `path` | `string` | The path of a solution file, or of a folder that contains exactly one solution file. |
 
 #### Returns
 
@@ -49,6 +50,7 @@ The full path of the solution file.
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentException` | *path* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 | `FileNotFoundException` | *path* does not exist, is a file that is not a solution, or is a folder without a solution file. |
 | `InvalidOperationException` | The folder contains more than one solution file. |
 

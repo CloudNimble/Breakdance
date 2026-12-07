@@ -6,6 +6,7 @@
 		<TargetFrameworks>net48;</TargetFrameworks>
 		<IsPackable>false</IsPackable>
 		<OutputType>Exe</OutputType>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -17,7 +18,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CloudNimble.Breakdance.WebApi\Breakdance.WebApi.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.WebApi\Breakdance.WebApi.csproj" BreakdancePublicApi="Assembly" />
 	</ItemGroup>
 
 </Project>

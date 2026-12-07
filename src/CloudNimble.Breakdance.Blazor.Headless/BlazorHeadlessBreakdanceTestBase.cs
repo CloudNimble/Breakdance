@@ -13,15 +13,8 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// Hosts a Blazor Web App on loopback Kestrel and drives it with Starling through
-    /// <see cref="AspNetCoreHeadlessBreakdanceTestBase"/>.
+    /// Provides a base for tests that host a Blazor Web App on loopback Kestrel and drive it with a headless Starling browser.
     /// </summary>
-    /// <remarks>
-    /// Call <see cref="UseRootComponent{TRoot}"/> (or inherit
-    /// <see cref="BlazorHeadlessBreakdanceTestBase{TRoot}"/>) before setup.
-    /// For WebAssembly or Auto, also call <see cref="UseClientAssembly{TClient}"/>.
-    /// Setup starts the host, navigates, and waits until the selected runtime is interactive.
-    /// </remarks>
     /// <example>
     /// <code>
     /// [TestClass]
@@ -34,6 +27,11 @@ namespace CloudNimble.Breakdance.Blazor.Headless
     /// }
     /// </code>
     /// </example>
+    /// <remarks>
+    /// Call <see cref="UseRootComponent{TRoot}"/>, or inherit <see cref="BlazorHeadlessBreakdanceTestBase{TRoot}"/>, before setup.
+    /// For WebAssembly or Auto, also call <see cref="UseClientAssembly{TClient}"/>.
+    /// Setup starts the host, navigates to it, and waits until the selected runtime is interactive.
+    /// </remarks>
     public class BlazorHeadlessBreakdanceTestBase : AspNetCoreHeadlessBreakdanceTestBase
     {
 
@@ -54,40 +52,68 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Properties
 
         /// <summary>
-        /// Fluent checks for circuit open and inbound hub activity.
-        /// Meaningful for <see cref="InteractiveMode.Server"/> and Auto's cold visit.
+        /// Gets the fluent assertions for circuit openings and inbound hub activity.
         /// </summary>
+        /// <value>
+        /// The assertions over <see cref="CircuitProbe"/>.
+        /// </value>
+        /// <remarks>
+        /// They apply to <see cref="InteractiveMode.Server"/> and to the first, uncached visit in <see cref="InteractiveMode.Auto"/>.
+        /// </remarks>
         public CircuitAssertions Circuit { get; }
 
         /// <summary>
-        /// Maximum pump iterations while waiting for a circuit.
+        /// Gets or sets the maximum number of pumps to wait for a circuit.
         /// </summary>
+        /// <value>
+        /// The maximum number of pumps. The default is 120.
+        /// </value>
         internal int CircuitReadyMaxPumps { get; set; } = 120;
 
         /// <summary>
-        /// Inbound hub activities required after the first navigation before the circuit is treated as ready.
+        /// Gets or sets the number of inbound hub activities required, after the first navigation, before a circuit counts as ready.
         /// </summary>
+        /// <value>
+        /// The minimum number of inbound activities. The default is 4.
+        /// </value>
         internal int CircuitReadyMinimumInbound { get; set; } = 4;
 
         /// <summary>
-        /// Pumps to wait after a circuit opens so <c>setListener</c> batches can apply.
+        /// Gets or sets the number of pumps to wait after a circuit opens, so its <c>setListener</c> batches can apply.
         /// </summary>
+        /// <value>
+        /// The number of pumps. The default is 20.
+        /// </value>
         internal int CircuitSettlePumps { get; set; } = 20;
 
         /// <summary>
-        /// Raw circuit counters. Prefer <see cref="Circuit"/> for assertions.
+        /// Gets the raw circuit counters.
         /// </summary>
+        /// <value>
+        /// The probe that the host's circuit handler records on.
+        /// </value>
+        /// <remarks>
+        /// For assertions, prefer <see cref="Circuit"/>.
+        /// </remarks>
         public CircuitProbe CircuitProbe { get; } = new();
 
         /// <summary>
-        /// Options the root <c>App</c> component reads for <c>@rendermode</c>.
+        /// Gets the options the root <c>App</c> component reads to choose its <c>@rendermode</c>.
         /// </summary>
+        /// <value>
+        /// The options, registered as a singleton on the host.
+        /// </value>
         public BlazorHeadlessOptions HeadlessOptions { get; } = new();
 
         /// <summary>
-        /// Which interactive runtime this document should use.
-        /// Prefer <see cref="UseClientAssembly{TClient}"/> over setting this directly.
+        /// Gets or sets the interactive runtime the document uses.
         /// </summary>
+        /// <value>
+        /// One of the enumeration values that specifies the runtime. The default is <see cref="InteractiveMode.Server"/>.
+        /// </value>
+        /// <remarks>
+        /// Prefer <see cref="UseClientAssembly{TClient}"/> to setting this directly.
+        /// </remarks>
         public InteractiveMode Mode
         {
             get => HeadlessOptions.Mode;
@@ -95,13 +121,19 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// The Razor Components root mapped on the Kestrel host, when set.
+        /// Gets the Razor Components root mapped on the Kestrel host.
         /// </summary>
+        /// <value>
+        /// The root component type, or <see langword="null"/> until <see cref="UseRootComponent{TRoot}"/> is called.
+        /// </value>
         internal Type? RootComponentType => rootComponentType;
 
         /// <summary>
-        /// Maximum pump iterations while waiting for WebAssembly interactivity.
+        /// Gets or sets the maximum number of pumps to wait for WebAssembly to become interactive.
         /// </summary>
+        /// <value>
+        /// The maximum number of pumps. The default is 240.
+        /// </value>
         internal int WasmReadyMaxPumps { get; set; } = 240;
 
         #endregion
@@ -109,7 +141,7 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Constructors
 
         /// <summary>
-        /// Creates a new headless Blazor test base. Default <see cref="Mode"/> is Server.
+        /// Initializes a new instance of the <see cref="BlazorHeadlessBreakdanceTestBase"/> class with <see cref="Mode"/> set to <see cref="InteractiveMode.Server"/>.
         /// </summary>
         public BlazorHeadlessBreakdanceTestBase()
         {
@@ -132,11 +164,14 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Registers the Blazor Client assembly and selects Server, WebAssembly, or Auto.
-        /// Required for WebAssembly and Auto. Optional for Server when pages live in the Client project.
+        /// Registers the Blazor client assembly and selects the interactive runtime.
         /// </summary>
-        /// <typeparam name="TClient">A public type from the Client assembly, typically <c>_Imports</c>.</typeparam>
-        /// <param name="mode">Runtime to arm.</param>
+        /// <typeparam name="TClient">A public type from the client assembly, typically <c>_Imports</c>.</typeparam>
+        /// <param name="mode">One of the enumeration values that specifies the runtime to enable.</param>
+        /// <remarks>
+        /// Required for <see cref="InteractiveMode.WebAssembly"/> and <see cref="InteractiveMode.Auto"/>. For <see cref="InteractiveMode.Server"/>,
+        /// call it only when pages live in the client project. Call it before setup.
+        /// </remarks>
         public void UseClientAssembly<TClient>(InteractiveMode mode)
             where TClient : class
         {
@@ -145,7 +180,7 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Sets the Razor Components root mapped on the Kestrel host (the HTML shell).
+        /// Sets the Razor Components root, the HTML shell, that the Kestrel host maps, and names the host application after its assembly.
         /// </summary>
         /// <typeparam name="TRoot">The root component, typically <c>App</c>.</typeparam>
         public void UseRootComponent<TRoot>()
@@ -156,9 +191,15 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Pumps until the selected runtime has armed document listeners.
+        /// Asynchronously pumps the page until the selected runtime has attached its document event listeners.
         /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the page is interactive.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The runtime does not become interactive within the pump limit, or Starling cannot start the WebAssembly runtime.
+        /// </exception>
         public Task WaitUntilInteractiveAsync(CancellationToken cancellationToken = default) =>
             WaitUntilReadyAsync(cancellationToken);
 
@@ -257,25 +298,38 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Private Methods
 
         /// <summary>
-        /// True when this mode registers Interactive Server services.
+        /// Gets a value that indicates whether <see cref="Mode"/> needs Interactive Server services.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> for <see cref="InteractiveMode.Server"/> and <see cref="InteractiveMode.Auto"/>; otherwise, <see langword="false"/>.
+        /// </value>
         private bool NeedsServer => Mode is InteractiveMode.Server or InteractiveMode.Auto;
 
         /// <summary>
-        /// True when this mode registers Interactive WebAssembly services.
+        /// Gets a value that indicates whether <see cref="Mode"/> needs Interactive WebAssembly services.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> for <see cref="InteractiveMode.WebAssembly"/> and <see cref="InteractiveMode.Auto"/>; otherwise, <see langword="false"/>.
+        /// </value>
         private bool NeedsWasm => Mode is InteractiveMode.WebAssembly or InteractiveMode.Auto;
 
         /// <summary>
-        /// True when circuit inbound assertions apply.
+        /// Gets a value that indicates whether page actions travel over a circuit, so inbound activity assertions apply.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> for <see cref="InteractiveMode.Server"/>, or for <see cref="InteractiveMode.Auto"/> once a circuit has opened; otherwise, <see langword="false"/>.
+        /// </value>
         private bool UsesCircuitEvents =>
             Mode is InteractiveMode.Server
             || (Mode is InteractiveMode.Auto && CircuitProbe.OpenedIds.Count > 0);
 
         /// <summary>
-        /// True when the runtime probe reports interactive WebAssembly.
+        /// Asynchronously determines whether the page's renderer probe reports interactive WebAssembly.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces <see langword="true"/> if an interactive <c>[data-renderer]</c> element reports WebAssembly; otherwise, <see langword="false"/>.
+        /// </returns>
         internal async Task<bool> IsWebAssemblyInteractiveAsync(CancellationToken cancellationToken = default)
         {
             var hits = await QueryAsync("[data-renderer][data-interactive='true']", cancellationToken).ConfigureAwait(false);
@@ -283,8 +337,10 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Maps <typeparamref name="TRoot"/> with the render modes this <see cref="Mode"/> needs.
+        /// Maps <typeparamref name="TRoot"/> with the render modes that <see cref="Mode"/> needs, plus the client assembly when one is registered.
         /// </summary>
+        /// <typeparam name="TRoot">The root component to map.</typeparam>
+        /// <param name="application">The application to map the component on.</param>
         internal void MapRoot<TRoot>(WebApplication application)
             where TRoot : IComponent
         {
@@ -306,8 +362,12 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Probe text, or empty.
+        /// Asynchronously reads the text of the page's first <c>[data-renderer]</c> probe element.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the probe text, or an empty string if the page has no probe.
+        /// </returns>
         internal async Task<string> ReadRendererAsync(CancellationToken cancellationToken = default)
         {
             var hits = await QueryAsync("[data-renderer]", cancellationToken).ConfigureAwait(false);
@@ -315,8 +375,15 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Auto: ready when a circuit is open or the page reports WebAssembly.
+        /// Asynchronously waits until an <see cref="InteractiveMode.Auto"/> page is ready: a circuit is open, or the page reports interactive WebAssembly.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the page is interactive.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The page does not become interactive within <see cref="WasmReadyMaxPumps"/> pumps, or Starling cannot start the WebAssembly runtime.
+        /// </exception>
         internal async Task WaitForAutoAsync(CancellationToken cancellationToken = default)
         {
             EnsurePage();
@@ -350,8 +417,16 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Pumps until a circuit newer than <paramref name="previousOpened"/> is open and listeners have been applied.
+        /// Asynchronously pumps the page until a circuit beyond the first <paramref name="previousOpened"/> is open and its listeners have been applied.
         /// </summary>
+        /// <param name="previousOpened">The number of circuits that were open before the action being waited on.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the circuit is ready.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The circuit is not ready within <see cref="CircuitReadyMaxPumps"/> pumps.
+        /// </exception>
         internal async Task WaitForCircuitAsync(int previousOpened, CancellationToken cancellationToken = default)
         {
             EnsurePage();
@@ -377,8 +452,15 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// WebAssembly: <c>data-renderer=WebAssembly</c> and interactive.
+        /// Asynchronously waits until the page's renderer probe reports interactive WebAssembly.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the page is interactive.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The page does not become interactive within <see cref="WasmReadyMaxPumps"/> pumps, or Starling cannot start the WebAssembly runtime.
+        /// </exception>
         internal async Task WaitForWebAssemblyAsync(CancellationToken cancellationToken = default)
         {
             EnsurePage();
@@ -399,8 +481,12 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// After a later navigation, wait with the pre-nav circuit count for Server/Auto.
+        /// Asynchronously waits until the page is ready after a later navigation, counting circuits from before the navigation.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that completes when the page is interactive.
+        /// </returns>
         private Task WaitUntilReadyAfterNavigationAsync(CancellationToken cancellationToken) =>
             Mode switch
             {
@@ -410,8 +496,15 @@ namespace CloudNimble.Breakdance.Blazor.Headless
             };
 
         /// <summary>
-        /// Fails fast when Starling cannot instantiate the .NET WASM runtime.
+        /// Asynchronously throws an exception when the console shows that Starling cannot start the .NET WebAssembly runtime.
         /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous check.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The console reports that WebAssembly exception handling is not supported.
+        /// </exception>
         private async Task ThrowIfWasmUnsupportedAsync(CancellationToken cancellationToken)
         {
             var console = await ReadConsoleAsync(cancellationToken).ConfigureAwait(false);

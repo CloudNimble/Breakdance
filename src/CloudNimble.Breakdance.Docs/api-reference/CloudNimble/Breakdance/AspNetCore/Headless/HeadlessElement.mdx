@@ -1,6 +1,6 @@
 ---
 title: HeadlessElement
-description: "A snapshot of a DOM node returned from a page query."
+description: "Represents a snapshot of a DOM node returned from a page query. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['HeadlessElement', 'CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class']
@@ -20,7 +20,7 @@ CloudNimble.Breakdance.AspNetCore.Headless.HeadlessElement
 
 ## Summary
 
-A snapshot of a DOM node returned from a page query.
+Represents a snapshot of a DOM node returned from a page query. This class cannot be inherited.
 
 ## Constructors
 
@@ -46,7 +46,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Html
 
-Inner HTML of the node.
+Gets or initializes the inner HTML of the node.
 
 #### Syntax
 
@@ -57,10 +57,11 @@ public string Html { get; init; }
 #### Property Value
 
 Type: `string`
+The inner HTML. The default is an empty string.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Id
 
-Element id, if any.
+Gets or initializes the `id` attribute of the element.
 
 #### Syntax
 
@@ -71,10 +72,11 @@ public string Id { get; init; }
 #### Property Value
 
 Type: `string`
+The element's id, or an empty string if it has none.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TagName
 
-Tag name.
+Gets or initializes the tag name of the element.
 
 #### Syntax
 
@@ -85,10 +87,11 @@ public string TagName { get; init; }
 #### Property Value
 
 Type: `string`
+The tag name. The default is an empty string.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Text
 
-Text content.
+Gets or initializes the text content of the node.
 
 #### Syntax
 
@@ -99,10 +102,11 @@ public string Text { get; init; }
 #### Property Value
 
 Type: `string`
+The text content. The default is an empty string.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Value
 
-Form-control value, when the node is an input.
+Gets or initializes the current value of the node when it is a form control.
 
 #### Syntax
 
@@ -113,6 +117,7 @@ public string Value { get; init; }
 #### Property Value
 
 Type: `string?`
+The control's value, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the node is not a form control.
 
 ## Methods
 

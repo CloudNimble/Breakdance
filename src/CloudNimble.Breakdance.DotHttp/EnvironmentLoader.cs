@@ -10,7 +10,7 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Loads and parses http-client.env.json environment files.
+    /// Provides methods that load <c>http-client.env.json</c> files and resolve their variables for an environment.
     /// </summary>
     /// <example>
     /// <code>
@@ -20,7 +20,8 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports $shared variables, environment-specific values, provider-based secrets, and .user file overrides.
+    /// The loader handles <c>$shared</c> variables, environment-specific values, provider-based secrets,
+    /// and overrides from an <c>http-client.env.json.user</c> file.
     /// </remarks>
     public class EnvironmentLoader
     {
@@ -28,11 +29,14 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Gets the resolved variables for a specific environment, including $shared values.
+        /// Resolves the variables for the specified environment, including the <c>$shared</c> values.
         /// </summary>
-        /// <param name="environment">The environment configuration.</param>
-        /// <param name="environmentName">The name of the environment (e.g., "dev", "staging").</param>
-        /// <returns>A dictionary of resolved variable names and values.</returns>
+        /// <param name="environment">The loaded environment file.</param>
+        /// <param name="environmentName">The name of the environment, such as <c>dev</c> or <c>staging</c>. An unknown name yields only the shared values.</param>
+        /// <returns>
+        /// A dictionary of variable values keyed by name, where an environment-specific value replaces a shared value of the same name,
+        /// and each secret is replaced by a <c>{{secret:provider:secretName}}</c> placeholder.
+        /// </returns>
         /// <example>
         /// <code>
         /// var loader = new EnvironmentLoader();
@@ -64,10 +68,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Loads an environment configuration from a JSON file path.
+        /// Loads an environment file from disk.
         /// </summary>
-        /// <param name="filePath">The path to the http-client.env.json file.</param>
-        /// <returns>A <see cref="DotHttpEnvironment"/> containing the parsed configuration.</returns>
+        /// <param name="filePath">The path of the <c>http-client.env.json</c> file.</param>
+        /// <returns>
+        /// The parsed environment file, or an empty one when <paramref name="filePath"/> does not exist.
+        /// </returns>
         /// <example>
         /// <code>
         /// var loader = new EnvironmentLoader();
@@ -90,11 +96,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Merges the user override file (.user) with the base environment.
+        /// Merges the values from a user override file into an environment.
         /// </summary>
-        /// <param name="baseEnvironment">The base environment from http-client.env.json.</param>
-        /// <param name="userFilePath">The path to the http-client.env.json.user file.</param>
-        /// <returns>The merged environment configuration.</returns>
+        /// <param name="baseEnvironment">The environment loaded from <c>http-client.env.json</c>. This instance is modified in place.</param>
+        /// <param name="userFilePath">The path of the <c>http-client.env.json.user</c> file.</param>
+        /// <returns>
+        /// <paramref name="baseEnvironment"/>, with the user values merged in; or unchanged when <paramref name="userFilePath"/> does not exist.
+        /// </returns>
         /// <example>
         /// <code>
         /// var loader = new EnvironmentLoader();
@@ -103,7 +111,7 @@ namespace CloudNimble.Breakdance.DotHttp
         /// </code>
         /// </example>
         /// <remarks>
-        /// User override values take precedence over base environment values.
+        /// A user value replaces the base value of the same name. Environments that only the user file defines are added.
         /// </remarks>
         public DotHttpEnvironment MergeWithUserOverrides(DotHttpEnvironment baseEnvironment, string userFilePath)
         {
@@ -138,10 +146,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Parses environment configuration from JSON content.
+        /// Parses the JSON text of an environment file.
         /// </summary>
-        /// <param name="jsonContent">The JSON content of the environment file.</param>
-        /// <returns>A <see cref="DotHttpEnvironment"/> containing the parsed configuration.</returns>
+        /// <param name="jsonContent">The JSON text of an <c>http-client.env.json</c> file.</param>
+        /// <returns>
+        /// The parsed environment file, or an empty one when <paramref name="jsonContent"/> is <see langword="null"/> or whitespace.
+        /// </returns>
+        /// <exception cref="JsonException">
+        /// <paramref name="jsonContent"/> is not valid JSON.
+        /// </exception>
         /// <example>
         /// <code>
         /// var loader = new EnvironmentLoader();
@@ -184,12 +197,14 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Parses a JSON element containing environment variable definitions.
+        /// Parses a JSON object whose properties define environment variables.
         /// </summary>
-        /// <param name="element">The JSON element to parse.</param>
-        /// <returns>A dictionary of variable names to <see cref="EnvironmentValue"/> objects.</returns>
+        /// <param name="element">The JSON object to parse.</param>
+        /// <returns>
+        /// A dictionary of values keyed by variable name.
+        /// </returns>
         /// <remarks>
-        /// Handles both simple string values and provider-based secret objects.
+        /// Each property may be a plain value or a provider-based secret object.
         /// </remarks>
         internal Dictionary<string, EnvironmentValue> ParseEnvironmentValues(JsonElement element)
         {
@@ -204,13 +219,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Parses a single JSON value into an <see cref="EnvironmentValue"/>.
+        /// Parses one JSON value into an environment value.
         /// </summary>
-        /// <param name="element">The JSON element representing the value.</param>
-        /// <returns>The parsed <see cref="EnvironmentValue"/>.</returns>
+        /// <param name="element">The JSON value to parse.</param>
+        /// <returns>
+        /// The parsed value.
+        /// </returns>
         /// <remarks>
-        /// Supports string values, objects with provider/secretName/resourceId properties,
-        /// numbers, booleans, and null values.
+        /// Strings, numbers, booleans, and <see langword="null"/> become plain values. An object becomes a secret reference
+        /// built from its <c>provider</c>, <c>secretName</c>, <c>resourceId</c>, and <c>value</c> properties.
         /// </remarks>
         internal EnvironmentValue ParseValue(JsonElement element)
         {
@@ -263,13 +280,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves an <see cref="EnvironmentValue"/> to its string representation.
+        /// Converts an environment value to the string that variable substitution uses.
         /// </summary>
-        /// <param name="value">The environment value to resolve.</param>
-        /// <returns>The resolved string value, or a placeholder for secret providers.</returns>
+        /// <param name="value">The value to convert, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The plain value; a <c>{{secret:provider:secretName}}</c> placeholder for a secret; or <see langword="null"/>
+        /// when <paramref name="value"/> is <see langword="null"/>.
+        /// </returns>
         /// <remarks>
-        /// For secret providers (AspnetUserSecrets, AzureKeyVault, etc.), returns a placeholder
-        /// in the format {{secret:provider:secretName}}. Actual resolution happens at runtime.
+        /// Secrets are not read here, so the source generator never needs access to them. The placeholder is resolved when the tests run.
         /// </remarks>
         internal string ResolveValue(EnvironmentValue value)
         {

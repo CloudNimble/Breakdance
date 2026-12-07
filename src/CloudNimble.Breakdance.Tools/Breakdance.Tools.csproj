@@ -24,4 +24,9 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.*" />
 	</ItemGroup>
 
+	<!-- The BREAK7002 code fix and the upgrade command remove [BreakdanceTestAssembly] items the same way. -->
+	<ItemGroup>
+		<Compile Include="..\CloudNimble.Breakdance.Analyzers\TestAssemblyAttributeItems.cs" Link="TestAssemblyAttributeItems.cs" />
+	</ItemGroup>
+
 </Project>

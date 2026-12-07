@@ -107,6 +107,7 @@ public sealed class CloudNimble.Breakdance.Assemblies.BreakdancePublicApiAttribu
 }
 
 [System.AttributeUsageAttribute(System.AttributeTargets.Assembly, Inherited = false, AllowMultiple = false)]
+[System.ObsoleteAttribute("Breakdance no longer reads this attribute. Remove it; when the project file adds it, remove the AssemblyAttribute item.", true, DiagnosticId = "BREAK7002")]
 public sealed class CloudNimble.Breakdance.Assemblies.BreakdanceTestAssemblyAttribute : System.Attribute
 {
 

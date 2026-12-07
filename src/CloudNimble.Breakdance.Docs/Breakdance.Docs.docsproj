@@ -1,6 +1,8 @@
 ﻿<Project Sdk="DotNetDocs.Sdk/2.0.1">
 
 	<PropertyGroup>
+		<!-- DotNetDocs.Sdk defaults to net10.0; net11.0 lets this project reference the net11.0-only Headless packages. -->
+		<TargetFramework>net11.0</TargetFramework>
 		<DocumentationType>Mintlify</DocumentationType>
 		<GenerateDocumentation>true</GenerateDocumentation>
 		<NamespaceMode>Folder</NamespaceMode>
@@ -25,14 +27,16 @@
 								index;
 								why-breakdance;
 								quickstart;
-								breakdance-diagnostics
+								breakdance-diagnostics;
+								changelog
 							</Pages>
                         </Group>
                         <Group Name="Guides" Icon="dog-leashed">
                             <Pages>
 								guides/index;
 								guides/baselines;
-								guides/test-context
+								guides/test-context;
+								guides/roslyn
 							</Pages>
                             <Groups>
                                 <Group Name="Cloud" Icon="cloud">
@@ -72,5 +76,24 @@
             </Navigation>
 		</MintlifyTemplate>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.AspNetCore\Breakdance.AspNetCore.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Azurite\Breakdance.Azurite.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Blazor\Breakdance.Blazor.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Claude\Breakdance.Claude.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.DotHttp\Breakdance.DotHttp.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Extensions.MSTest2\Breakdance.Extensions.MSTest2.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Roslyn\Breakdance.Roslyn.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Tools\Breakdance.Tools.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.WebApi\Breakdance.WebApi.csproj" />
+	</ItemGroup>
+
+	<!-- The Headless packages target only net11.0. Visual Studio's restore checks each reference against this project's target framework, so they are referenced only when it is .NET 11 or later. -->
+	<ItemGroup Condition="$([MSBuild]::VersionGreaterThanOrEquals($([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')), '11.0'))">
+		<ProjectReference Include="..\CloudNimble.Breakdance.AspNetCore.Headless\Breakdance.AspNetCore.Headless.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Blazor.Headless\Breakdance.Blazor.Headless.csproj" />
+	</ItemGroup>
 
 </Project>

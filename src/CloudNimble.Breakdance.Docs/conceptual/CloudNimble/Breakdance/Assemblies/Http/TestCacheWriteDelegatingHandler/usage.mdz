@@ -1,5 +1,12 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `TestCacheWriteDelegatingHandler` is obsolete and will be removed in a future major version. Use
+  `ResponseSnapshotCaptureHandler` instead. It takes the same folder and writes the same files.
+</Warning>
 
-Describe how to use `TestCacheWriteDelegatingHandler` here.
+```csharp
+// Before
+var handler = new TestCacheWriteDelegatingHandler("ResponseFiles");
 
+// After
+var handler = new ResponseSnapshotCaptureHandler("ResponseFiles");
+```

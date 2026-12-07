@@ -1,6 +1,6 @@
 ---
 title: BreakdanceManifestGeneratorAttribute
-description: "Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs."
+description: "Marks a method that generates a manifest file that is used to test functional outputs."
 icon: lock
 sidebarTitle: BreakdanceManifestGeneratorAttribute
 tag: "SEALED"
@@ -23,13 +23,45 @@ CloudNimble.Breakdance.Assemblies.BreakdanceManifestGeneratorAttribute
 
 ## Summary
 
-Tells Breakdance that the attributed method generates a manifest file that is used to test functional outputs.
+Marks a method that generates a manifest file that is used to test functional outputs.
+
+## Usage
+
+<Warning>
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/breakdance-diagnostics#break7000)). Use
+  `[BreakdanceBaseline]` instead.
+</Warning>
+
+The attribute still works: Breakdance runs the method once, on the default target framework, exactly like
+`[BreakdanceBaseline]` without `PerTfm`. The code fix **Use [BreakdanceBaseline]** replaces it. When the method checks
+the target framework with `#if`, switch to `PerTfm = true` and a `tfm` parameter:
+
+```csharp
+// Before
+[BreakdanceManifestGenerator]
+public void WriteHostBuilder(string projectPath)
+{
+#if NET11_0_OR_GREATER
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "HostBuilder_NET11.txt"), GetHostLog());
+#else
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "HostBuilder_NET10.txt"), GetHostLog());
+#endif
+}
+
+// After
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteHostBuilder(string projectPath, string tfm) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "HostBuilder.txt"), GetHostLog());
+```
+
+See [Migrating from BreakdanceManifestGenerator](/guides/baselines#migrating-from-breakdancemanifestgenerator).
 
 ## Remarks
 
-Replaced by [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute). Methods marked with this attribute still run, as if marked
-`[BreakdanceBaseline]` with [BreakdanceBaselineAttribute.PerTfm](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute#pertfm) set to [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
-A use is reported as BREAK7000 on every target framework, and a code fix replaces it with `[BreakdanceBaseline]`.
+This API is obsolete. Use [BreakdanceBaselineAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute) instead. Methods marked with this attribute still
+run, as if marked `[BreakdanceBaseline]` with [BreakdanceBaselineAttribute.PerTfm](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute#pertfm) set to
+[`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). A use is reported as BREAK7000 on every target framework, and a code fix replaces it with
+`[BreakdanceBaseline]`.
 
 ## Constructors
 

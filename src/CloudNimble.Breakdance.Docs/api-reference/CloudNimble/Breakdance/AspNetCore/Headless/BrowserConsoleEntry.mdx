@@ -1,6 +1,6 @@
 ---
 title: BrowserConsoleEntry
-description: "One page-console line captured from the Starling session."
+description: "Represents one line of page console output captured from the Starling session. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['BrowserConsoleEntry', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class', 'System.IEquatable<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>']
@@ -20,13 +20,13 @@ CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry
 
 ## Summary
 
-One page-console line captured from the Starling session.
+Represents one line of page console output captured from the Starling session. This class cannot be inherited.
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-One page-console line captured from the Starling session.
+Represents one line of page console output captured from the Starling session. This class cannot be inherited.
 
 #### Syntax
 
@@ -38,9 +38,9 @@ public BrowserConsoleEntry(System.DateTimeOffset Timestamp, string Level, string
 
 | Name | Type | Description |
 |------|------|-------------|
-| `Timestamp` | `System.DateTimeOffset` | When the line was recorded. |
-| `Level` | `string` | Log level name (Information, Warning, Error, …). |
-| `Message` | `string` | Console text. |
+| `Timestamp` | `System.DateTimeOffset` | The time the line was recorded. |
+| `Level` | `string` | The log level name, such as `Information`, `Warning`, or `Error`. |
+| `Message` | `string` | The console text. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -56,7 +56,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Level
 
-Log level name (Information, Warning, Error, …).
+The log level name, such as `Information`, `Warning`, or `Error`.
 
 #### Syntax
 
@@ -70,7 +70,7 @@ Type: `string`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Message
 
-Console text.
+The console text.
 
 #### Syntax
 
@@ -84,7 +84,7 @@ Type: `string`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Timestamp
 
-When the line was recorded.
+The time the line was recorded.
 
 #### Syntax
 

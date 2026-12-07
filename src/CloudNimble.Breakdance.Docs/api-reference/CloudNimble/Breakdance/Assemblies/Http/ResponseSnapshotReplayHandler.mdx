@@ -1,6 +1,6 @@
 ---
 title: ResponseSnapshotReplayHandler
-description: "A [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that replays previously captured HTTP responses from snapshot..."
+description: "Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that answers requests with responses read from sna..."
 icon: file-brackets-curly
 keywords: ['ResponseSnapshotReplayHandler', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase', 'System.IDisposable']
 ---
@@ -21,16 +21,13 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler
 
 ## Summary
 
-A [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that replays previously captured HTTP responses from snapshot files.
+Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that answers requests with responses read from snapshot files instead of
+the network.
 
 ## Remarks
 
-This handler intercepts outgoing HTTP requests and returns responses from snapshot files
-instead of making actual network calls. This enables deterministic testing against real
-response data without hitting live endpoints.
-
-Response snapshots are typically captured using [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler)
-during an initial recording phase, then replayed during test execution.
+Replaying snapshots makes tests deterministic: they run against real response data without calling live endpoints.
+Snapshots are usually captured first with [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler).
 
 ## Examples
 
@@ -47,7 +44,8 @@ var response = await client.GetAsync("https://api.example.com/users");
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) that reads response snapshots from the specified path.
+Initializes a new instance of the [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) class that reads snapshots from the
+specified folder.
 
 #### Syntax
 
@@ -59,13 +57,14 @@ public ResponseSnapshotReplayHandler(string responseSnapshotsPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseSnapshotsPath` | `string` | Root folder path containing response snapshot files. |
+| `responseSnapshotsPath` | `string` | The root folder that contains response snapshot files, absolute or relative to the current directory. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Creates a new [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) with the specified snapshot storage path.
+Initializes a new instance of the [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) class that stores snapshots under the
+specified folder.
 
 #### Syntax
 
@@ -77,7 +76,7 @@ public ResponseSnapshotHandlerBase(string responseSnapshotsPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseSnapshotsPath` | `string` | Root folder path for storing response snapshot files. |
+| `responseSnapshotsPath` | `string` | The root folder for response snapshot files, absolute or relative to the current directory. |
 
 #### Examples
 
@@ -152,7 +151,7 @@ Type: `System.Net.Http.HttpMessageHandler?`
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Gets the root folder path where response snapshot files are stored.
+Gets the root folder where response snapshot files are stored.
 
 #### Syntax
 
@@ -163,6 +162,7 @@ public string ResponseSnapshotsPath { get; private set; }
 #### Property Value
 
 Type: `string`
+The path passed to the constructor, which may be relative to the current directory.
 
 ## Methods
 
@@ -253,7 +253,7 @@ Type: `bool`
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Maps the MediaType header in the [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to a known list of file extensions.
+Gets the file extension that matches the first media type in the `Accept` header of a request.
 
 #### Syntax
 
@@ -265,18 +265,20 @@ public static string GetFileExtensionString(System.Net.Http.HttpRequestMessage r
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The request to examine. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request whose `Accept` header is mapped. |
 
 #### Returns
 
 Type: `string`
-The file extension string for the request's Accept header.
+The file extension, including the leading period, such as `.json` for `application/json`, or an empty string
+when the request has no `Accept` header.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` | Thrown when request is null. |
+| `ArgumentNullException` | *request* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | The first media type in the `Accept` header is not registered. |
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 
@@ -296,8 +298,7 @@ Type: `int`
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Parses the RequestUri in the [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) into a [Path](https://learn.microsoft.com/dotnet/api/system.io.path)-safe string
-suitable for storing response snapshots on the file system.
+Converts the request URI of a request into the relative directory and file name of its response snapshot.
 
 #### Syntax
 
@@ -309,26 +310,27 @@ internal static (string DirectoryPath, string FilePath) GetPathInfo(System.Net.H
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to parse. |
-| `responseSnapshotsPath` | `string` | Root folder for storing snapshot files. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request to convert. |
+| `responseSnapshotsPath` | `string` | The root folder for snapshot files, used to keep the full path within 260 characters. |
 
 #### Returns
 
 Type: `(string DirectoryPath, string FilePath)`
-A tuple containing the directory path and file path components.
+A tuple that contains the snapshot's directory relative to *responseSnapshotsPath*, which starts with
+the host name, and its file name, whose extension comes from the request's `Accept` header.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentException` | Thrown when the request has an invalid RequestUri. |
-| `InvalidOperationException` | Thrown when the URI cannot be converted to a valid file path. |
+| `ArgumentException` | The request URI of *request* has no segments. |
+| `InvalidOperationException` | The full path is longer than 260 characters and cannot be shortened by trimming the file name. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResponseMediaTypeString <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Maps the file extension in the specified path to a known list of media types.
+Gets the media type that matches the extension of a file path.
 
 #### Syntax
 
@@ -340,12 +342,12 @@ public static string GetResponseMediaTypeString(string filePath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `filePath` | `string` | The file path to examine. |
+| `filePath` | `string` | The path of the file whose extension is mapped. |
 
 #### Returns
 
 Type: `string`
-The MIME type string for the file extension.
+The media type, such as `application/json` for a `.json` file.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
 

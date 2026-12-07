@@ -92,11 +92,13 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether a method is marked with one of the baseline attributes.
+        /// Determines whether a method is marked with one of the baseline attributes.
         /// </summary>
         /// <param name="method">The method to check.</param>
         /// <param name="attributes">The baseline attribute types present in the compilation.</param>
-        /// <returns><see langword="true"/> when one of the method's attributes is a baseline attribute.</returns>
+        /// <returns>
+        /// <see langword="true"/> if one of the method's attributes is a baseline attribute; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool HasBaselineAttribute(IMethodSymbol method, ImmutableArray<INamedTypeSymbol> attributes)
         {
             foreach (var attribute in method.GetAttributes())

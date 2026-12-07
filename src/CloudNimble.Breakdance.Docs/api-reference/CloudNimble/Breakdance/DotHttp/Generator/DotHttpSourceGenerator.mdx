@@ -1,6 +1,6 @@
 ---
 title: DotHttpSourceGenerator
-description: "Source generator that creates test classes from .http files."
+description: "Generates a test class for each .http file in the project's additional files. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['DotHttpSourceGenerator', 'CloudNimble.Breakdance.DotHttp.Generator.DotHttpSourceGenerator', 'CloudNimble.Breakdance.DotHttp.Generator', 'class', 'Microsoft.CodeAnalysis.IIncrementalGenerator']
@@ -20,12 +20,13 @@ CloudNimble.Breakdance.DotHttp.Generator.DotHttpSourceGenerator
 
 ## Summary
 
-Source generator that creates test classes from .http files.
+Generates a test class for each .http file in the project's additional files. This class cannot be inherited.
 
 ## Remarks
 
-Supports MSTest and XUnit frameworks via the TestFramework configuration property.
-Generated classes are partial to allow custom setup and assertion overrides.
+The `TestFramework` option selects MSTest or xUnit. Each generated class is partial and declares an
+`On{Test}Setup` and `On{Test}Assert` partial method per request, so a test project can add setup and assertions.
+Parse diagnostics for each file are reported as compiler diagnostics.
 
 ## Examples
 

@@ -9,7 +9,7 @@ namespace CloudNimble.Breakdance.Roslyn
 
     /// <summary>
     /// Loads an analyzer or generator assembly the way the command-line compiler does: with the compiler's own Roslyn assemblies,
-    /// and without the IDE's.
+    /// and without the IDE's. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -31,7 +31,7 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Fields
 
         /// <summary>
-        /// The prefix of every Roslyn assembly name.
+        /// Specifies the prefix of every Roslyn assembly name.
         /// </summary>
         private const string RoslynPrefix = "Microsoft.CodeAnalysis";
 
@@ -42,8 +42,11 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Properties
 
         /// <summary>
-        /// Gets the names of the assemblies this context refused to load, in the order they were asked for.
+        /// Gets the names of the assemblies this context refused to load.
         /// </summary>
+        /// <value>
+        /// The refused assembly names, in the order they were requested.
+        /// </value>
         public ConcurrentQueue<string> Refused { get; } = new();
 
         #endregion
@@ -51,9 +54,9 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Constructors
 
         /// <summary>
-        /// Creates a collectible context for the assembly at <paramref name="assemblyPath"/>.
+        /// Initializes a new, collectible instance of the <see cref="CommandLineCompilerLoadContext"/> class for the specified assembly.
         /// </summary>
-        /// <param name="assemblyPath">The analyzer or generator assembly.</param>
+        /// <param name="assemblyPath">The path of the analyzer or generator assembly. Its folder supplies the assemblies it depends on.</param>
         public CommandLineCompilerLoadContext(string assemblyPath)
             : base($"Breakdance command-line compiler: {Path.GetFileName(assemblyPath)}", isCollectible: true)
         {

@@ -6,16 +6,34 @@ mode: wide
 keywords: ['CloudNimble.Breakdance.Assemblies.Http', 'namespace', 'ResponseSnapshotCaptureHandler', 'ResponseSnapshotHandlerBase', 'ResponseSnapshotReplayHandler', 'TestCacheDelegatingHandlerBase', 'TestCacheReadDelegatingHandler', 'TestCacheWriteDelegatingHandler']
 ---
 
+## Summary
+
+`CloudNimble.Breakdance.Assemblies.Http` holds the response snapshot handlers. `ResponseSnapshotCaptureHandler`
+records real HTTP responses to files, and `ResponseSnapshotReplayHandler` serves them back, so tests that call external
+APIs run fast and deterministically without mocks. Both derive from `ResponseSnapshotHandlerBase`, which maps each
+request to a file under `ResponseSnapshotsPath`. See [Response snapshots](/guides/web/snapshots/responses).
+
+&lt;Warning&gt;
+  The `TestCache*` handlers are obsolete. Use the `ResponseSnapshot*` handlers instead:
+
+  | Obsolete | Replacement |
+  |---|---|
+  | `TestCacheDelegatingHandlerBase` | `ResponseSnapshotHandlerBase` |
+  | `TestCacheDelegatingHandlerBase.ResponseFilesPath` | `ResponseSnapshotHandlerBase.ResponseSnapshotsPath` |
+  | `TestCacheReadDelegatingHandler` | `ResponseSnapshotReplayHandler` |
+  | `TestCacheWriteDelegatingHandler` | `ResponseSnapshotCaptureHandler` |
+&lt;/Warning&gt;
+
 ## Types
 
 ### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
 
 | Name | Summary |
 | ---- | ------- |
-| [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) | A [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that captures HTTP responses and saves them as snapshot files. |
-| [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) | Base class for Response Snapshot handlers that enable testing with real captured HTTP responses. |
-| [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) | A [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that replays previously captured HTTP responses from snapshot files. |
-| [TestCacheDelegatingHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheDelegatingHandlerBase) | Base class for implementation of TestCache handlers for unit testing. |
-| [TestCacheReadDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheReadDelegatingHandler) | Handler for returning HTTP responses from cached files. |
-| [TestCacheWriteDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler) | Handler for capturing HTTP responses and writing them to files. |
+| [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) | Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that sends requests to the live endpoint and saves each response as a  snapshot file. |
+| [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) | Provides the base for handlers that capture HTTP responses to snapshot files and replay them in tests. |
+| [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) | Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that answers requests with responses read from snapshot files instead of  the network. |
+| [TestCacheDelegatingHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheDelegatingHandlerBase) | Provides the base for [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) implementations that capture HTTP responses to files and replay  them in tests. |
+| [TestCacheReadDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheReadDelegatingHandler) | Represents a handler that answers requests with responses read from files instead of the network. |
+| [TestCacheWriteDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler) | Represents a handler that sends requests to the live endpoint and saves each response to a file. |
 

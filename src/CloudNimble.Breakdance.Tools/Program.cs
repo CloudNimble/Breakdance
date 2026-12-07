@@ -10,7 +10,8 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// The <c>dotnet breakdance</c> command-line tool.
+    /// Provides the entry point of the <c>dotnet breakdance</c> command-line tool, with its <c>generate</c> and <c>upgrade</c>
+    /// commands. This class cannot be inherited.
     /// </summary>
     public static class Program
     {
@@ -18,12 +19,12 @@ namespace CloudNimble.Breakdance.Tools
         #region Fields
 
         /// <summary>
-        /// The configuration used when <c>-config</c> is not specified.
+        /// Specifies the build configuration used when <c>-config</c> is not given.
         /// </summary>
         private const string DefaultConfiguration = "Debug";
 
         /// <summary>
-        /// The help option every command accepts.
+        /// Specifies the help option every command accepts.
         /// </summary>
         private const string HelpOptionTemplate = "-? | -h | --help";
 
@@ -32,10 +33,12 @@ namespace CloudNimble.Breakdance.Tools
         #region Public Methods
 
         /// <summary>
-        /// Runs the tool.
+        /// Asynchronously parses the command line and runs the requested command.
         /// </summary>
-        /// <param name="args">The command-line arguments.</param>
-        /// <returns>The exit code: 0 when every command step succeeded.</returns>
+        /// <param name="args">An array that contains the command-line arguments.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the exit code: 0 when every step of the command succeeded.
+        /// </returns>
         public static async Task<int> Main(string[] args)
         {
             var app = new CommandLineApplication
@@ -61,7 +64,8 @@ namespace CloudNimble.Breakdance.Tools
 
             app.Command("upgrade", command =>
             {
-                command.Description = $"Moves classes off BreakdanceMSTestBase, then replaces {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}, " +
+                command.Description = "Removes the obsolete [BreakdanceTestAssembly] items from project files, moves classes off BreakdanceMSTestBase, " +
+                    $"then replaces {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}, " +
                     "which generates CurrentTestContext and LogAndReturnMessageContentAsync in every test project.";
                 var path = command.Option("-path <path>", "The solution file, or the folder that contains it. Defaults to the current directory.", CommandOptionType.SingleValue);
 
@@ -77,14 +81,14 @@ namespace CloudNimble.Breakdance.Tools
         #region Private Methods
 
         /// <summary>
-        /// Generates the baselines of every Breakdance test project in the solution.
+        /// Asynchronously generates the baselines of every Breakdance test project in the solution.
         /// </summary>
-        /// <param name="path">The solution file, or the folder that contains it.</param>
-        /// <param name="configuration">The build configuration.</param>
-        /// <param name="cancellationToken">Stops the run.</param>
+        /// <param name="path">The path of the solution file, or of the folder that contains it.</param>
+        /// <param name="configuration">The build configuration, such as <c>Debug</c>.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <returns>
-        /// 0 when at least one test application generated baselines and none failed. Otherwise the <c>dotnet test</c> exit code
-        /// when it is not 0, or 1.
+        /// A task object that, when awaited, produces 0 when at least one test application generated baselines and none failed;
+        /// otherwise, the <c>dotnet test</c> exit code when it is not 0, or 1.
         /// </returns>
         /// <remarks>
         /// The mode comes from <see cref="TestRunnerDetector"/>. In Microsoft.Testing.Platform mode, test applications that do not
@@ -154,26 +158,40 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Moves the solution off the packages Breakdance replaced with generated code.
+        /// Asynchronously moves the solution off the packages Breakdance replaced with generated code.
         /// </summary>
-        /// <param name="path">The solution file, or the folder that contains it.</param>
-        /// <param name="cancellationToken">Stops the run.</param>
-        /// <returns>0 when the upgrade succeeded or there was nothing to upgrade; otherwise 1.</returns>
+        /// <param name="path">The path of the solution file, or of the folder that contains it.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces 0 when the upgrade succeeded or there was nothing to upgrade; otherwise, 1.
+        /// </returns>
         private static async Task<int> UpgradeAsync(string path, CancellationToken cancellationToken)
         {
             try
             {
                 var solution = SolutionLocator.Find(path);
                 ColorConsole.WriteEmbeddedColorLine($"Upgrading [cyan]{solution}[/cyan]...", ConsoleColor.Yellow);
+
+                // The attribute fails the build, so it goes before the code fixes run.
+                var unmarked = PackageUpgrader.RemoveTestAssemblyAttributes(solution);
+                foreach (var file in unmarked)
+                {
+                    ColorConsole.WriteSuccess($"Removed [BreakdanceTestAssembly] from {file}");
+                }
+
                 var upgraded = await PackageUpgrader.UpgradeAsync(solution, cancellationToken).ConfigureAwait(false);
                 foreach (var project in upgraded)
                 {
                     ColorConsole.WriteSuccess($"Replaced {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId} in {project}");
                 }
 
-                if (upgraded.Count == 0)
+                if (upgraded.Count == 0 && unmarked.Count == 0)
                 {
                     ColorConsole.WriteSuccess($"No project references {PackageUpgrader.LegacyPackageId}. Nothing to upgrade.");
+                }
+                else if (upgraded.Count == 0)
+                {
+                    ColorConsole.WriteSuccess($"No project references {PackageUpgrader.LegacyPackageId}. Upgrade complete.");
                 }
                 else
                 {
@@ -182,7 +200,7 @@ namespace CloudNimble.Breakdance.Tools
 
                 return 0;
             }
-            catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or XmlException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or XmlException)
             {
                 ColorConsole.WriteError(ex.Message);
                 return 1;
@@ -193,8 +211,8 @@ namespace CloudNimble.Breakdance.Tools
         /// Adds or updates the Breakdance block in the solution folder's <c>Directory.Build.targets</c> in VSTest mode, removes it
         /// in Microsoft.Testing.Platform mode, where it is not needed, and reports what changed.
         /// </summary>
-        /// <param name="solutionFolder">The solution's folder.</param>
-        /// <param name="useTestingPlatform">Whether <c>dotnet test</c> runs in Microsoft.Testing.Platform mode.</param>
+        /// <param name="solutionFolder">The folder that contains the solution.</param>
+        /// <param name="useTestingPlatform"><see langword="true"/> if <c>dotnet test</c> runs in Microsoft.Testing.Platform mode, so the block is removed; <see langword="false"/> if it runs in VSTest mode, so the block is written.</param>
         /// <remarks>
         /// The block only saves time, so a file that cannot be read or written is reported as a warning and generation goes on.
         /// </remarks>

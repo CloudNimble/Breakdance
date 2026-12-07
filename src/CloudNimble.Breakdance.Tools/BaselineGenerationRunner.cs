@@ -10,7 +10,8 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// Generates the baselines of the Breakdance test projects in a solution by running <c>dotnet test</c> on it once.
+    /// Provides a method that generates the baselines of the Breakdance test projects in a solution by running <c>dotnet test</c>
+    /// on it once. This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -34,22 +35,22 @@ namespace CloudNimble.Breakdance.Tools
         #region Fields
 
         /// <summary>
-        /// The start of the summary line a test application writes when any of its generators failed.
+        /// Specifies the start of the summary line a test application writes when any of its generators failed.
         /// </summary>
         public const string FailedPrefix = "[Breakdance] Baseline generation FAILED for ";
 
         /// <summary>
-        /// The Microsoft.Testing.Platform option that runs the baseline generators instead of the tests.
+        /// Specifies the Microsoft.Testing.Platform option that runs the baseline generators instead of the tests.
         /// </summary>
         public const string GenerateOption = "--breakdance-generate";
 
         /// <summary>
-        /// The MSBuild property that asks the build integration to generate baselines, for VSTest mode.
+        /// Specifies the MSBuild property that asks the build integration to generate baselines, for VSTest mode.
         /// </summary>
         public const string GenerateProperty = "-p:BreakdanceGenerate=true";
 
         /// <summary>
-        /// The start of the summary line a test application writes when all of its generators succeeded.
+        /// Specifies the start of the summary line a test application writes when all of its generators succeeded.
         /// </summary>
         public const string SucceededPrefix = "[Breakdance] Baseline generation succeeded for ";
 
@@ -58,18 +59,22 @@ namespace CloudNimble.Breakdance.Tools
         #region Public Methods
 
         /// <summary>
-        /// Runs <c>dotnet test</c> on a solution with baseline generation turned on.
+        /// Asynchronously runs <c>dotnet test</c> on a solution with baseline generation turned on.
         /// </summary>
-        /// <param name="solutionPath">The solution file (<c>.sln</c>, <c>.slnx</c>, or <c>.slnf</c>).</param>
+        /// <param name="solutionPath">The path of the solution file (<c>.sln</c>, <c>.slnx</c>, or <c>.slnf</c>).</param>
         /// <param name="configuration">The build configuration, such as <c>Debug</c>.</param>
-        /// <param name="useTestingPlatform">
-        /// Whether <c>dotnet test</c> runs in Microsoft.Testing.Platform mode (see <see cref="TestRunnerDetector"/>).
-        /// </param>
-        /// <param name="cancellationToken">Stops waiting for the process and ends it.</param>
+        /// <param name="useTestingPlatform"><see langword="true"/> if <c>dotnet test</c> runs in Microsoft.Testing.Platform mode; <see langword="false"/> if it runs in VSTest mode. <see cref="TestRunnerDetector"/> tells which.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests. Cancelling stops waiting and ends the process tree.</param>
         /// <returns>
-        /// The <c>dotnet test</c> exit code, and the test applications whose baseline generation succeeded or failed, each named
-        /// as <c>Assembly (tfm)</c>.
+        /// A task object that, when awaited, produces the <c>dotnet test</c> exit code and the test applications whose baseline
+        /// generation succeeded or failed, each named as <c>Assembly (tfm)</c>.
         /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="solutionPath"/> or <paramref name="configuration"/> is <see langword="null"/>, empty, or whitespace.
+        /// </exception>
+        /// <exception cref="FileNotFoundException">
+        /// <paramref name="solutionPath"/> does not exist.
+        /// </exception>
         public static async Task<(int ExitCode, IReadOnlyList<string> Succeeded, IReadOnlyList<string> Failed)> RunAsync(
             string solutionPath, string configuration, bool useTestingPlatform, CancellationToken cancellationToken = default)
         {
@@ -137,7 +142,9 @@ namespace CloudNimble.Breakdance.Tools
         /// Gets the <c>dotnet</c> host to run: the one running this tool when the SDK says which it is, otherwise <c>dotnet</c>
         /// from the <c>PATH</c>.
         /// </summary>
-        /// <returns>The host's path or command name.</returns>
+        /// <returns>
+        /// The path of the host from <c>DOTNET_HOST_PATH</c> when that file exists; otherwise, the command name <c>dotnet</c>.
+        /// </returns>
         internal static string GetDotNetPath() =>
             Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } hostPath && File.Exists(hostPath) ? hostPath : "dotnet";
 
@@ -148,9 +155,11 @@ namespace CloudNimble.Breakdance.Tools
         /// <summary>
         /// Gets the test application named in a summary line.
         /// </summary>
-        /// <param name="line">The output line.</param>
-        /// <param name="prefix">The summary line's start.</param>
-        /// <returns>The <c>Assembly (tfm)</c> text, or <see langword="null"/> when the line is not that summary line.</returns>
+        /// <param name="line">The output line to read.</param>
+        /// <param name="prefix">The start of the summary line, <see cref="SucceededPrefix"/> or <see cref="FailedPrefix"/>.</param>
+        /// <returns>
+        /// The <c>Assembly (tfm)</c> text, or <see langword="null"/> when the line is not that summary line.
+        /// </returns>
         private static string GetApplication(string line, string prefix)
         {
             var start = line.IndexOf(prefix, StringComparison.Ordinal);
@@ -162,8 +171,8 @@ namespace CloudNimble.Breakdance.Tools
         /// </summary>
         /// <param name="writer">The console stream to write to.</param>
         /// <param name="line">The line, or <see langword="null"/> when the stream has ended.</param>
-        /// <param name="succeeded">Receives the test applications whose generation succeeded; also the lock for both lists.</param>
-        /// <param name="failed">Receives the test applications whose generation failed.</param>
+        /// <param name="succeeded">The list that receives the test applications whose generation succeeded. It is also the lock for both lists.</param>
+        /// <param name="failed">The list that receives the test applications whose generation failed.</param>
         private static void WriteLine(TextWriter writer, string line, List<string> succeeded, List<string> failed)
         {
             if (line is null)

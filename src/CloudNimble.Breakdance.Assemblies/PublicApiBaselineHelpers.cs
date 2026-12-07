@@ -7,7 +7,8 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Writes and reads Public API surface baselines that are portable between machines.
+    /// Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot
+    /// be inherited.
     /// </summary>
     /// <example>
     /// A test project that references <c>MyLib</c> with <c>BreakdancePublicApi="Assembly"</c> on its <c>ProjectReference</c>
@@ -39,12 +40,12 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Fields
 
         /// <summary>
-        /// The filter value that selects every type in the assembly.
+        /// Represents the filter value that selects every type in the assembly.
         /// </summary>
         public const string AllTypesFilter = "Assembly";
 
         /// <summary>
-        /// The folder, relative to the test project and to its output directory, that holds the baselines.
+        /// Represents the folder, relative to the test project and to its output directory, that holds the baselines.
         /// </summary>
         public const string BaselinesFolderName = "Baselines";
 
@@ -58,7 +59,10 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="rootPath">The test project directory, or the test output directory.</param>
         /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
         /// <param name="assemblyFileName">The file name of the assembly the baseline describes, such as <c>MyLib.dll</c>.</param>
-        /// <returns><c>&lt;rootPath&gt;/Baselines/&lt;targetFramework&gt;/&lt;assembly name&gt;.txt</c>.</returns>
+        /// <returns>
+        /// The path <c>&lt;rootPath&gt;/Baselines/&lt;targetFramework&gt;/&lt;assembly name&gt;.txt</c>.
+        /// </returns>
+        /// <exception cref="ArgumentException"><paramref name="rootPath"/>, <paramref name="targetFramework"/>, or <paramref name="assemblyFileName"/> is <see langword="null"/>, empty, or only white space.</exception>
         public static string GetBaselinePath(string rootPath, string targetFramework, string assemblyFileName)
         {
             Ensure.ArgumentNotNullOrWhiteSpace(rootPath, nameof(rootPath));
@@ -76,9 +80,15 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <see cref="AllTypesFilter"/> for every type, or comma-separated full type names where <c>*</c> matches any characters,
         /// such as <c>MyLib.Models.*,MyLib.Widget</c>. Matching is case-sensitive.
         /// </param>
-        /// <returns>The report, with <c>\n</c> line endings.</returns>
+        /// <returns>
+        /// The report, with <c>\n</c> line endings.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="assemblyPath"/> or <paramref name="filter"/> is <see langword="null"/>, empty, or only white space.
+        /// -or-
+        /// <paramref name="filter"/> contains an empty entry.
+        /// </exception>
         /// <exception cref="FileNotFoundException">The assembly does not exist.</exception>
-        /// <exception cref="ArgumentException">The filter contains an empty entry.</exception>
         /// <exception cref="InvalidOperationException">The assembly could not be loaded, or the filter selected no public types.</exception>
         public static string GetReport(string assemblyPath, string filter)
         {
@@ -107,7 +117,10 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="rootPath">The test output directory, or the test project directory.</param>
         /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
         /// <param name="assemblyFileName">The file name of the assembly the baseline describes, such as <c>MyLib.dll</c>.</param>
-        /// <returns>The baseline, with <c>\n</c> line endings.</returns>
+        /// <returns>
+        /// The baseline, with <c>\n</c> line endings.
+        /// </returns>
+        /// <exception cref="ArgumentException"><paramref name="rootPath"/>, <paramref name="targetFramework"/>, or <paramref name="assemblyFileName"/> is <see langword="null"/>, empty, or only white space.</exception>
         /// <exception cref="FileNotFoundException">The baseline does not exist.</exception>
         public static string ReadBaseline(string rootPath, string targetFramework, string assemblyFileName)
         {
@@ -128,7 +141,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
         /// <param name="assemblyFileName">The file name of the assembly in <see cref="AppContext.BaseDirectory"/>, such as <c>MyLib.dll</c>.</param>
         /// <param name="filter">The type filter; see <see cref="GetReport(string, string)"/>.</param>
-        /// <returns>The path of the baseline that was written.</returns>
+        /// <returns>
+        /// The path of the baseline that was written.
+        /// </returns>
         /// <remarks>
         /// Do not use it for an assembly marked with <c>BreakdancePublicApi</c>: the generated test compares the report written at
         /// compile time with the same file, and the two reports differ. Breakdance writes that baseline itself (<see cref="WriteReport"/>).
@@ -145,7 +160,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="targetFramework">The target framework moniker, such as <c>net10.0</c>.</param>
         /// <param name="assemblyFileName">The file name of the assembly the report describes, such as <c>MyLib.dll</c>.</param>
         /// <param name="report">The report, from the generated <c>BreakdancePublicApiReports</c> class.</param>
-        /// <returns>The path of the baseline that was written.</returns>
+        /// <returns>
+        /// The path of the baseline that was written.
+        /// </returns>
         /// <exception cref="InvalidOperationException">The report is <see langword="null"/> or empty: no report could be written at compile time.</exception>
         /// <remarks>
         /// The Breakdance generators call this for every assembly marked with <c>BreakdancePublicApi</c>. Their report is written by
@@ -157,7 +174,7 @@ namespace CloudNimble.Breakdance.Assemblies
             if (string.IsNullOrWhiteSpace(report))
             {
                 throw new InvalidOperationException($"No Public API report was written for '{assemblyFileName}' at compile time. " +
-                    "Either the project does not reference it (the build warns with BREAK3001) or its filter selects no public type.");
+                    "Either the project does not reference it (the build warns with BREAK3001) or its filter selects no public type (BREAK3002).");
             }
 
             var baselinePath = GetBaselinePath(projectPath, targetFramework, assemblyFileName);
@@ -175,7 +192,10 @@ namespace CloudNimble.Breakdance.Assemblies
         /// Turns a filter value into a predicate over types.
         /// </summary>
         /// <param name="filter">The filter value; see <see cref="GetReport(string, string)"/>.</param>
-        /// <returns>The predicate, or <see langword="null"/> when every type is selected.</returns>
+        /// <returns>
+        /// The predicate, or <see langword="null"/> when every type is selected.
+        /// </returns>
+        /// <exception cref="ArgumentException"><paramref name="filter"/> contains an empty entry.</exception>
         private static Func<Type, bool> CreateTypeFilter(string filter)
         {
             if (string.Equals(filter.Trim(), AllTypesFilter, StringComparison.OrdinalIgnoreCase))
@@ -198,7 +218,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// Converts every line ending to <c>\n</c>, so baselines compare equal whatever platform or Git setting produced them.
         /// </summary>
         /// <param name="text">The text to normalize.</param>
-        /// <returns>The normalized text.</returns>
+        /// <returns>
+        /// The text with <c>\n</c> line endings.
+        /// </returns>
         private static string NormalizeLineEndings(string text) => text.Replace("\r\n", "\n").Replace("\r", "\n");
 
         #endregion

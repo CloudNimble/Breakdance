@@ -4,10 +4,11 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// Handler for returning HTTP responses from cached files.
+    /// Represents a handler that answers requests with responses read from files instead of the network.
     /// </summary>
     /// <remarks>
-    /// This class is deprecated. Use <see cref="ResponseSnapshotReplayHandler"/> instead.
+    /// This API is obsolete. Use <see cref="ResponseSnapshotReplayHandler"/> instead. This class will be removed in a future
+    /// major version.
     /// </remarks>
     [Obsolete("Use ResponseSnapshotReplayHandler instead. This class will be removed in a future major version.")]
     public class TestCacheReadDelegatingHandler : ResponseSnapshotReplayHandler
@@ -16,11 +17,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="TestCacheReadDelegatingHandler"/> with the specified root folder path.
+        /// Initializes a new instance of the <see cref="TestCacheReadDelegatingHandler"/> class that reads response files from
+        /// the specified folder.
         /// </summary>
-        /// <param name="responseFilesPath">Root folder path for storing static response files.</param>
+        /// <param name="responseFilesPath">The root folder that contains response files, absolute or relative to the current directory.</param>
         /// <remarks>
-        /// This constructor is deprecated. Use <see cref="ResponseSnapshotReplayHandler"/> instead.
+        /// This API is obsolete. Use the <see cref="ResponseSnapshotReplayHandler"/> constructor instead.
         /// </remarks>
         public TestCacheReadDelegatingHandler(string responseFilesPath) : base(responseFilesPath)
         {

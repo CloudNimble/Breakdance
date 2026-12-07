@@ -1,6 +1,6 @@
 ---
 title: BreakdanceRoslynTestBase
-description: "A base class for testing Roslyn analyzers, code fixes and source generators with Microsoft.CodeAnalysis.Testing, in any test framework, without downloading r..."
+description: "Defines the core behavior of Roslyn analyzer, code fix, and source generator tests and provides a base for them, built on Microsoft.CodeAnalysis.Testing, in ..."
 icon: shapes
 tag: "ABSTRACT"
 keywords: ['BreakdanceRoslynTestBase', 'CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase', 'CloudNimble.Breakdance.Roslyn', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
@@ -22,8 +22,34 @@ CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase
 
 ## Summary
 
-A base class for testing Roslyn analyzers, code fixes and source generators with Microsoft.CodeAnalysis.Testing, in any test
-framework, without downloading reference assemblies or writing a test class per analyzer.
+Defines the core behavior of Roslyn analyzer, code fix, and source generator tests and provides a base for them, built on
+Microsoft.CodeAnalysis.Testing, in any test framework, with no reference assembly downloads and no test class per analyzer.
+
+## Usage
+
+Override the class-wide settings once, then call the factories and helpers from each test:
+
+| Member | Use it to |
+|---|---|
+| `GetReferences()` | Add the assemblies the code under test needs. The default is `RuntimeReferences` |
+| `LanguageVersion` | Set the C# version for the class. The default is `LanguageVersion.Latest` |
+| `ConfigureTest(test)` | Apply further settings to every test the factories create |
+| `CreateAnalyzerTest`, `CreateCodeFixTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `RunGenerator` | Run one generator and read its sources, diagnostics, and steps |
+| `VerifyGeneratorCaching` | Fail when an edit makes a named step or an output recompute |
+| `VerifyAnalyzerRunsWithoutWorkspacesAsync`, `VerifyGeneratorRunsWithoutWorkspaces` | Fail when the analyzer or generator needs an assembly the command-line compiler doesn't load |
+| `VerifyExportAttributes`, `VerifyGeneratedCodeIsMarked`, `VerifyGeneratorStopsWhenCancelled` | Check export attributes, generated-code markers, and cancellation |
+
+```csharp
+public override IEnumerable<MetadataReference> GetReferences() =>
+    base.GetReferences().Append(MetadataReference.CreateFromFile(typeof(MyLibraryType).Assembly.Location));
+
+[TestMethod]
+public void Generator_Caches() =>
+    VerifyGeneratorCaching(new MyGenerator(), "class A { void M() { } }", "class A { void M() { int x = 1; } }", ["Names"]);
+```
+
+See [Testing analyzers and source generators](/guides/roslyn) for each member in context.
 
 ## Remarks
 
@@ -55,11 +81,23 @@ public class NamingAnalyzerTests : BreakdanceRoslynTestBase
 }
 ```
 
+## Considerations
+
+- The base class keeps no per-test state: each factory call returns a new test object, and its settings are virtual
+  members, not settable properties. Tests can run in parallel on one instance, as NUnit runs a fixture by default.
+- `RuntimeReferences` is the framework the tests run on, so a test running on .NET 11 compiles against .NET 11. A test
+  that must compile against another framework sets `ReferenceAssemblies` on the test object itself.
+- `VerifyGeneratorCaching` compiles one source file and replaces it with the edit.
+- The Workspaces checks cover only the code paths the source reaches, and the analyzer type needs a public
+  parameterless constructor.
+- `VerifyGeneratorStopsWhenCancelled` measures time. Run such tests without parallelism and give `allowed` room.
+- Visual Basic isn't supported.
+
 ## Properties
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LanguageVersion <Badge color="orange">Virtual</Badge>
 
-The C# version every test compiles with. Defaults to [Latest](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.csharp.languageversion.latest).
+Gets the C# version that every test in the class compiles with.
 
 #### Syntax
 
@@ -70,6 +108,7 @@ public virtual Microsoft.CodeAnalysis.CSharp.LanguageVersion LanguageVersion { g
 #### Property Value
 
 Type: `Microsoft.CodeAnalysis.CSharp.LanguageVersion`
+One of the enumeration values that specifies the language version. The default is [Latest](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.csharp.languageversion.latest).
 
 #### Remarks
 
@@ -78,7 +117,7 @@ Override it to change the version for a whole class. To change it for one Micros
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RuntimeReferences
 
-The assemblies of the shared framework the tests run on, as metadata references.
+Gets the assemblies of the shared framework the tests run on, as metadata references.
 
 #### Syntax
 
@@ -89,6 +128,7 @@ public static System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis
 #### Property Value
 
 Type: `System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.MetadataReference>`
+The metadata references, read once per process.
 
 #### Remarks
 
@@ -114,13 +154,19 @@ public virtual void ConfigureTest(Microsoft.CodeAnalysis.Testing.AnalyzerTest<Mi
 |------|------|-------------|
 | `test` | `Microsoft.CodeAnalysis.Testing.AnalyzerTest<Microsoft.CodeAnalysis.Testing.DefaultVerifier>` | The test to configure. |
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *test* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
 #### Remarks
 
-Override it to apply other settings to every test in a class, and call the base method first.
+Override this method to apply other settings to every test in a class, and call the base method first.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateAnalyzerTest
 
-Creates a test that runs an analyzer on *source* and expects exactly the given diagnostics.
+Creates a test that runs an analyzer on *source* and expects exactly the specified diagnostics.
 
 #### Syntax
 
@@ -132,8 +178,8 @@ public Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Micro
 
 | Name | Type | Description |
 |------|------|-------------|
-| `source` | `string` | The code to analyze, with markup such as `{|#0:name|}` for the expected locations. |
-| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | The diagnostics the analyzer must report. |
+| `source` | `string` | The code to analyze, with location markup for the expected diagnostics, as described in the remarks. |
+| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | An array that contains the diagnostics the analyzer must report. An empty array expects none. |
 
 #### Returns
 
@@ -142,12 +188,25 @@ The configured test. Add other files or settings, then call `RunAsync`.
 
 #### Type Parameters
 
-- `TAnalyzer` - The analyzer under test.
+- `TAnalyzer` - The type of the analyzer under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *source* or *expected* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Remarks
+
+Mark each expected location in *source* with Microsoft.CodeAnalysis.Testing's markup, such as:
+```csharp
+class {|#0:Bad|} { }
+```
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateCodeFixTest
 
-Creates a test that runs an analyzer on *source*, expects the given diagnostics, applies the code fix to
-them, and expects *fixedSource*.
+Creates a test that runs an analyzer on *source*, expects the specified diagnostics, applies the code fix
+to them, and expects *fixedSource*.
 
 #### Syntax
 
@@ -161,7 +220,7 @@ public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeF
 |------|------|-------------|
 | `source` | `string` | The code before the fix, with markup for the expected locations. |
 | `fixedSource` | `string` | The code after the fix. |
-| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | The diagnostics the analyzer must report before the fix. |
+| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | An array that contains the diagnostics the analyzer must report before the fix. |
 
 #### Returns
 
@@ -170,8 +229,14 @@ The configured test. Add other files to `TestState` and `FixedState`, then call 
 
 #### Type Parameters
 
-- `TAnalyzer` - The analyzer that reports the diagnostics.
-- `TCodeFix` - The code fix under test.
+- `TAnalyzer` - The type of the analyzer that reports the diagnostics.
+- `TCodeFix` - The type of the code fix under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *source*, *fixedSource*, or *expected* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateGeneratorTest
 
@@ -197,7 +262,13 @@ The configured test. Add the expected generated files, then call `RunAsync`.
 
 #### Type Parameters
 
-- `TGenerator` - The generator under test.
+- `TGenerator` - The type of the generator under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *source* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Remarks
 
@@ -205,7 +276,7 @@ To read the generated files instead of listing them in advance, use [BreakdanceR
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReferences <Badge color="orange">Virtual</Badge>
 
-Gets the references every compilation in the class is given. Defaults to [BreakdanceRoslynTestBase.RuntimeReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#runtimereferences).
+Gets the references that every compilation in the class is given.
 
 #### Syntax
 
@@ -216,7 +287,7 @@ public virtual System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Met
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference>`
-The metadata references.
+The metadata references. The base implementation returns [BreakdanceRoslynTestBase.RuntimeReferences](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#runtimereferences).
 
 #### Examples
 
@@ -240,19 +311,20 @@ public Microsoft.CodeAnalysis.GeneratorDriverRunResult RunGenerator(Microsoft.Co
 | Name | Type | Description |
 |------|------|-------------|
 | `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
-| `source` | `string` | The code to run the generator on. Empty for none. |
-| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
-| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The project's `AdditionalFiles`, by path, with their text. |
+| `source` | `string` | The code to run the generator on, or an empty string for none. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, keyed by name without the `build_property.` prefix; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The text of the project's `AdditionalFiles`, keyed by path; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
 
 #### Returns
 
 Type: `Microsoft.CodeAnalysis.GeneratorDriverRunResult`
-The run's result: each generator's sources, diagnostics, and tracked steps.
+The result of the run: each generator's sources, diagnostics, and tracked steps.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *generator* or *source* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 | `InvalidOperationException` | The generator threw. The exception it threw is the inner exception. |
 
 #### Examples
@@ -282,24 +354,25 @@ public System.Threading.Tasks.Task VerifyAnalyzerRunsWithoutWorkspacesAsync<TAna
 
 | Name | Type | Description |
 |------|------|-------------|
-| `source` | `string` | The code to analyze; choose code that reaches every path you want checked. |
-| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the analyzer reads, by name without the `build_property.` prefix. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Cancels the analysis. |
+| `source` | `string` | The code to analyze. Choose code that reaches every path you want checked. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the analyzer reads, keyed by name without the `build_property.` prefix; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. The default is [None](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.none). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
-A task that completes when the analyzer has run.
+A task that represents the asynchronous verification.
 
 #### Type Parameters
 
-- `TAnalyzer` - The analyzer under test.
+- `TAnalyzer` - The type of the analyzer under test.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | The analyzer needed an assembly the compiler does not load, or threw. |
+| `ArgumentNullException` | *source* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The analyzer needed an assembly the compiler does not load, or threw. This exception is stored into the returned task. |
 
 #### Examples
 
@@ -333,13 +406,15 @@ public static void VerifyExportAttributes(System.Reflection.Assembly assembly, s
 | Name | Type | Description |
 |------|------|-------------|
 | `assembly` | `System.Reflection.Assembly` | The assembly that ships the analyzers. |
-| `language` | `string` | The language each one must be exported for. Defaults to C#. |
+| `language` | `string` | The language each type must be exported for. The default is [CSharp](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.languagenames.csharp). |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | At least one type is not exported for the language, or its attribute is invalid. |
+| `ArgumentNullException` | *assembly* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | *language* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
+| `InvalidOperationException` | At least one type is not exported for the language, or its attribute is invalid. The message lists every such type. |
 
 #### Examples
 
@@ -371,12 +446,13 @@ public static void VerifyGeneratedCodeIsMarked(Microsoft.CodeAnalysis.GeneratorD
 
 | Name | Type | Description |
 |------|------|-------------|
-| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The run's result, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
+| `result` | `Microsoft.CodeAnalysis.GeneratorDriverRunResult` | The result of the run, from [BreakdanceRoslynTestBase.RunGenerator](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase#rungenerator). |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *result* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 | `InvalidOperationException` | At least one file is marked neither by its name nor by a comment. |
 
 #### Remarks
@@ -403,16 +479,17 @@ public void VerifyGeneratorCaching(Microsoft.CodeAnalysis.IIncrementalGenerator 
 | `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
 | `source` | `string` | The code the generator first runs on. |
 | `editedSource` | `string` | The same code after an edit that must not change the generator's input, such as a method body. |
-| `trackingNames` | `string[]` | The steps, named with `WithTrackingName`, whose outputs must be cached. Every output step is checked as well. |
-| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
-| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The project's `AdditionalFiles`, by path, with their text. |
-| `editedAdditionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | Every additional file after the edit, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave them as they are. A file whose text is the same
-stays unchanged; a missing file is removed, and a new one is added. |
+| `trackingNames` | `string[]` | An array that contains the names of the steps, set with `WithTrackingName`, whose outputs must be cached; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. Every output step is checked as well. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, keyed by name without the `build_property.` prefix; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `additionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The text of the project's `AdditionalFiles`, keyed by path; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `editedAdditionalFiles` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | Every additional file after the edit, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave them as they are. A file whose text is the same stays unchanged; a missing file is removed, and a new one is added. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *generator* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | *source* or *editedSource* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 | `InvalidOperationException` | The generator threw, a named step does not exist, the generator registered no output, or an output was recomputed. |
 
 #### Examples
@@ -445,17 +522,18 @@ public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>(string source, Syst
 
 | Name | Type | Description |
 |------|------|-------------|
-| `source` | `string` | The code to run the generator on; choose code that reaches every path you want checked. |
-| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+| `source` | `string` | The code to run the generator on. Choose code that reaches every path you want checked. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, keyed by name without the `build_property.` prefix; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
 
 #### Type Parameters
 
-- `TGenerator` - The generator under test.
+- `TGenerator` - The type of the generator under test.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *source* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 | `InvalidOperationException` | The generator needed an assembly the compiler does not load, or threw. |
 
 #### Remarks
@@ -479,15 +557,17 @@ public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementa
 | Name | Type | Description |
 |------|------|-------------|
 | `generator` | `Microsoft.CodeAnalysis.IIncrementalGenerator` | The generator under test. |
-| `source` | `string` | Code that keeps the generator busy for longer than *allowed*. |
-| `allowed` | `System.TimeSpan?` | How long the generator may keep running after cancellation. Defaults to 100 milliseconds. |
-| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, by name without the `build_property.` prefix. |
+| `source` | `string` | The code to run the generator on, which keeps it busy for longer than *allowed*. |
+| `allowed` | `System.TimeSpan?` | The time the generator may keep running after cancellation, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for 100 milliseconds. |
+| `buildProperties` | `System.Collections.Generic.IReadOnlyDictionary<string, string>` | The MSBuild properties the generator reads, keyed by name without the `build_property.` prefix; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | The generator kept running past *allowed*, or ran to the end and ignored the cancellation. |
+| `ArgumentNullException` | *generator* or *source* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The generator kept running past *allowed*, ran to the end and ignored the cancellation, finished before
+it could be cancelled, or threw. |
 
 #### Remarks
 

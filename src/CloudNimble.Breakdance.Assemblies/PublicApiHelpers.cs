@@ -15,10 +15,17 @@ using System.Threading.Tasks;
 namespace CloudNimble.Breakdance.Assemblies
 {
     /// <summary>
-    /// 
+    /// Provides methods that write the public API surface of assemblies as readable reports, found through reflection.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var report = PublicApiHelpers.GetPublicApiSurfaceReport(Path.Combine(AppContext.BaseDirectory, "MyLib.dll"));
+    /// </code>
+    /// </example>
     /// <remarks>
-    /// This type originally lived in Microsoft.VisualStudio.TestTools.UnitTesting but was removed from V2.
+    /// The report lists each public type, with its attributes, and its public and protected members. Use
+    /// <see cref="PublicApiBaselineHelpers"/> for baselines that are portable between machines. This type is adapted from code
+    /// that originally shipped in <c>Microsoft.VisualStudio.TestTools.UnitTesting</c> and was removed from MSTest V2.
     /// </remarks>
     public partial class PublicApiHelpers
     {
@@ -41,7 +48,7 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Constructors
 
         /// <summary>
-        /// 
+        /// Initializes the binding flags and empty arrays the reports use.
         /// </summary>
         static PublicApiHelpers()
         {
@@ -51,7 +58,7 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Initializes a new instance of the <see cref="PublicApiHelpers"/> class.
         /// </summary>
         public PublicApiHelpers()
         {
@@ -63,10 +70,13 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Public Methods
 
         /// <summary>
-        /// 
+        /// Gets the public API surface reports of several assemblies, built in parallel.
         /// </summary>
-        /// <param name="assemblyList"></param>
-        /// <returns></returns>
+        /// <param name="assemblyList">An array that contains the paths or names of the assemblies.</param>
+        /// <returns>
+        /// A dictionary that maps each entry of <paramref name="assemblyList"/> to its report. A report is an empty string when
+        /// the assembly cannot be loaded or has no public types.
+        /// </returns>
         public static Dictionary<string, string> GetPublicApiSurfaceReport(string[] assemblyList)
         {
             var dictionary = new ConcurrentDictionary<string, string>();
@@ -75,10 +85,13 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Gets the public API surface report of an assembly.
         /// </summary>
-        /// <param name="assemblyName"></param>
-        /// <returns></returns>
+        /// <param name="assemblyName">The path of the assembly file, or the name of an assembly to load.</param>
+        /// <returns>
+        /// The report, headed by <paramref name="assemblyName"/>, or an empty string when the assembly cannot be loaded or has no
+        /// public types. The reason a load fails is written to the console.
+        /// </returns>
         public static string GetPublicApiSurfaceReport(string assemblyName)
         {
             return BuildReport(assemblyName, GenerateTypeDefinitionsForAssembly(assemblyName));
@@ -93,7 +106,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// </summary>
         /// <param name="header">The text written between the separator lines at the top of the report.</param>
         /// <param name="typeDefinitions">The type definitions to write.</param>
-        /// <returns>The report, or an empty string when there are no type definitions.</returns>
+        /// <returns>
+        /// The report, or an empty string when there are no type definitions.
+        /// </returns>
         internal static string BuildReport(string header, List<TypeDefinition> typeDefinitions)
         {
             if (!typeDefinitions.Any()) return string.Empty;
@@ -131,7 +146,9 @@ namespace CloudNimble.Breakdance.Assemblies
         /// </summary>
         /// <param name="assemblyName">A path to the assembly, or the assembly name to load.</param>
         /// <param name="typeFilter">Selects the types to include, or <see langword="null"/> for every type.</param>
-        /// <returns>The type definitions, or an empty list when the assembly cannot be loaded.</returns>
+        /// <returns>
+        /// The type definitions, or an empty list when the assembly cannot be loaded.
+        /// </returns>
         internal static List<TypeDefinition> GenerateTypeDefinitionsForAssembly (string assemblyName, Func<Type, bool> typeFilter = null)
         {
             var typesList = new List<Type>();
@@ -200,10 +217,12 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Builds the member definitions for the public and protected members a type declares, in report order.
         /// </summary>
-        /// <param name="type"></param>
-        /// <returns></returns>
+        /// <param name="type">The type whose members are described.</param>
+        /// <returns>
+        /// The member definitions, which is empty when the type declares no reported members.
+        /// </returns>
         internal static List<MemberDefinition> GenerateMemberDefinitions(Type type)
         {
             var lines = new List<MemberDefinition>();

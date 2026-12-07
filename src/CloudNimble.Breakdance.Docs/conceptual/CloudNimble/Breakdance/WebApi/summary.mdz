@@ -1,5 +1,3 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
-
-Describe the purpose and overview of `CloudNimble.Breakdance.WebApi` here.
-
+`CloudNimble.Breakdance.WebApi` tests ASP.NET Web API 2 controllers on .NET Framework 4.8, in memory.
+`WebApiTestHelpers` builds an `HttpServer` from your configuration, and `HttpClientHelpers` creates clients and request
+messages for it. See [ASP.NET Classic REST](/guides/web/aspnet-classic-rest).

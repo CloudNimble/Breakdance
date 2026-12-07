@@ -14,7 +14,8 @@
           "index",
           "why-breakdance",
           "quickstart",
-          "breakdance-diagnostics"
+          "breakdance-diagnostics",
+          "changelog"
         ]
       },
       {
@@ -24,6 +25,7 @@
           "guides/index",
           "guides/baselines",
           "guides/test-context",
+          "guides/roslyn",
           {
             "group": "Cloud",
             "icon": "cloud",
@@ -169,6 +171,20 @@
                           "api-reference/CloudNimble/Breakdance/Blazor/Components/TimeProviderComponent",
                           "api-reference/CloudNimble/Breakdance/Blazor/Components/WebAppHome"
                         ]
+                      },
+                      {
+                        "group": "Headless",
+                        "icon": "folder-tree",
+                        "pages": [
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/index",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessOptions",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitAssertions",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitProbe",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitSnapshot",
+                          "api-reference/CloudNimble/Breakdance/Blazor/Headless/InteractiveMode"
+                        ]
                       }
                     ]
                   },
@@ -201,6 +217,20 @@
                           "api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpFile",
                           "api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpRequest",
                           "api-reference/CloudNimble/Breakdance/DotHttp/Models/EnvironmentValue"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "group": "Extensions",
+                    "icon": "folder-tree",
+                    "pages": [
+                      {
+                        "group": "MSTest2",
+                        "icon": "folder-tree",
+                        "pages": [
+                          "api-reference/CloudNimble/Breakdance/Extensions/MSTest2/index",
+                          "api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase"
                         ]
                       }
                     ]
@@ -298,6 +328,26 @@
                         "pages": [
                           "api-reference/Microsoft/Testing/Platform/Builder/index",
                           "api-reference/Microsoft/Testing/Platform/Builder/ITestApplicationBuilder"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "VisualStudio",
+                "icon": "folder-tree",
+                "pages": [
+                  {
+                    "group": "TestTools",
+                    "icon": "folder-tree",
+                    "pages": [
+                      {
+                        "group": "UnitTesting",
+                        "icon": "folder-tree",
+                        "pages": [
+                          "api-reference/Microsoft/VisualStudio/TestTools/UnitTesting/index",
+                          "api-reference/Microsoft/VisualStudio/TestTools/UnitTesting/TestContext"
                         ]
                       }
                     ]

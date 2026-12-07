@@ -1,5 +1,8 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.AspNetCore.Headless` tests an ASP.NET Core app the way a user sees it. Setup in
+`AspNetCoreHeadlessBreakdanceTestBase` starts the app on a loopback Kestrel host and opens a Starling page session.
+Your tests navigate, type, click, hover, read the accessibility tree, and capture a `BrowserState` with the painted
+pixels, console entries, and network requests, without managing a browser.
 
-Describe the purpose and overview of `CloudNimble.Breakdance.AspNetCore.Headless` here.
-
+Use it for Razor Pages, MVC, and static HTML. For Blazor, `CloudNimble.Breakdance.Blazor.Headless` builds on this base
+and waits for the interactive runtime. The package targets .NET 11. See the
+[ASP.NET Core Headless](/guides/web/aspnetcore-headless) guide.

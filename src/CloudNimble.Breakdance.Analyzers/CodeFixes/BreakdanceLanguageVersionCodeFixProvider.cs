@@ -37,7 +37,9 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        /// <remarks>The diagnostic is reported once per project, so there is nothing to fix all of.</remarks>
+        /// <remarks>
+        /// The diagnostic is reported once per project, so there is nothing to fix all of.
+        /// </remarks>
         public override FixAllProvider? GetFixAllProvider() => null;
 
         /// <inheritdoc />

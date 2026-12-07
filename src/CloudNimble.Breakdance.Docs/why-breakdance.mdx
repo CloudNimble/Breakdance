@@ -85,7 +85,68 @@ capture what actually happens and replay it in your tests.
     Visual Studio and VS Code use. Human-readable, portable, and immediately
     executable.
   </Step>
+  <Step title="Real Browsers">
+    When you test what a user sees, drive a live Kestrel host or a live Blazor
+    Interactive Server circuit headlessly. Type, click, hover, and read the
+    accessibility tree of the page your app actually rendered.
+  </Step>
+  <Step title="Real Compilers">
+    When you test analyzers, code fixes, and source generators, run them through
+    the real Roslyn compiler with references from the running runtime. You check
+    the code your generator actually emits, not a description of it.
+  </Step>
+  <Step title="Real Contracts">
+    When you ship a library, let the compiler write your public API the way C#
+    declares it, and fail a test when it changes. A breaking change shows up in a
+    diff, not in a consumer's bug report.
+  </Step>
 </Steps>
+
+## Baselines: Snapshots for Everything Else
+
+Snapshots capture what an API returns. Baselines capture what *your* code produces: a DI container's
+registrations, a generator's output, a rendered component, your library's public API. Breakdance 10
+makes baselines a first-class workflow.
+
+<CardGroup cols={2}>
+  <Card title="Generate from your tests" icon="wand-magic-sparkles" href="/guides/baselines">
+    Mark a method with `[BreakdanceBaseline]` and run `dotnet breakdance generate`. Breakdance runs it
+    in your test application on each target framework's own runtime, .NET Framework 4.8 included.
+  </Card>
+  <Card title="Guard your public API" icon="file-contract" href="/guides/baselines">
+    Add `BreakdancePublicApi="Assembly"` to a `ProjectReference`. Breakdance generates the baseline
+    writer and a test in your framework that fails when the public API changes.
+  </Card>
+  <Card title="Read C# as declared" icon="code">
+    The report comes from the compiler, so it shows `init`, `ref` and `in`, nullable annotations,
+    params collections, extension blocks, and unions the way you wrote them.
+  </Card>
+  <Card title="Nothing discovered at run time" icon="microchip">
+    Generator calls are emitted at compile time. No reflection scans, no assembly loading, and the
+    same behavior on Microsoft.Testing.Platform and VSTest.
+  </Card>
+</CardGroup>
+
+## Mistakes Caught When You Build
+
+A test setup that is wrong but compiles is a mock of a different kind: it pretends to test something
+it doesn't. Breakdance's analyzers ship inside Breakdance.Assemblies and report misconfiguration as
+`BREAK` diagnostics the moment you build, with code fixes where the fix is mechanical.
+
+- A baseline method with the wrong signature, or a Public API filter that matches nothing.
+- An entry point that skips Breakdance's registration, or a test adapter that is too old.
+- A `.http` file with a malformed request line, header, or variable.
+- A Headless API used in a way that can't work, or an API that has been retired.
+
+Each band has its own id range, so one `.editorconfig` line sets the severity of a whole band. See
+[Breakdance Diagnostics](/breakdance-diagnostics) for every rule.
+
+## One Model, Every Test Framework
+
+Breakdance works the same way on MSTest, NUnit, xUnit, and TUnit, on Microsoft.Testing.Platform and
+VSTest. Every test project gets a `CurrentTestContext` property typed to its own framework, readable
+from any class, so helpers don't need a base class or a context passed through every call. See
+[Test context](/guides/test-context).
 
 ## The Snapshot Workflow
 
@@ -113,6 +174,11 @@ graph LR
 | Testing your own APIs | In-memory TestServer - run your actual ASP.NET pipeline |
 | Testing Azure Storage | Azurite integration - real storage API, local execution |
 | Documenting API contracts | Request Snapshots - `.http` files that serve as tests and docs |
+| Testing what users see | Headless - drive a live Kestrel host or Blazor Interactive Server circuit |
+| Testing Blazor components | bUnit on Breakdance's host - real DI, real rendering, real navigation |
+| Testing analyzers and generators | Breakdance.Roslyn - the real compiler, generator output baselines, caching checks |
+| Protecting a library's public API | Public API baselines - a compiler-written report and a generated test |
+| Checking output that should never drift | Baselines - `[BreakdanceBaseline]` methods and `dotnet breakdance generate` |
 | CI/CD without secrets | All approaches - snapshots eliminate external dependencies |
 
 ## What Breakdance Doesn't Do
@@ -154,8 +220,17 @@ Start with the concept that fits your current testing pain:
   <Card title="I build ASP.NET APIs" icon="server" href="/guides/web/aspnet-core-rest">
     Test your controllers with in-memory TestServer - no deployment needed.
   </Card>
-  <Card title="I use Azure Storage" icon="cloud" href="/guides/testing-azure-storage">
+  <Card title="I use Azure Storage" icon="cloud" href="/guides/cloud/testing-azure-storage">
     Test against real Azurite instead of mocking storage operations.
+  </Card>
+  <Card title="I build web UIs" icon="browser" href="/guides/web/blazor-headless">
+    Drive your running app headlessly and assert on what the user actually sees.
+  </Card>
+  <Card title="I ship a library" icon="box" href="/guides/baselines">
+    Fail a test when your public API changes, with a report the compiler writes.
+  </Card>
+  <Card title="I write analyzers or generators" icon="code" href="/guides/roslyn">
+    Test them against the real compiler, with output baselines and caching checks.
   </Card>
   <Card title="I want the full picture" icon="book" href="/guides/web/snapshots/index">
     Understand the complete "Test Real Things" philosophy and workflow.

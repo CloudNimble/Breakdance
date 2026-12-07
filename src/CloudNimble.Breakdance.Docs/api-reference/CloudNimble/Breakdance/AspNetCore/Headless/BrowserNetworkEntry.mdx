@@ -1,6 +1,6 @@
 ---
 title: BrowserNetworkEntry
-description: "One network request captured from the Starling session."
+description: "Represents one network request captured from the Starling session. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['BrowserNetworkEntry', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class', 'System.IEquatable<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry>']
@@ -20,13 +20,13 @@ CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry
 
 ## Summary
 
-One network request captured from the Starling session.
+Represents one network request captured from the Starling session. This class cannot be inherited.
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-One network request captured from the Starling session.
+Represents one network request captured from the Starling session. This class cannot be inherited.
 
 #### Syntax
 
@@ -38,11 +38,11 @@ public BrowserNetworkEntry(string Url, string Method, int? StatusCode, System.Ti
 
 | Name | Type | Description |
 |------|------|-------------|
-| `Url` | `string` | Request URL. |
-| `Method` | `string` | HTTP method. |
-| `StatusCode` | `int?` | Response status, when the request completed. |
-| `Duration` | `System.TimeSpan` | Time to completion. |
-| `Error` | `string?` | Transport or CORS error, when the request failed. |
+| `Url` | `string` | The URL of the request. |
+| `Method` | `string` | The HTTP method of the request. |
+| `StatusCode` | `int?` | The HTTP status code of the response, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete. |
+| `Duration` | `System.TimeSpan` | The time the request took to complete. |
+| `Error` | `string?` | The transport or CORS error, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not fail. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -58,7 +58,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Duration
 
-Time to completion.
+The time the request took to complete.
 
 #### Syntax
 
@@ -72,7 +72,7 @@ Type: `System.TimeSpan`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Error
 
-Transport or CORS error, when the request failed.
+The transport or CORS error, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not fail.
 
 #### Syntax
 
@@ -86,7 +86,7 @@ Type: `string?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Method
 
-HTTP method.
+The HTTP method of the request.
 
 #### Syntax
 
@@ -100,7 +100,7 @@ Type: `string`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StatusCode
 
-Response status, when the request completed.
+The HTTP status code of the response, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete.
 
 #### Syntax
 
@@ -114,7 +114,7 @@ Type: `int?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
 
-Request URL.
+The URL of the request.
 
 #### Syntax
 

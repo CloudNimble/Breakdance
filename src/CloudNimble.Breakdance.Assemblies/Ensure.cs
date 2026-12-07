@@ -5,16 +5,17 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// 
+    /// Provides argument checks that work on every target framework. This class cannot be inherited.
     /// </summary>
     internal static class Ensure
     {
 
         /// <summary>
-        /// Ensures that the specified argument is not null.
+        /// Throws an exception when the specified argument is <see langword="null"/>.
         /// </summary>
-        /// <param name="argumentName">Name of the argument.</param>
-        /// <param name="argument">The argument.</param>
+        /// <param name="argument">The argument to check.</param>
+        /// <param name="argumentName">The name of the parameter that <paramref name="argument"/> was passed to.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="argument"/> is <see langword="null"/>.</exception>
         [DebuggerStepThrough]
         public static void ArgumentNotNull(object argument, string argumentName)
         {
@@ -31,10 +32,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Ensures that the specified string argument is not null, empty, or whitespace.
+        /// Throws an exception when the specified string argument is <see langword="null"/>, empty, or only white space.
         /// </summary>
-        /// <param name="argument">The argument.</param>
-        /// <param name="argumentName">Name of the argument.</param>
+        /// <param name="argument">The argument to check.</param>
+        /// <param name="argumentName">The name of the parameter that <paramref name="argument"/> was passed to.</param>
+        /// <exception cref="ArgumentException"><paramref name="argument"/> is <see langword="null"/>, empty, or only white space.</exception>
         [DebuggerStepThrough]
         public static void ArgumentNotNullOrWhiteSpace(string argument, string argumentName)
         {

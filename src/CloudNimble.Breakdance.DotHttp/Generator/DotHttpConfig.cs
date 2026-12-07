@@ -5,7 +5,7 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
 {
 
     /// <summary>
-    /// Configuration options for the DotHttp source generator.
+    /// Represents the options that control the tests the DotHttp source generator emits.
     /// </summary>
     /// <example>
     /// <code>
@@ -25,7 +25,7 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
     /// </code>
     /// </example>
     /// <remarks>
-    /// Properties are populated from MSBuild build_property values by the source generator.
+    /// The source generator fills these properties from MSBuild <c>build_property</c> values.
     /// </remarks>
     internal class DotHttpConfig
     {
@@ -33,59 +33,83 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         #region Properties
 
         /// <summary>
-        /// Gets or sets the base path for .http files.
+        /// Gets or sets the base path of the .http files.
         /// </summary>
+        /// <value>
+        /// The base path, or <see langword="null"/> when none is configured.
+        /// </value>
         public string BasePath { get; set; }
 
         /// <summary>
-        /// Gets or sets whether to check for error patterns in response body.
-        /// Default is true.
+        /// Gets or sets a value that indicates whether generated tests scan response bodies for error patterns.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if generated tests scan response bodies; otherwise, <see langword="false"/>. The default is <see langword="true"/>.
+        /// </value>
         public bool CheckBodyForErrors { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to check Content-Type headers.
-        /// Default is true.
+        /// Gets or sets a value that indicates whether generated tests check the <c>Content-Type</c> header.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if generated tests check the header; otherwise, <see langword="false"/>. The default is <see langword="true"/>.
+        /// </value>
         public bool CheckContentType { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to check status codes in generated tests.
-        /// Default is true.
+        /// Gets or sets a value that indicates whether generated tests check the status code.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if generated tests check the status code; otherwise, <see langword="false"/>. The default is <see langword="true"/>.
+        /// </value>
         public bool CheckStatusCode { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the environment name to use.
+        /// Gets or sets the name of the environment whose variables generated tests use.
         /// </summary>
+        /// <value>
+        /// The environment name from <c>http-client.env.json</c>. The default is <c>dev</c>.
+        /// </value>
         public string Environment { get; set; } = "dev";
 
         /// <summary>
-        /// Gets or sets the custom HttpClient type to use.
+        /// Gets or sets the HTTP client type that generated tests use.
         /// </summary>
+        /// <value>
+        /// The full name of a custom client type, or <see langword="null"/> for the default.
+        /// </value>
         public string HttpClientType { get; set; }
 
         /// <summary>
-        /// Gets or sets whether to log response body on test failure.
-        /// Default is true.
+        /// Gets or sets a value that indicates whether a failing generated test reports the response body.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if failure messages include the response body; otherwise, <see langword="false"/>. The default is <see langword="true"/>.
+        /// </value>
         public bool LogResponseOnFailure { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the namespace for generated test classes.
+        /// Gets or sets the namespace of the generated test classes.
         /// </summary>
+        /// <value>
+        /// The namespace, or <see langword="null"/> when none is configured.
+        /// </value>
         public string Namespace { get; set; }
 
         /// <summary>
-        /// Gets or sets the test framework to generate tests for.
-        /// Values: "MSTest" or "XUnit". Default is "MSTest".
+        /// Gets or sets the test framework that generated tests target.
         /// </summary>
+        /// <value>
+        /// <c>MSTest</c> or <c>XUnit</c>, compared without regard to case. The default is <c>MSTest</c>.
+        /// </value>
         public string TestFramework { get; set; } = "MSTest";
 
         /// <summary>
-        /// Gets or sets whether to use FluentAssertions for assertion methods.
-        /// Default is true.
+        /// Gets or sets a value that indicates whether generated tests use FluentAssertions.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if generated tests use FluentAssertions; otherwise, <see langword="false"/>. The default is <see langword="true"/>.
+        /// </value>
         public bool UseFluentAssertions { get; set; } = true;
 
         #endregion
@@ -93,10 +117,10 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         #region Public Methods
 
         /// <summary>
-        /// Parses configuration from a nested XML string.
+        /// Reads options from a nested XML fragment that contains a <c>DotHttp</c> element.
         /// </summary>
-        /// <param name="xml">The XML configuration string containing a DotHttp element.</param>
-        /// <param name="config">The configuration object to populate. If null, a new instance is created.</param>
+        /// <param name="xml">The XML fragment. A <see langword="null"/>, empty, or malformed fragment leaves the options unchanged.</param>
+        /// <param name="config">The options to fill in, or <see langword="null"/> to create a new instance.</param>
         /// <example>
         /// <code>
         /// var xml = @"
@@ -110,10 +134,11 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         /// DotHttpConfig.ParseFromXml(xml, config);
         /// </code>
         /// </example>
-        /// <returns>The populated configuration object.</returns>
+        /// <returns>
+        /// The options, with every value found in the XML applied.
+        /// </returns>
         /// <remarks>
-        /// This method parses the XML once and extracts all configuration values.
-        /// Values not present in the XML retain their default values.
+        /// The XML is parsed once. Options the XML does not name keep their current values.
         /// </remarks>
         public static DotHttpConfig ParseFromXml(string xml, DotHttpConfig config = null)
         {

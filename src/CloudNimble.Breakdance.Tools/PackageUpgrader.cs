@@ -5,13 +5,17 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
 using System.Xml.Linq;
+using CloudNimble.Breakdance.Analyzers;
 
 namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// Moves a solution off <c>Breakdance.Extensions.MSTest2</c>, which Breakdance replaced with generated code.
+    /// Provides methods that move a solution off what Breakdance 10 replaced: <c>Breakdance.Extensions.MSTest2</c>, which
+    /// generated code replaces, and the <c>[BreakdanceTestAssembly]</c> marker, which nothing reads anymore. This class cannot
+    /// be inherited.
     /// </summary>
     public static class PackageUpgrader
     {
@@ -19,27 +23,41 @@ namespace CloudNimble.Breakdance.Tools
         #region Fields
 
         /// <summary>
-        /// The package that replaces <see cref="LegacyPackageId"/>, which a project may have had only through it.
+        /// Specifies the package that replaces <see cref="LegacyPackageId"/>, which a project may have had only through it.
         /// </summary>
         public const string AssembliesPackageId = "Breakdance.Assemblies";
 
         /// <summary>
-        /// The package the upgrade removes.
+        /// Specifies the package the upgrade removes.
         /// </summary>
         public const string LegacyPackageId = "Breakdance.Extensions.MSTest2";
+
+        /// <summary>
+        /// The names of the build output folders <see cref="RemoveTestAssemblyAttributes"/> skips.
+        /// </summary>
+        private static readonly HashSet<string> BuildOutputFolders = new(["bin", "obj"], StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The names of the imported MSBuild files <see cref="RemoveTestAssemblyAttributes"/> changes besides project files.
+        /// </summary>
+        private static readonly HashSet<string> MSBuildFileNames = new(["Directory.Build.props", "Directory.Build.targets"], StringComparer.OrdinalIgnoreCase);
 
         #endregion
 
         #region Public Methods
 
         /// <summary>
-        /// Applies the BREAK7001 code fix to the solution, then replaces <see cref="LegacyPackageId"/> with
+        /// Asynchronously applies the BREAK7001 code fix to the solution, then replaces <see cref="LegacyPackageId"/> with
         /// <see cref="AssembliesPackageId"/>, at the same version, in every project file under the solution's folder.
         /// </summary>
-        /// <param name="solutionPath">The solution file.</param>
-        /// <param name="cancellationToken">Stops the upgrade.</param>
-        /// <returns>The project files that were upgraded.</returns>
-        /// <exception cref="InvalidOperationException">A <c>dotnet</c> command failed.</exception>
+        /// <param name="solutionPath">The path of the solution file.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests. The default is <see cref="CancellationToken.None"/>.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the paths of the project files that were upgraded.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// A <c>dotnet</c> command failed. This exception is stored into the returned task.
+        /// </exception>
         /// <remarks>
         /// The code fix runs first, because a class still deriving from <c>BreakdanceMSTestBase</c> stops compiling once the package
         /// is gone. A reference in an imported file, such as <c>Directory.Build.props</c>, is not changed.
@@ -73,18 +91,52 @@ namespace CloudNimble.Breakdance.Tools
             return upgraded;
         }
 
+        /// <summary>
+        /// Removes the <c>&lt;AssemblyAttribute&gt;</c> items that add the obsolete <c>[BreakdanceTestAssembly]</c> from every project
+        /// file, <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> under the solution's folder.
+        /// </summary>
+        /// <param name="solutionPath">The path of the solution file.</param>
+        /// <returns>
+        /// The paths of the files that had an item and were rewritten.
+        /// </returns>
+        /// <exception cref="IOException">
+        /// A file could not be read or written.
+        /// </exception>
+        /// <exception cref="XmlException">
+        /// A file is not well-formed XML.
+        /// </exception>
+        /// <remarks>
+        /// The attribute fails the build with BREAK7002. Its code fix removes the item in the IDE, but <c>dotnet format</c> cannot
+        /// change a project file, so this is how a whole solution is fixed from the command line. An attribute written in a C#
+        /// file is reported on that line, where the code fix removes it. Files under <c>bin</c> and <c>obj</c> are skipped.
+        /// </remarks>
+        public static IReadOnlyList<string> RemoveTestAssemblyAttributes(string solutionPath)
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
+            return Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Where(path => MSBuildFileNames.Contains(Path.GetFileName(path)) || path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+                .Where(path => !Path.GetRelativePath(folder, path).Split(Path.DirectorySeparatorChar).Any(segment => BuildOutputFolders.Contains(segment)))
+                .Where(TestAssemblyAttributeItems.TryRemoveFromFile)
+                .ToList();
+        }
+
         #endregion
 
         #region Private Methods
 
         /// <summary>
-        /// Runs a <c>dotnet</c> command that must succeed.
+        /// Asynchronously runs a <c>dotnet</c> command that must succeed.
         /// </summary>
-        /// <param name="folder">The folder to run in.</param>
-        /// <param name="cancellationToken">Stops waiting for the command.</param>
-        /// <param name="arguments">The arguments.</param>
-        /// <returns>A task that completes when the command has succeeded.</returns>
-        /// <exception cref="InvalidOperationException">The command exited with a code other than 0.</exception>
+        /// <param name="folder">The folder to run the command in.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests, which stops waiting for the command.</param>
+        /// <param name="arguments">An array that contains the arguments to pass to <c>dotnet</c>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous command.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The command exited with a code other than 0. The message includes everything the command wrote. This exception is
+        /// stored into the returned task.
+        /// </exception>
         private static async Task RunAsync(string folder, CancellationToken cancellationToken, params string[] arguments)
         {
             var startInfo = new ProcessStartInfo(BaselineGenerationRunner.GetDotNetPath())

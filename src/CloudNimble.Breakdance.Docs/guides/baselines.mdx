@@ -249,6 +249,89 @@ from the test project itself, the build warns with [BREAK3001](/breakdance-diagn
 [BreakdancePublicApi<MyLibrary.Widget>(Filter = "MyLibrary.Models.*")]
 ```
 
+The `ProjectReference` form takes the same values. See [Project reference metadata](#project-reference-metadata) for the
+full rules.
+
+### Project reference metadata
+
+`BreakdancePublicApi` is the only item metadata Breakdance reads. Put it on a `ProjectReference` in the test project:
+
+```xml
+<ItemGroup>
+  <!-- Every public type of MyLibrary. -->
+  <ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="Assembly" />
+
+  <!-- Only the types in MyLibrary.Data.Models, its sub-namespaces, and MyLibrary.Data.Widget. -->
+  <ProjectReference Include="..\MyLibrary.Data\MyLibrary.Data.csproj" BreakdancePublicApi="MyLibrary.Data.Models.*;MyLibrary.Data.Widget" />
+
+  <!-- Unmarked: no Public API baseline or test. -->
+  <ProjectReference Include="..\MyLibrary.Testing\MyLibrary.Testing.csproj" />
+</ItemGroup>
+```
+
+| Value | Types in the baseline |
+|---|---|
+| `Assembly` | Every public type. Not case-sensitive, and special only as the whole value |
+| A list of full type names | Only the public types whose full name matches one entry |
+| Empty, or no metadata | None. The reference is not marked, and Breakdance generates nothing for it |
+
+A list of type names follows these rules:
+
+- Separate entries with `,` or `;`. Spaces around an entry are ignored.
+- Each entry must match the whole type name, including its namespace. Matching is case-sensitive.
+- `*` matches any run of characters, dots included, so `MyLibrary.Models.*` also selects `MyLibrary.Models.Orders.Line`.
+- Names are written the way `Type.FullName` writes them. A nested type is `MyLibrary.Outer+Inner`, and a generic type
+  carries its arity after a backtick: ``MyLibrary.Box`1`` for `Box<T>`. `MyLibrary.Box` does not match `Box<T>`;
+  `MyLibrary.Box*` matches both `Box` and `Box<T>`.
+- An entry may contain only letters, digits, `_`, `.`, `+`, a backtick, and `*`. Anything else, or an empty entry such as
+  the one in `MyLibrary.A,,MyLibrary.B`, fails the build with [BREAK3000](/breakdance-diagnostics#break3000).
+
+<Note>
+  The compiler reads the value from a generated `.editorconfig`, where `;` starts a comment. Breakdance turns every `;`
+  into `,` before the compiler sees it, so both separators work and the baseline is the same. The attribute's `Filter`
+  never passes through MSBuild, so it takes `,` only.
+</Note>
+
+For each marked reference, Breakdance generates:
+
+| Output | Name | When |
+|---|---|---|
+| Baseline writer | `BreakdancePublicApiBaselines.Write<Assembly>`, run for every target framework when you generate baselines | Always |
+| Baseline file | `Baselines/<tfm>/<assembly file name without .dll>.txt` in the test project, copied to the output directory | When you generate baselines |
+| Test | `<Assembly>PublicApiTests.PublicApi_MatchesBaseline`, in namespace `CloudNimble.Breakdance.Assemblies` | When the project references exactly one supported test framework |
+| TUnit test | One `BreakdancePublicApiTests.PublicApi_MatchesBaseline` case per marked assembly | When the test framework is TUnit |
+
+`<Assembly>` is the assembly file name without `.dll`, with each character that cannot appear in a C# identifier replaced
+by `_`: `MyLibrary.Data.dll` gives `MyLibrary_DataPublicApiTests` and `WriteMyLibrary_Data`. For TUnit, Breakdance
+also defines `BREAKDANCE_PUBLICAPI_TUNIT`, the symbol the TUnit test is compiled under; you add it yourself only when
+you use the attribute alone ([BREAK0202](/breakdance-diagnostics#break0202)).
+
+When the same assembly is marked by both the metadata and a `[BreakdancePublicApi]` attribute, the metadata wins and the
+attribute's `Filter` is ignored.
+
+A list that matches no public type warns with [BREAK3002](/breakdance-diagnostics#break3002). The generated test then
+fails with "No Public API report was written", naming the filter, and generating baselines fails for that assembly. Check
+the names against the rules above.
+
+The metadata works on any reference that resolves to an assembly, so a plain `<Reference>` with a `HintPath` can be
+marked the same way:
+
+```xml
+<Reference Include="MyLibrary" BreakdancePublicApi="Assembly">
+  <HintPath>..\lib\MyLibrary.dll</HintPath>
+</Reference>
+```
+
+A `PackageReference` cannot be marked: its metadata does not reach the assemblies the package adds.
+
+| Diagnostic | Cause |
+|---|---|
+| [BREAK3000](/breakdance-diagnostics#break3000) | The value has an empty entry or a character no type name can have. No test or writer is generated for that reference |
+| [BREAK3001](/breakdance-diagnostics#break3001) | The marked assembly is not one of the project's references |
+| [BREAK3002](/breakdance-diagnostics#break3002) | The value is valid but selects no public type |
+| [BREAK0200](/breakdance-diagnostics#break0200) | The project references no supported test framework. The baseline writer is still generated |
+| [BREAK0201](/breakdance-diagnostics#break0201) | The project references more than one supported test framework |
+
 ### Test frameworks
 
 The generated test uses the project's test framework, and FluentAssertions when it is referenced:
@@ -272,8 +355,12 @@ On Microsoft.Testing.Platform, Breakdance needs Microsoft.Testing.Platform 2.x o
 
 ## Migrating from `[BreakdanceManifestGenerator]`
 
-`[BreakdanceManifestGenerator]` still works and runs once, like `[BreakdanceBaseline]`, but it is obsolete
-([BREAK7000](/breakdance-diagnostics#break7000)). The code fix **Use [BreakdanceBaseline]** replaces it. Then replace
+<Warning>
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/breakdance-diagnostics#break7000)). Use
+  `[BreakdanceBaseline]` instead.
+</Warning>
+
+`[BreakdanceManifestGenerator]` still works and runs once, like `[BreakdanceBaseline]`. The code fix **Use [BreakdanceBaseline]** replaces it. Then replace
 hand-written framework checks with `PerTfm = true` and a `tfm` parameter:
 
 <CodeGroup>
@@ -297,7 +384,11 @@ public void WriteHostBuilder(string projectPath, string tfm) =>
 ```
 </CodeGroup>
 
-`[BreakdanceTestAssembly]` is no longer needed for baseline generation.
+<Warning>
+  Baseline generation no longer uses `[BreakdanceTestAssembly]`, and in 10.0 the attribute is obsolete: a project that still
+  applies it fails to build with [BREAK7002](/breakdance-diagnostics#break7002). Remove it from your project file or
+  `AssemblyInfo.cs`; the code fix and `dotnet breakdance upgrade` both do it for you.
+</Warning>
 
 ## Diagnostics
 

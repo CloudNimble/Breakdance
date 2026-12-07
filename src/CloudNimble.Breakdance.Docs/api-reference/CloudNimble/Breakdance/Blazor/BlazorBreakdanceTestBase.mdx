@@ -1,6 +1,6 @@
 ---
 title: BlazorBreakdanceTestBase
-description: "A base class for bUnit tests of Blazor components that hosts a `BunitContext` on top of [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies..."
+description: "Provides a base for bUnit tests of Blazor components that hosts a `BunitContext` on top of the [IHost](https://learn.microsoft.com/dotnet/api/microsoft.exten..."
 icon: file-brackets-curly
 keywords: ['BlazorBreakdanceTestBase', 'CloudNimble.Breakdance.Blazor.BlazorBreakdanceTestBase', 'CloudNimble.Breakdance.Blazor', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
 ---
@@ -21,8 +21,8 @@ CloudNimble.Breakdance.Blazor.BlazorBreakdanceTestBase
 
 ## Summary
 
-A base class for bUnit tests of Blazor components that hosts a `BunitContext` on top of
-[BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase)'s [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost).
+Provides a base for bUnit tests of Blazor components that hosts a `BunitContext` on top of the
+[IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) from [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase).
 
 ## Remarks
 
@@ -60,9 +60,8 @@ public class CounterTests : BlazorBreakdanceTestBase
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) and registers factories that resolve bUnit's
-[IJSRuntime](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime) and the test [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) from the host once
-[BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has run.
+Initializes a new instance of the [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) class and registers factories on the test host that
+resolve the bUnit [IJSRuntime](https://learn.microsoft.com/dotnet/api/microsoft.jsinterop.ijsruntime) and the test [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) once [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has run.
 
 #### Syntax
 
@@ -74,8 +73,7 @@ public BlazorBreakdanceTestBase()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BUnitTestContext
 
-The bUnit `BunitContext` for the currently executing test, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) before
-[BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) and after teardown.
+Gets the bUnit context for the current test.
 
 #### Syntax
 
@@ -86,10 +84,11 @@ public Bunit.BunitContext BUnitTestContext { get; private set; }
 #### Property Value
 
 Type: `Bunit.BunitContext?`
+The `BunitContext`, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) before [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) and after teardown.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> JSInterop
 
-The bUnit JSInterop for the currently executing test.
+Gets the bUnit JavaScript interop for the current test.
 
 #### Syntax
 
@@ -100,16 +99,17 @@ public Bunit.BunitJSInterop JSInterop { get; }
 #### Property Value
 
 Type: `Bunit.BunitJSInterop`
+The `BunitJSInterop` of [BlazorBreakdanceTestBase.BUnitTestContext](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#bunittestcontext), used to set up and verify JavaScript calls.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LastNavigation
 
-The latest captured navigation, or throws when nothing has been navigated since setup.
+Gets the most recent navigation captured since setup.
 
 #### Syntax
 
@@ -120,16 +120,19 @@ public Bunit.TestDoubles.NavigationHistory LastNavigation { get; }
 #### Property Value
 
 Type: `Bunit.TestDoubles.NavigationHistory`
+The first entry of [BlazorBreakdanceTestBase.NavigationHistory](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#navigationhistory).
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run, or no navigation has been recorded. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run.
+-or-
+No navigation has been recorded. |
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Navigation
 
-The bUnit [NavigationManager](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager) for the currently executing test.
+Gets the bUnit [NavigationManager](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager) for the current test.
 
 #### Syntax
 
@@ -140,16 +143,17 @@ public Bunit.TestDoubles.BunitNavigationManager Navigation { get; }
 #### Property Value
 
 Type: `Bunit.TestDoubles.BunitNavigationManager`
+The `BunitNavigationManager` registered in [BlazorBreakdanceTestBase.BUnitTestContext](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#bunittestcontext).
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NavigationHistory
 
-The captured navigation history. The first entry is the latest navigation.
+Gets the navigations captured since setup.
 
 #### Syntax
 
@@ -160,18 +164,19 @@ public System.Collections.Generic.IReadOnlyCollection<Bunit.TestDoubles.Navigati
 #### Property Value
 
 Type: `System.Collections.Generic.IReadOnlyCollection<Bunit.TestDoubles.NavigationHistory>`
+The captured navigations, latest first.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ## Methods
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddAuthorization
 
-Adds bUnit's authentication and authorization fakes and returns the context that controls them.
+Adds the bUnit authentication and authorization test doubles and returns the context that controls them.
 
 #### Syntax
 
@@ -188,11 +193,11 @@ The bUnit authorization context, initially unauthenticated.
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddAuthorization
 
-Adds bUnit's authentication fakes and authorizes a user that carries the supplied claims.
+Adds the bUnit authentication and authorization test doubles and authorizes a user that carries the specified claims.
 
 #### Syntax
 
@@ -204,22 +209,35 @@ public Bunit.TestDoubles.BunitAuthorizationContext AddAuthorization(System.Colle
 
 | Name | Type | Description |
 |------|------|-------------|
-| `claims` | `System.Collections.Generic.IEnumerable<System.Security.Claims.Claim>` | The claims to attach to the authenticated user. Role claims are also applied with `SetRoles`. |
+| `claims` | `System.Collections.Generic.IEnumerable<System.Security.Claims.Claim>` | The claims of the authenticated user. Role claims are also applied with `SetRoles`. |
 
 #### Returns
 
 Type: `Bunit.TestDoubles.BunitAuthorizationContext`
-The bUnit authorization context.
+The bUnit authorization context, authorized as the user.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentNullException` | *claims* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+
+#### Examples
+
+```csharp
+AddAuthorization([new Claim(ClaimTypes.Name, "ada"), new Claim(ClaimTypes.Role, "Admin")]);
+var cut = Render<AdminPanel>();
+```
+
+#### Remarks
+
+The user name comes from the [Name](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.name) claim, then the [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier) claim, and is
+`BreakdanceTests` when neither is present.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddPersistentComponentState
 
-Adds bUnit's [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate) test double so prerendered state can be seeded and asserted.
+Adds the bUnit [PersistentComponentState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.persistentcomponentstate) test double, so prerendered state can be seeded and asserted.
 
 #### Syntax
 
@@ -236,11 +254,11 @@ The bUnit persistent component state.
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedService <Badge color="blue">Override</Badge>
 
-Get the keyed service of type *T* from the bUnit container, falling back to the test host.
+Gets the keyed service of type *T* from the bUnit container, falling back to the test host.
 
 #### Syntax
 
@@ -252,20 +270,26 @@ public override T GetKeyedService<T>(string key) where T : class
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The key of the service to get. |
+| `key` | `string` | The key the service was registered with. |
 
 #### Returns
 
 Type: `T`
-A service object of type *T*, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if none is registered.
+The registered service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if neither container registers one.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *key* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedServices <Badge color="blue">Override</Badge>
 
-Get the keyed services of type *T* from the bUnit container, falling back to the test host.
+Gets the keyed services of type *T* from the bUnit container, falling back to the test host when bUnit registers none.
 
 #### Syntax
 
@@ -277,20 +301,26 @@ public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(st
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The key of the services to get. |
+| `key` | `string` | The key the services were registered with. |
 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An [IEnumerable`1](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1) of type *T*.
+The registered services, or an empty sequence if neither container registers any.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *key* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetService <Badge color="blue">Override</Badge>
 
-Get service of type *T* from the bUnit container, falling back to the test host.
+Gets the service of type *T* from the bUnit container, falling back to the test host.
 
 #### Syntax
 
@@ -301,16 +331,15 @@ public override T GetService<T>() where T : class
 #### Returns
 
 Type: `T`
-A service object of type *T*, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if none is registered.
+The registered service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if neither container registers one.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetServices <Badge color="blue">Override</Badge>
 
-Get services of type *T* from the bUnit container, falling back to the test host when
-bUnit has no registration of that type.
+Gets all services of type *T* from the bUnit container, falling back to the test host when bUnit registers none.
 
 #### Syntax
 
@@ -321,15 +350,15 @@ public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An enumeration of services of type *T*.
+The registered services, or an empty sequence if neither container registers any.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NavigateTo
 
-Navigates with enhanced navigation ([ForceLoad](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationoptions.forceload) is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool)),
+Navigates to *uri* with enhanced navigation ([ForceLoad](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationoptions.forceload) is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool)),
 the Blazor Web App default.
 
 #### Syntax
@@ -348,12 +377,12 @@ public void NavigateTo(string uri)
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentException` | *uri* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NavigateTo
 
-Navigates to *uri*. Pass *forceLoad* as [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to bypass
-enhanced navigation and force a full-page load.
+Navigates to *uri*, optionally bypassing enhanced navigation with a full-page load.
 
 #### Syntax
 
@@ -366,17 +395,18 @@ public void NavigateTo(string uri, bool forceLoad)
 | Name | Type | Description |
 |------|------|-------------|
 | `uri` | `string` | The destination URI. |
-| `forceLoad` | `bool` | When [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), bypasses enhanced navigation. |
+| `forceLoad` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to bypass enhanced navigation and force a full-page load; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentException` | *uri* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NavigateTo
 
-Navigates to *uri* with the specified [NavigationOptions](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationoptions).
+Navigates to *uri* with the specified navigation options.
 
 #### Syntax
 
@@ -389,17 +419,18 @@ public void NavigateTo(string uri, Microsoft.AspNetCore.Components.NavigationOpt
 | Name | Type | Description |
 |------|------|-------------|
 | `uri` | `string` | The destination URI. |
-| `options` | `Microsoft.AspNetCore.Components.NavigationOptions` | Force-load, replace-history, and history-entry state for this navigation. |
+| `options` | `Microsoft.AspNetCore.Components.NavigationOptions` | The force-load, replace-history, and history-entry state settings for the navigation. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentException` | *uri* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NotFound
 
-Signals that the current location was not found, using bUnit's [NavigationManager](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager).
+Signals through the bUnit [NavigationManager](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager) that the current location was not found.
 
 #### Syntax
 
@@ -411,12 +442,11 @@ public void NotFound()
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Refresh
 
-Refreshes the current URI. [Refresh](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.refresh) always force-loads and replaces
-the current history entry; the *forceLoad* argument is accepted for API parity.
+Refreshes the current URI, replacing the current history entry.
 
 #### Syntax
 
@@ -428,17 +458,17 @@ public void Refresh(bool forceLoad = false)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `forceLoad` | `bool` | Accepted for parity with [Refresh](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.refresh). The runtime always force-loads. |
+| `forceLoad` | `bool` | A value accepted for parity with [Refresh](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.refresh). The runtime always force-loads. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Render
 
-Renders a component of type *TComponent* inside the current `BunitContext`.
+Renders a component of type *TComponent* in the current `BunitContext`.
 
 #### Syntax
 
@@ -453,13 +483,17 @@ The rendered component.
 
 #### Type Parameters
 
-- `TComponent` - The component type to render.
+- `TComponent` - The type of component to render.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+
+#### Remarks
+
+Unless the test has called [BlazorBreakdanceTestBase.SetRendererInfo](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#setrendererinfo), components see an interactive `Server` renderer.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Render
 
@@ -475,7 +509,7 @@ public Bunit.IRenderedComponent<TComponent> Render<TComponent>(System.Action<Bun
 
 | Name | Type | Description |
 |------|------|-------------|
-| `parameterBuilder` | `System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>>` | The type-safe parameter builder. |
+| `parameterBuilder` | `System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>>` | A delegate that sets the component's parameters through a type-safe builder. |
 
 #### Returns
 
@@ -484,17 +518,23 @@ The rendered component.
 
 #### Type Parameters
 
-- `TComponent` - The component type to render.
+- `TComponent` - The type of component to render.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+
+#### Examples
+
+```csharp
+var cut = Render<Counter>(parameters => parameters.Add(p => p.IncrementAmount, 5));
+```
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetRendererInfo
 
-Sets the [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.rendererinfo) used when components read [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo).
+Sets the renderer that components see through [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo), by name and interactivity.
 
 #### Syntax
 
@@ -507,17 +547,18 @@ public void SetRendererInfo(string rendererName, bool isInteractive)
 | Name | Type | Description |
 |------|------|-------------|
 | `rendererName` | `string` | The renderer name, such as `Server`, `Static`, or `WebAssembly`. |
-| `isInteractive` | `bool` | Whether the renderer is interactive. |
+| `isInteractive` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the renderer is interactive; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentException` | *rendererName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetRendererInfo
 
-Sets the [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.rendererinfo) used when components read [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo).
+Sets the renderer that components see through [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo).
 
 #### Syntax
 
@@ -529,17 +570,18 @@ public void SetRendererInfo(Microsoft.AspNetCore.Components.RendererInfo rendere
 
 | Name | Type | Description |
 |------|------|-------------|
-| `rendererInfo` | `Microsoft.AspNetCore.Components.RendererInfo` | The renderer info to apply. |
+| `rendererInfo` | `Microsoft.AspNetCore.Components.RendererInfo` | The renderer information to apply. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentNullException` | *rendererInfo* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetTimeProvider
 
-Replaces the [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) visible to components rendered by bUnit.
+Replaces the [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) that components rendered by bUnit receive.
 
 #### Syntax
 
@@ -551,18 +593,22 @@ public void SetTimeProvider(System.TimeProvider timeProvider)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `timeProvider` | `System.TimeProvider` | The clock to inject. |
+| `timeProvider` | `System.TimeProvider` | The clock to give components, such as a `FakeTimeProvider`. |
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+| `ArgumentNullException` | *timeProvider* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) has not run. |
+
+#### Remarks
+
+Components that already injected the clock see the change, because they hold a forwarding provider.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetup <Badge color="blue">Override</Badge>
 
-Instantiates the `BunitContext` in `Loose` and registers the test
-host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
+Creates the `BunitContext` in `Loose` mode, starts the test host, and registers the host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
 
 #### Syntax
 
@@ -572,15 +618,12 @@ public override void TestSetup()
 
 #### Remarks
 
-With MSTest, use [TestInitialize].
-With NUnit, use [SetUp].
-With xUnit, good luck: https://xunit.net/docs/shared-context
-This method calls [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync) synchronously.
+Blocks on [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync). Call it from `[TestInitialize]` in MSTest or `[SetUp]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetup
 
-Instantiates the `BunitContext` with the specified JSInterop mode and registers the test host
-as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
+Creates the `BunitContext` with the specified JavaScript interop mode, starts the test host, and registers the host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
 
 #### Syntax
 
@@ -592,12 +635,15 @@ public void TestSetup(Bunit.JSRuntimeMode jsRuntimeMode)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `jsRuntimeMode` | `Bunit.JSRuntimeMode` | The bUnit JSInterop mode for this test. |
+| `jsRuntimeMode` | `Bunit.JSRuntimeMode` | One of the enumeration values that specifies how bUnit handles JavaScript calls that were not set up. |
+
+#### Remarks
+
+Blocks on [BlazorBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testsetupasync).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="blue">Override</Badge>
 
-Instantiates the `BunitContext` in `Loose` and registers the test
-host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
+Asynchronously creates the `BunitContext` in `Loose` mode, starts the test host, and registers the host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
 
 #### Syntax
 
@@ -608,17 +654,16 @@ public override System.Threading.Tasks.Task TestSetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that completes when the bUnit context and test host are ready.
 
 #### Remarks
 
-With MSTest, use [TestInitialize] with async Task return type.
-With NUnit, use [SetUp] with async Task return type.
-With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an `async Task``[TestInitialize]` method in MSTest or `[SetUp]` method in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync
 
-Instantiates the `BunitContext` with the specified JSInterop mode and registers the test host
-as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
+Asynchronously creates the `BunitContext` with the specified JavaScript interop mode, starts the test host, and registers the host as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
 
 #### Syntax
 
@@ -630,16 +675,20 @@ public System.Threading.Tasks.Task TestSetupAsync(Bunit.JSRuntimeMode jsRuntimeM
 
 | Name | Type | Description |
 |------|------|-------------|
-| `jsRuntimeMode` | `Bunit.JSRuntimeMode` | The bUnit JSInterop mode for this test. |
+| `jsRuntimeMode` | `Bunit.JSRuntimeMode` | One of the enumeration values that specifies how bUnit handles JavaScript calls that were not set up. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
 A task that completes when the bUnit context and test host are ready.
 
+#### Remarks
+
+Any context left from a previous test is disposed first.
+
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDown <Badge color="blue">Override</Badge>
 
-Disposes the `BunitContext`.
+Stops the test host and disposes the `BunitContext`.
 
 #### Syntax
 
@@ -649,14 +698,12 @@ public override void TestTearDown()
 
 #### Remarks
 
-With MSTest, use [TestCleanup].
-With NUnit, use [TearDown].
-With xUnit, good luck: https://xunit.net/docs/shared-context
-This method calls [BlazorBreakdanceTestBase.TestTearDownAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testteardownasync) synchronously.
+Blocks on [BlazorBreakdanceTestBase.TestTearDownAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#testteardownasync). Call it from `[TestCleanup]` in MSTest or `[TearDown]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDownAsync <Badge color="blue">Override</Badge>
 
-Disposes the `BunitContext`.
+Asynchronously stops the test host and disposes the `BunitContext`.
 
 #### Syntax
 
@@ -667,10 +714,10 @@ public override System.Threading.Tasks.Task TestTearDownAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous teardown.
 
 #### Remarks
 
-With MSTest, use [TestCleanup] with async Task return type.
-With NUnit, use [TearDown] with async Task return type.
-With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an `async Task``[TestCleanup]` method in MSTest or `[TearDown]` method in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 

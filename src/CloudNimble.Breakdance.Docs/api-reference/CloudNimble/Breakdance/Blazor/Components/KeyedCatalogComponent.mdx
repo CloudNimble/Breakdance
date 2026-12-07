@@ -1,6 +1,6 @@
 ---
 title: KeyedCatalogComponent
-description: "A probe component that injects a keyed service so a vendor can assert keyed DI through Breakdance and bUnit."
+description: "Represents a probe component that resolves a keyed service, so component vendors can verify keyed dependency injection through Breakdance and bUnit."
 icon: code-branch
 keywords: ['KeyedCatalogComponent', 'CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent<TService>', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
 ---
@@ -21,11 +21,15 @@ CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent<TService>
 
 ## Summary
 
-A probe component that injects a keyed service so a vendor can assert keyed DI through Breakdance and bUnit.
+Represents a probe component that resolves a keyed service, so component vendors can verify keyed dependency injection through Breakdance and bUnit.
+
+## Remarks
+
+The component renders `catalog` when the service resolves and `missing` otherwise.
 
 ## Type Parameters
 
-- `TService` - The keyed service type to inject.
+- `TService` - The type of the keyed service to resolve.
 
 ## Examples
 
@@ -33,7 +37,7 @@ A probe component that injects a keyed service so a vendor can assert keyed DI t
 TestSetup();
 BUnitTestContext.Services.AddKeyedSingleton<MyCatalog>(KeyedCatalogComponent<MyCatalog>.ServiceKey);
 var cut = Render<KeyedCatalogComponent<MyCatalog>>();
-cut.Instance.Catalog != null;
+cut.Instance.Catalog.Should().NotBeNull();
 ```
 
 ## Constructors
@@ -50,7 +54,7 @@ public KeyedCatalogComponent()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Catalog
 
-The keyed service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when the key is not registered.
+Gets the keyed service resolved during initialization.
 
 #### Syntax
 
@@ -61,10 +65,11 @@ public TService Catalog { get; private set; }
 #### Property Value
 
 Type: `TService?`
+The service registered under [KeyedCatalogComponent`1.ServiceKey](/api-reference/CloudNimble/Breakdance/Blazor/Components/KeyedCatalogComponent#servicekey), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when none is registered.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Services
 
-The service provider used to resolve the keyed catalog.
+Gets or sets the service provider used to resolve the keyed service.
 
 #### Syntax
 
@@ -75,4 +80,5 @@ public System.IServiceProvider Services { get; set; }
 #### Property Value
 
 Type: `System.IServiceProvider`
+The injected [IServiceProvider](/api-reference/System/IServiceProvider).
 

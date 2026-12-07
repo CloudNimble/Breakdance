@@ -1,5 +1,23 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+Override the class-wide settings once, then call the factories and helpers from each test:
 
-Describe how to use `BreakdanceRoslynTestBase` here.
+| Member | Use it to |
+|---|---|
+| `GetReferences()` | Add the assemblies the code under test needs. The default is `RuntimeReferences` |
+| `LanguageVersion` | Set the C# version for the class. The default is `LanguageVersion.Latest` |
+| `ConfigureTest(test)` | Apply further settings to every test the factories create |
+| `CreateAnalyzerTest`, `CreateCodeFixTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `RunGenerator` | Run one generator and read its sources, diagnostics, and steps |
+| `VerifyGeneratorCaching` | Fail when an edit makes a named step or an output recompute |
+| `VerifyAnalyzerRunsWithoutWorkspacesAsync`, `VerifyGeneratorRunsWithoutWorkspaces` | Fail when the analyzer or generator needs an assembly the command-line compiler doesn't load |
+| `VerifyExportAttributes`, `VerifyGeneratedCodeIsMarked`, `VerifyGeneratorStopsWhenCancelled` | Check export attributes, generated-code markers, and cancellation |
 
+```csharp
+public override IEnumerable<MetadataReference> GetReferences() =>
+    base.GetReferences().Append(MetadataReference.CreateFromFile(typeof(MyLibraryType).Assembly.Location));
+
+[TestMethod]
+public void Generator_Caches() =>
+    VerifyGeneratorCaching(new MyGenerator(), "class A { void M() { } }", "class A { void M() { int x = 1; } }", ["Names"]);
+```
+
+See [Testing analyzers and source generators](/guides/roslyn) for each member in context.

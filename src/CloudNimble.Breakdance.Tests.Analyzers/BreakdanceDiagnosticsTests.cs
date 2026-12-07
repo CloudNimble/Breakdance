@@ -88,6 +88,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK2100 Breakdance.EntryPoint, Microsoft.Testing.Platform entry points",
                 "BREAK3000 Breakdance.PublicApi, Opt-in values",
                 "BREAK3001 Breakdance.PublicApi, Opt-in values",
+                "BREAK3002 Breakdance.PublicApi, Opt-in values",
                 "BREAK3100 Breakdance.PublicApi, Attribute forms",
                 "BREAK3101 Breakdance.PublicApi, Attribute forms",
                 "BREAK4000 Breakdance.Http, Requests",
@@ -101,7 +102,8 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK5103 Breakdance.Usage, Blazor",
                 "BREAK5104 Breakdance.Usage, Blazor",
                 "BREAK5105 Breakdance.Usage, Blazor",
-                "BREAK7001 Breakdance.Lifecycle, Obsolete members");
+                "BREAK7001 Breakdance.Lifecycle, Obsolete members",
+                "BREAK7002 Breakdance.Lifecycle, Obsolete members");
         }
 
         [TestMethod]

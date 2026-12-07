@@ -8,16 +8,19 @@ namespace Microsoft.Extensions.DependencyInjection
 {
 
     /// <summary>
-    /// 
+    /// Provides methods that write <see cref="ServiceDescriptor"/> lists as readable logs. This class cannot be inherited.
     /// </summary>
     public static class ServiceDescriptorExtensions
     {
 
         /// <summary>
-        /// 
+        /// Writes a list of service descriptors as aligned columns, one line per descriptor.
         /// </summary>
-        /// <param name="list"></param>
-        /// <returns></returns>
+        /// <param name="list">The descriptors to write, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The lifetime, service type, implementation type, and implementation factory of each descriptor, or an empty string when
+        /// <paramref name="list"/> is <see langword="null"/> or empty.
+        /// </returns>
         internal static string ToDetailedString(this List<ServiceDescriptor> list)
         {
             if (list == null || list.Count == 0)
@@ -41,10 +44,13 @@ namespace Microsoft.Extensions.DependencyInjection
         }
 
         /// <summary>
-        /// 
+        /// Writes an implementation factory as text.
         /// </summary>
-        /// <param name="func"></param>
-        /// <returns></returns>
+        /// <param name="func">The factory, or <see langword="null"/>.</param>
+        /// <returns>
+        /// The text of an expression that refers to the factory, or <c>None</c> when <paramref name="func"/> is
+        /// <see langword="null"/>.
+        /// </returns>
         private static string FuncToString(Func<IServiceProvider, object> func)
         {
             if (func == null)
@@ -56,11 +62,13 @@ namespace Microsoft.Extensions.DependencyInjection
         }
 
         /// <summary>
-        /// 
+        /// Creates a composite format item that pads an argument to a fixed width.
         /// </summary>
-        /// <param name="index"></param>
-        /// <param name="spacing"></param>
-        /// <returns></returns>
+        /// <param name="index">The zero-based index of the argument to format.</param>
+        /// <param name="spacing">The width to pad to; a negative width left-aligns the argument.</param>
+        /// <returns>
+        /// The format item, such as <c>{0, -20}</c>.
+        /// </returns>
         private static string GetFormatString(int index, int spacing)
         {
             var test = $"{{{index}, {spacing}}}";

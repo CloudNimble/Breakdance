@@ -1,6 +1,6 @@
 ---
 title: VariableResolver
-description: "Resolves `{{variable}}` placeholders in .http file content."
+description: "Substitutes `{{variable}}` references in .http file text. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['VariableResolver', 'CloudNimble.Breakdance.DotHttp.VariableResolver', 'CloudNimble.Breakdance.DotHttp', 'class']
@@ -20,12 +20,13 @@ CloudNimble.Breakdance.DotHttp.VariableResolver
 
 ## Summary
 
-Resolves `{{variable}}` placeholders in .http file content.
+Substitutes `{{variable}}` references in .http file text. This class cannot be inherited.
 
 ## Remarks
 
-Supports simple variables, dynamic variables ($datetime, $randomInt, etc.),
-and response references for request chaining per the Microsoft .http file specification.
+The resolver substitutes simple variables and the dynamic variables of the Microsoft .http file specification,
+such as `$datetime`, `$randomInt`, and `$guid`. It detects response references but leaves resolving them
+to [ResponseCapture](/api-reference/CloudNimble/Breakdance/DotHttp/ResponseCapture). Variable names are case-sensitive.
 
 ## Examples
 
@@ -61,7 +62,7 @@ public Object()
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Clear
 
-Clears all stored variables.
+Removes every variable that has been set.
 
 #### Syntax
 
@@ -135,7 +136,7 @@ Type: `int`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResponseReferenceNames
 
-Extracts all response reference names from the input.
+Gets the names of the requests that a string's response references point to.
 
 #### Syntax
 
@@ -147,12 +148,12 @@ public System.Collections.Generic.HashSet<string> GetResponseReferenceNames(stri
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string. |
+| `input` | `string` | The text to search. |
 
 #### Returns
 
 Type: `System.Collections.Generic.HashSet<string>`
-Set of request names that are referenced.
+A set of the referenced request names, which is empty when *input* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or has no references.
 
 #### Examples
 
@@ -179,7 +180,7 @@ Type: `System.Type`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetVariableNames
 
-Extracts all variable names from the input string.
+Gets the names of the simple `{{variable}}` references in a string.
 
 #### Syntax
 
@@ -191,12 +192,13 @@ public System.Collections.Generic.HashSet<string> GetVariableNames(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string. |
+| `input` | `string` | The text to search. |
 
 #### Returns
 
 Type: `System.Collections.Generic.HashSet<string>`
-Set of variable names found.
+A set of the variable names, which is empty when *input* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or has no references.
+Dynamic variables and response references are not included.
 
 #### Examples
 
@@ -209,7 +211,7 @@ var names = resolver.GetVariableNames(input);
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HasResponseReferences
 
-Checks if a string contains response references (`{{name.response.*}}`).
+Determines whether a string contains a response reference, such as `{{name.response.body.$.path}}`.
 
 #### Syntax
 
@@ -221,12 +223,12 @@ public bool HasResponseReferences(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string to check. |
+| `input` | `string` | The text to check. |
 
 #### Returns
 
 Type: `bool`
-True if response references are present.
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if *input* contains a response reference; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Examples
 
@@ -238,7 +240,7 @@ var hasRefs = resolver.HasResponseReferences("Bearer {{login.response.body.$.tok
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HasUnresolvedVariables
 
-Checks if a string contains any unresolved variable references.
+Determines whether a string still contains any variable, dynamic variable, or response reference.
 
 #### Syntax
 
@@ -250,12 +252,12 @@ public bool HasUnresolvedVariables(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string to check. |
+| `input` | `string` | The text to check, usually the output of [VariableResolver.Resolve](/api-reference/CloudNimble/Breakdance/DotHttp/VariableResolver#resolve). |
 
 #### Returns
 
 Type: `bool`
-True if unresolved variables remain.
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if *input* contains an unresolved reference; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Examples
 
@@ -304,7 +306,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Resolve
 
-Resolves all variable references in the input string.
+Substitutes the dynamic variables, then the simple variables, in a string.
 
 #### Syntax
 
@@ -316,12 +318,13 @@ public string Resolve(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string containing `{{variable}}` placeholders. |
+| `input` | `string` | The text, which may contain `{{variable}}` references. |
 
 #### Returns
 
 Type: `string`
-The resolved string with variables replaced.
+The text with its references substituted, or *input* unchanged when it is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty.
+A variable that has not been set is left as written.
 
 #### Examples
 
@@ -334,7 +337,7 @@ var result = resolver.Resolve("GET {{baseUrl}}/users");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResolveDynamicVariables
 
-Resolves dynamic variables like $datetime, $randomInt, $timestamp, etc.
+Substitutes the dynamic variables, such as `{{$datetime}}`, `{{$randomInt}}`, and `{{$timestamp}}`, in a string.
 
 #### Syntax
 
@@ -346,12 +349,13 @@ public string ResolveDynamicVariables(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string. |
+| `input` | `string` | The text to resolve. |
 
 #### Returns
 
 Type: `string`
-The resolved string.
+The text with its dynamic variables substituted, or *input* unchanged when it is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty.
+An unknown dynamic variable is left as written.
 
 #### Examples
 
@@ -363,7 +367,7 @@ var result = resolver.ResolveDynamicVariables("ID: {{$guid}}");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResolveSimpleVariables
 
-Resolves simple `{{variable}}` placeholders.
+Substitutes the simple `{{variable}}` references in a string.
 
 #### Syntax
 
@@ -375,12 +379,13 @@ public string ResolveSimpleVariables(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string. |
+| `input` | `string` | The text to resolve. |
 
 #### Returns
 
 Type: `string`
-The resolved string.
+The text with its variables substituted, or *input* unchanged when it is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty.
+A variable that has not been set is left as written.
 
 #### Examples
 
@@ -393,7 +398,7 @@ var result = resolver.ResolveSimpleVariables("Hello, {{name}}!");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetVariable
 
-Sets a variable value for resolution.
+Sets the value of a variable, replacing any earlier value.
 
 #### Syntax
 
@@ -405,8 +410,8 @@ public void SetVariable(string name, string value)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | The variable name (without @ prefix or {{}} wrapper). |
-| `value` | `string` | The variable value. |
+| `name` | `string` | The case-sensitive variable name, without the `@` prefix or the `{{ }}` braces. |
+| `value` | `string` | The value to substitute for the variable. |
 
 #### Examples
 
@@ -417,7 +422,7 @@ resolver.SetVariable("baseUrl", "https://api.example.com");
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetVariables
 
-Sets multiple variables at once.
+Sets the values of several variables, replacing any earlier values.
 
 #### Syntax
 
@@ -429,7 +434,7 @@ public void SetVariables(System.Collections.Generic.IDictionary<string, string> 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `variables` | `System.Collections.Generic.IDictionary<string, string>` | Dictionary of variable names and values. |
+| `variables` | `System.Collections.Generic.IDictionary<string, string>` | The variable values keyed by name, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to set nothing. |
 
 #### Examples
 

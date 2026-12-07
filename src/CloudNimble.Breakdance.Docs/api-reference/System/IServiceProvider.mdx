@@ -31,7 +31,7 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/system.iser
 
 <Note>Extension method from `Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IServiceProviderExtensions`</Note>
 
-Get all registered [ServiceDescriptor](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.servicedescriptor)ServiceDescriptors&lt;/see&gt; for a given container.
+Gets the service descriptors registered in a container.
 
 #### Syntax
 
@@ -43,19 +43,30 @@ public static System.Collections.Generic.Dictionary<System.Type, Microsoft.Exten
 
 | Name | Type | Description |
 |------|------|-------------|
-| `provider` | `System.IServiceProvider` | - |
+| `provider` | `System.IServiceProvider` | The [ServiceProvider](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovider) or service scope to inspect. |
 
 #### Returns
 
 Type: `System.Collections.Generic.Dictionary<System.Type, Microsoft.Extensions.DependencyInjection.ServiceDescriptor>`
+A dictionary that maps each service type to the last [ServiceDescriptor](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.servicedescriptor) registered for it.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *provider* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `NotSupportedException` | *provider* is neither a [ServiceProvider](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovider) nor one of its scopes. |
 
 #### Remarks
 
-Taken from https://stackoverflow.com/a/60529530/403765
+The descriptors are read from the container's private state through reflection. Adapted from
+[this Stack Overflow answer](https://stackoverflow.com/a/60529530/403765).
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetContainerContentsLog <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IServiceProviderExtensions`</Note>
+
+Gets a log of the services registered in a container, one line per service.
 
 #### Syntax
 
@@ -67,9 +78,18 @@ public static string GetContainerContentsLog(System.IServiceProvider provider)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `provider` | `System.IServiceProvider` | - |
+| `provider` | `System.IServiceProvider` | The [ServiceProvider](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovider) or service scope to inspect. |
 
 #### Returns
 
 Type: `string`
+The lifetime, service type, implementation type, and implementation factory of each service, or an empty string when
+none is registered.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *provider* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `NotSupportedException` | *provider* is neither a [ServiceProvider](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovider) nor one of its scopes. |
 

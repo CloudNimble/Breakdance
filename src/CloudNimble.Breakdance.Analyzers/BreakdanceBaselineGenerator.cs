@@ -213,7 +213,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="compilation">The compilation being generated for.</param>
         /// <param name="startupObject">The project's own StartupObject, captured before the takeover, or an empty string.</param>
-        /// <returns>The C# statements that end the generated Main, or <see langword="null"/>.</returns>
+        /// <returns>
+        /// The C# statements that end the generated Main, or <see langword="null"/>.
+        /// </returns>
         /// <remarks>
         /// The project's own StartupObject decides which type's Main runs, as the compiler would have. Without one, the single
         /// Main in the compilation is used; more than one would have been CS0017, so none is chosen. Top-level statements
@@ -292,7 +294,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <param name="publicApiReferences">The referenced assemblies marked with <c>BreakdancePublicApi</c>; each gets a writer.</param>
         /// <param name="properties">The MSBuild properties the build integration exposed to the compiler.</param>
         /// <param name="forwardToOriginalMain">The statements that end the VSTest Main, or <see langword="null"/> to return 0.</param>
-        /// <returns>The C# source.</returns>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
         /// <remarks>
         /// A generator cannot see another generator's output, nor its own, so the Public API writers are emitted here and called
         /// directly instead of being discovered by their <c>[BreakdanceBaseline]</c> attribute. The attribute is still emitted,
@@ -408,8 +412,12 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="method">The method marked with the generator attribute.</param>
         /// <param name="perTfm">Whether the method runs for every target framework, or only the default one.</param>
-        /// <returns>The display name and the C# expression that calls the method.</returns>
-        /// <remarks>Arguments are matched by name; see <see cref="BaselineMethodParameters"/>.</remarks>
+        /// <returns>
+        /// The display name and the C# expression that calls the method.
+        /// </returns>
+        /// <remarks>
+        /// Arguments are matched by name; see <see cref="BaselineMethodParameters"/>.
+        /// </remarks>
         private static GeneratorCall? DescribeGenerator(IMethodSymbol method, bool perTfm)
         {
             // BreakdanceBaselineAnalyzer reports the methods the generated code cannot call (BREAK1000, BREAK1100, BREAK1101).
@@ -434,8 +442,12 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="compilation">The compilation being generated for.</param>
         /// <param name="properties">The MSBuild properties the build integration exposed to the compiler.</param>
-        /// <returns>Each distinct <c>Name Version</c> on its own line, or an empty string.</returns>
-        /// <remarks>VSTest projects never run on Microsoft.Testing.Platform, so they are exempt.</remarks>
+        /// <returns>
+        /// Each distinct <c>Name Version</c> on its own line, or an empty string.
+        /// </returns>
+        /// <remarks>
+        /// VSTest projects never run on Microsoft.Testing.Platform, so they are exempt.
+        /// </remarks>
         private static string FindMtpV1References(Compilation compilation, BuildProperties properties)
         {
             if (!properties.IsTestingPlatform)
@@ -460,7 +472,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="compilation">The compilation being generated for.</param>
         /// <param name="properties">The MSBuild properties the build integration exposed to the compiler.</param>
-        /// <returns>The end of the message, or <see langword="null"/> when the StartupObject is fine or Breakdance did not replace it.</returns>
+        /// <returns>
+        /// The end of the message, or <see langword="null"/> when the StartupObject is fine or Breakdance did not replace it.
+        /// </returns>
         private static string? FindStartupObjectProblem(Compilation compilation, BuildProperties properties)
         {
             if (!properties.EntryPointEnabled || string.IsNullOrWhiteSpace(properties.OriginalStartupObject))
@@ -481,7 +495,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Gets the name reflection finds a type by, such as <c>Consumer.Outer+Inner</c> for a nested type.
         /// </summary>
         /// <param name="type">The type.</param>
-        /// <returns>The namespace, the containing types joined with <c>+</c>, and the type's metadata name.</returns>
+        /// <returns>
+        /// The namespace, the containing types joined with <c>+</c>, and the type's metadata name.
+        /// </returns>
         private static string GetMetadataName(INamedTypeSymbol type)
         {
             if (type.ContainingType is { } containingType)
@@ -495,11 +511,13 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
-        /// Whether a method can be a C# entry point: static, named Main (or <c>&lt;Main&gt;$</c> for top-level statements),
+        /// Determines whether a method can be a C# entry point: static, named Main (or <c>&lt;Main&gt;$</c> for top-level statements),
         /// and taking nothing or the argument array.
         /// </summary>
         /// <param name="method">The method to check.</param>
-        /// <returns><see langword="true"/> when the method has an entry point's shape.</returns>
+        /// <returns>
+        /// <see langword="true"/> if the method has an entry point's shape; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsEntryPointShape(IMethodSymbol method) =>
             method.IsStatic && method.Name is MainMethodName or TopLevelMainMethodName && method.Parameters.Length <= 1;
 
@@ -507,7 +525,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Reads <c>PerTfm</c> from a <c>[BreakdanceBaseline]</c> usage.
         /// </summary>
         /// <param name="attributes">The matching attributes on the method (at most one; the attribute disallows repeats).</param>
-        /// <returns>The named argument's value, or <see langword="false"/> when it is not set.</returns>
+        /// <returns>
+        /// The named argument's value, or <see langword="false"/> when it is not set.
+        /// </returns>
         private static bool ReadPerTfm(ImmutableArray<AttributeData> attributes)
         {
             foreach (var attribute in attributes)

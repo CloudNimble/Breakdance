@@ -33,10 +33,12 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Public Methods
 
         /// <summary>
-        /// Whether a target framework moniker names .NET Framework.
+        /// Determines whether a target framework moniker names .NET Framework.
         /// </summary>
         /// <param name="moniker">The short moniker, such as <c>net48</c>, <c>net10.0</c>, or <c>netstandard2.0</c>.</param>
-        /// <returns><see langword="true"/> for .NET Framework monikers such as <c>net48</c> and <c>net472</c>.</returns>
+        /// <returns>
+        /// <see langword="true"/> for .NET Framework monikers such as <c>net48</c> and <c>net472</c>; otherwise, <see langword="false"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// IsNetFramework("net48");          // true
@@ -66,7 +68,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// single-TFM projects.
         /// </param>
         /// <param name="targetFramework">The <c>TargetFramework</c> being built, used when <paramref name="targetFrameworks"/> is empty.</param>
-        /// <returns>The moniker that runs the generators that are not per-TFM, or an empty string when nothing is known.</returns>
+        /// <returns>
+        /// The moniker that runs the generators that are not per-TFM, or an empty string when nothing is known.
+        /// </returns>
         /// <example>
         /// <code>
         /// Resolve("net10.0", "net48;net10.0;net11.0", "net48"); // "net10.0"
@@ -110,7 +114,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="targetFrameworks">The monikers, separated by commas or semicolons (<c>BreakdanceTargetFrameworks</c>).</param>
         /// <param name="targetFramework">The <c>TargetFramework</c> being built, used when <paramref name="targetFrameworks"/> is empty.</param>
-        /// <returns>The trimmed monikers, or an empty list when neither property is set.</returns>
+        /// <returns>
+        /// The trimmed monikers, or an empty list when neither property is set.
+        /// </returns>
         internal static List<string> ParseTargetFrameworks(string? targetFrameworks, string? targetFramework)
         {
             var frameworks = new List<string>();
@@ -139,7 +145,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// -1 = unknown) and a version.
         /// </summary>
         /// <param name="moniker">The moniker, such as <c>net10.0</c>, <c>netstandard2.0</c>, or <c>net48</c>.</param>
-        /// <returns>The family and version.</returns>
+        /// <returns>
+        /// The family and version.
+        /// </returns>
         private static (int Family, Version Version) Rank(string moniker)
         {
             var tfm = moniker.ToLowerInvariant();
@@ -176,7 +184,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Parses <c>10.0</c> into a version, or returns 0.0 when it is not a version.
         /// </summary>
         /// <param name="value">The dotted version text.</param>
-        /// <returns>The version.</returns>
+        /// <returns>
+        /// The version.
+        /// </returns>
         private static Version ParseDotted(string value) =>
             Version.TryParse(value.IndexOf('.') >= 0 ? value : value + ".0", out var version) ? version : new Version(0, 0);
 
@@ -184,7 +194,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Parses a .NET Framework version written without dots, such as <c>48</c> or <c>472</c>, into 4.8 or 4.7.2.
         /// </summary>
         /// <param name="value">The digits.</param>
-        /// <returns>The version.</returns>
+        /// <returns>
+        /// The version.
+        /// </returns>
         private static Version ParseUndotted(string value) => ParseDotted(string.Join(".", value.ToCharArray()));
 
         #endregion

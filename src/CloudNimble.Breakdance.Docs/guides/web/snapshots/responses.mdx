@@ -363,7 +363,10 @@ If you're upgrading from an earlier version of Breakdance, the following classes
 | `TestCacheDelegatingHandlerBase` | `ResponseSnapshotHandlerBase` |
 | `ResponseFilesPath` property | `ResponseSnapshotsPath` property |
 
-The old class names are still available but marked as `[Obsolete]` and will be removed in a future major version.
+<Warning>
+  The `TestCache*` classes and the `ResponseFilesPath` property are obsolete. They still compile, with a `CS0618`
+  warning, and will be removed in a future major version. Use the `ResponseSnapshot*` classes in the table instead.
+</Warning>
 
 ## Related Resources
 

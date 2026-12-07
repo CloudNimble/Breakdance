@@ -4,13 +4,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
 {
 
     /// <summary>
-    /// One network request captured from the Starling session.
+    /// Represents one network request captured from the Starling session. This class cannot be inherited.
     /// </summary>
-    /// <param name="Url">Request URL.</param>
-    /// <param name="Method">HTTP method.</param>
-    /// <param name="StatusCode">Response status, when the request completed.</param>
-    /// <param name="Duration">Time to completion.</param>
-    /// <param name="Error">Transport or CORS error, when the request failed.</param>
+    /// <param name="Url">The URL of the request.</param>
+    /// <param name="Method">The HTTP method of the request.</param>
+    /// <param name="StatusCode">The HTTP status code of the response, or <see langword="null"/> if the request did not complete.</param>
+    /// <param name="Duration">The time the request took to complete.</param>
+    /// <param name="Error">The transport or CORS error, or <see langword="null"/> if the request did not fail.</param>
     public sealed record BrowserNetworkEntry(string Url, string Method, int? StatusCode, TimeSpan Duration, string? Error);
 
 }

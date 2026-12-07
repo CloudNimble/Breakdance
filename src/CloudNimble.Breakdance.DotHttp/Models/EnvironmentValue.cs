@@ -2,7 +2,7 @@ namespace CloudNimble.Breakdance.DotHttp.Models
 {
 
     /// <summary>
-    /// Represents a value in the environment configuration.
+    /// Represents one variable value in an <c>http-client.env.json</c> file.
     /// </summary>
     /// <example>
     /// <code>
@@ -20,7 +20,8 @@ namespace CloudNimble.Breakdance.DotHttp.Models
     /// </code>
     /// </example>
     /// <remarks>
-    /// Can be a simple string or a provider-based secret reference (AspnetUserSecrets, AzureKeyVault, etc.).
+    /// A value is either a plain string or a reference to a secret held by a provider such as
+    /// <c>AspnetUserSecrets</c> or <c>AzureKeyVault</c>.
     /// </remarks>
     public class EnvironmentValue
     {
@@ -28,34 +29,46 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         #region Properties
 
         /// <summary>
-        /// Gets a value indicating whether this is a provider-based secret.
+        /// Gets a value that indicates whether the value is a provider-based secret.
         /// </summary>
-        /// <remarks>
-        /// Returns true when <see cref="Provider"/> is not null or empty.
-        /// </remarks>
+        /// <value>
+        /// <see langword="true"/> if <see cref="Provider"/> is set to a non-whitespace string; otherwise, <see langword="false"/>.
+        /// </value>
         public bool IsSecret => !string.IsNullOrWhiteSpace(Provider);
 
         /// <summary>
-        /// Gets or sets the provider type for secret resolution.
+        /// Gets or sets the provider that resolves the secret.
         /// </summary>
+        /// <value>
+        /// The provider name, or <see langword="null"/> for a plain string value.
+        /// </value>
         /// <remarks>
-        /// Supported providers include "AspnetUserSecrets", "AzureKeyVault", and "Encrypted".
+        /// Supported providers include <c>AspnetUserSecrets</c>, <c>AzureKeyVault</c>, and <c>Encrypted</c>.
         /// </remarks>
         public string Provider { get; set; }
 
         /// <summary>
-        /// Gets or sets the Azure resource ID for the AzureKeyVault provider.
+        /// Gets or sets the Azure resource ID of the key vault that holds the secret.
         /// </summary>
+        /// <value>
+        /// The resource ID, used only by the <c>AzureKeyVault</c> provider.
+        /// </value>
         public string ResourceId { get; set; }
 
         /// <summary>
-        /// Gets or sets the secret name for provider-based values.
+        /// Gets or sets the name of the secret to look up.
         /// </summary>
+        /// <value>
+        /// The secret name, used only when <see cref="Provider"/> is set.
+        /// </value>
         public string SecretName { get; set; }
 
         /// <summary>
-        /// Gets or sets the simple string value when not using a provider.
+        /// Gets or sets the plain string value.
         /// </summary>
+        /// <value>
+        /// The value, used only when <see cref="Provider"/> is not set.
+        /// </value>
         public string Value { get; set; }
 
         #endregion
@@ -63,10 +76,12 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         #region Public Methods
 
         /// <summary>
-        /// Creates an <see cref="EnvironmentValue"/> from a simple string.
+        /// Creates an <see cref="EnvironmentValue"/> that holds a plain string.
         /// </summary>
-        /// <param name="value">The string value.</param>
-        /// <returns>A new <see cref="EnvironmentValue"/> with the specified value.</returns>
+        /// <param name="value">The string value of the variable.</param>
+        /// <returns>
+        /// A new instance whose <see cref="Value"/> is <paramref name="value"/>.
+        /// </returns>
         public static EnvironmentValue FromString(string value)
         {
             return new EnvironmentValue { Value = value };

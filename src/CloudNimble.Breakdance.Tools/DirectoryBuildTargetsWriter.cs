@@ -9,9 +9,9 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// Adds, updates, or removes the Breakdance block in a solution's <c>Directory.Build.targets</c>. When baselines are generated
-    /// with <c>-p:BreakdanceGenerate=true</c>, as <c>dotnet breakdance generate</c> does in VSTest mode, the block keeps test
-    /// projects that do not use Breakdance from running their tests. VSTest mode still builds them.
+    /// Provides methods that add, update, or remove the Breakdance block in a solution's <c>Directory.Build.targets</c>. This class
+    /// cannot be inherited. When baselines are generated with <c>-p:BreakdanceGenerate=true</c>, as <c>dotnet breakdance generate</c>
+    /// does in VSTest mode, the block keeps test projects that do not use Breakdance from running their tests. VSTest mode still builds them.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -34,17 +34,17 @@ namespace CloudNimble.Breakdance.Tools
         #region Fields
 
         /// <summary>
-        /// The <c>Label</c> of the Breakdance <c>PropertyGroup</c>, which identifies the block to replace or remove.
+        /// Specifies the <c>Label</c> of the Breakdance <c>PropertyGroup</c>, which identifies the block to replace or remove.
         /// </summary>
         public const string BlockLabel = "Breakdance";
 
         /// <summary>
-        /// The file name MSBuild looks for in a project's folder and its parents.
+        /// Specifies the file name MSBuild looks for in a project's folder and its parents.
         /// </summary>
         public const string FileName = "Directory.Build.targets";
 
         /// <summary>
-        /// The Breakdance block, indented for a direct child of <c>Project</c>.
+        /// Specifies the Breakdance block, indented for a direct child of <c>Project</c>.
         /// </summary>
         private const string Block = """
                 <PropertyGroup Label="Breakdance" Condition="'$(BreakdanceGenerate)' == 'true' and '$(BreakdanceImported)' != 'true'">
@@ -61,7 +61,7 @@ namespace CloudNimble.Breakdance.Tools
             """;
 
         /// <summary>
-        /// The indentation of a direct child of <c>Project</c>.
+        /// Specifies the indentation of a direct child of <c>Project</c>.
         /// </summary>
         private const string Indent = "    ";
 
@@ -73,11 +73,19 @@ namespace CloudNimble.Breakdance.Tools
         /// Removes the Breakdance block from the <c>Directory.Build.targets</c> in a folder, and deletes the file when nothing else
         /// is left in it.
         /// </summary>
-        /// <param name="folder">The folder, normally the solution's.</param>
-        /// <returns>What was done to the file; <see cref="DirectoryBuildTargetsChange.Unchanged"/> when there was no block.</returns>
-        /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
-        /// <exception cref="XmlException">The existing file is not well-formed XML.</exception>
-        /// <exception cref="InvalidOperationException">The existing file's root element is not <c>Project</c>.</exception>
+        /// <param name="folder">The folder that holds the file, normally the solution's.</param>
+        /// <returns>
+        /// One of the enumeration values that specifies what was done to the file; <see cref="DirectoryBuildTargetsChange.Unchanged"/> when there was no block.
+        /// </returns>
+        /// <exception cref="DirectoryNotFoundException">
+        /// The folder does not exist.
+        /// </exception>
+        /// <exception cref="XmlException">
+        /// The existing file is not well-formed XML.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The existing file's root element is not <c>Project</c>.
+        /// </exception>
         /// <example>
         /// <code>
         /// var change = DirectoryBuildTargetsWriter.Remove(Path.GetDirectoryName(solutionPath));
@@ -120,11 +128,19 @@ namespace CloudNimble.Breakdance.Tools
         /// Adds the Breakdance block to the <c>Directory.Build.targets</c> in a folder, creating the file when needed, or replaces
         /// an older block.
         /// </summary>
-        /// <param name="folder">The folder, normally the solution's.</param>
-        /// <returns>What was done to the file.</returns>
-        /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
-        /// <exception cref="XmlException">The existing file is not well-formed XML.</exception>
-        /// <exception cref="InvalidOperationException">The existing file's root element is not <c>Project</c>.</exception>
+        /// <param name="folder">The folder that holds the file, normally the solution's.</param>
+        /// <returns>
+        /// One of the enumeration values that specifies what was done to the file.
+        /// </returns>
+        /// <exception cref="DirectoryNotFoundException">
+        /// The folder does not exist.
+        /// </exception>
+        /// <exception cref="XmlException">
+        /// The existing file is not well-formed XML.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The existing file's root element is not <c>Project</c>.
+        /// </exception>
         /// <example>
         /// <code>
         /// var change = DirectoryBuildTargetsWriter.Write(Path.GetDirectoryName(solutionPath));
@@ -173,7 +189,9 @@ namespace CloudNimble.Breakdance.Tools
         /// Creates the Breakdance block in the file's MSBuild namespace.
         /// </summary>
         /// <param name="ns">The namespace of the file's <c>Project</c> element; none in SDK-style files.</param>
-        /// <returns>The <c>PropertyGroup</c> element.</returns>
+        /// <returns>
+        /// The <c>PropertyGroup</c> element.
+        /// </returns>
         private static XElement CreateBlock(XNamespace ns)
         {
             var block = XElement.Parse(Block.Trim().ReplaceLineEndings(Environment.NewLine), LoadOptions.PreserveWhitespace);
@@ -189,16 +207,22 @@ namespace CloudNimble.Breakdance.Tools
         /// Finds the Breakdance block among the project's direct children.
         /// </summary>
         /// <param name="root">The <c>Project</c> element.</param>
-        /// <returns>The block, or <see langword="null"/> when there is none.</returns>
+        /// <returns>
+        /// The block, or <see langword="null"/> when there is none.
+        /// </returns>
         private static XElement FindBlock(XElement root) =>
             root.Elements(root.Name.Namespace + "PropertyGroup").FirstOrDefault(element => (string)element.Attribute("Label") == BlockLabel);
 
         /// <summary>
         /// Gets the <c>Directory.Build.targets</c> path in a folder after checking that the folder exists.
         /// </summary>
-        /// <param name="folder">The folder.</param>
-        /// <returns>The file path.</returns>
-        /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
+        /// <param name="folder">The folder to check.</param>
+        /// <returns>
+        /// The path of <c>Directory.Build.targets</c> in the folder.
+        /// </returns>
+        /// <exception cref="DirectoryNotFoundException">
+        /// The folder does not exist.
+        /// </exception>
         private static string GetPath(string folder)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -214,10 +238,16 @@ namespace CloudNimble.Breakdance.Tools
         /// <summary>
         /// Loads an existing <c>Directory.Build.targets</c>, keeping its whitespace.
         /// </summary>
-        /// <param name="path">The file path.</param>
-        /// <returns>The document and its <c>Project</c> element.</returns>
-        /// <exception cref="XmlException">The file is not well-formed XML.</exception>
-        /// <exception cref="InvalidOperationException">The root element is not <c>Project</c>.</exception>
+        /// <param name="path">The path of the file.</param>
+        /// <returns>
+        /// The document and its <c>Project</c> element.
+        /// </returns>
+        /// <exception cref="XmlException">
+        /// The file is not well-formed XML.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The root element is not <c>Project</c>.
+        /// </exception>
         private static (XDocument Document, XElement Root) Load(string path)
         {
             var document = XDocument.Load(path, LoadOptions.PreserveWhitespace);
@@ -232,8 +262,10 @@ namespace CloudNimble.Breakdance.Tools
         /// <summary>
         /// Gets an element's XML without whitespace between nodes or line-ending differences, to compare blocks.
         /// </summary>
-        /// <param name="element">The element.</param>
-        /// <returns>The normalized XML.</returns>
+        /// <param name="element">The element to normalize.</param>
+        /// <returns>
+        /// The normalized XML.
+        /// </returns>
         private static string Normalize(XElement element)
         {
             var copy = new XElement(element);
@@ -248,8 +280,8 @@ namespace CloudNimble.Breakdance.Tools
         /// <summary>
         /// Saves the document as UTF-8 without a byte order mark, with an XML declaration only when it had one.
         /// </summary>
-        /// <param name="document">The document.</param>
-        /// <param name="path">The file path.</param>
+        /// <param name="document">The document to save.</param>
+        /// <param name="path">The path of the file.</param>
         private static void Save(XDocument document, string path)
         {
             using var writer = XmlWriter.Create(path, new XmlWriterSettings

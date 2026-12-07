@@ -1,5 +1,9 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Considerations
-
-Document considerations for `BreakdanceRoslynTestBase` here.
-
+- The base class keeps no per-test state: each factory call returns a new test object, and its settings are virtual
+  members, not settable properties. Tests can run in parallel on one instance, as NUnit runs a fixture by default.
+- `RuntimeReferences` is the framework the tests run on, so a test running on .NET 11 compiles against .NET 11. A test
+  that must compile against another framework sets `ReferenceAssemblies` on the test object itself.
+- `VerifyGeneratorCaching` compiles one source file and replaces it with the edit.
+- The Workspaces checks cover only the code paths the source reaches, and the analyzer type needs a public
+  parameterless constructor.
+- `VerifyGeneratorStopsWhenCancelled` measures time. Run such tests without parallelism and give `allowed` room.
+- Visual Basic isn't supported.

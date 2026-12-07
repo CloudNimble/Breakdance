@@ -21,10 +21,6 @@
 		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" BreakdancePublicApi="Assembly" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
-	</ItemGroup>
-
 	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.*" />
 	</ItemGroup>

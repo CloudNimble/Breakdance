@@ -6,7 +6,8 @@ namespace CloudNimble.Breakdance.Roslyn
 {
 
     /// <summary>
-    /// An additional file, such as an <c>AdditionalFiles</c> item in a project, held in memory for a generator test.
+    /// Represents an additional file, such as a project's <c>AdditionalFiles</c> item, held in memory for a generator test.
+    /// This class cannot be inherited.
     /// </summary>
     /// <remarks>
     /// A generator's <c>AdditionalTextsProvider</c> treats a file as unchanged only while the driver keeps the same instance, so
@@ -31,10 +32,10 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Constructors
 
         /// <summary>
-        /// Creates an additional file.
+        /// Initializes a new instance of the <see cref="InMemoryAdditionalText"/> class with the specified path and text.
         /// </summary>
-        /// <param name="path">The file's path, as the generator sees it.</param>
-        /// <param name="text">The file's text.</param>
+        /// <param name="path">The path of the file, as the generator sees it.</param>
+        /// <param name="text">The text of the file.</param>
         public InMemoryAdditionalText(string path, string text)
         {
             Path = path;

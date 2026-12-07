@@ -6,7 +6,8 @@ namespace CloudNimble.Breakdance.Roslyn
 {
 
     /// <summary>
-    /// Gives a generator driver MSBuild properties as global options, with no options for individual files.
+    /// Provides a generator driver with MSBuild properties as global options, and no options for individual files.
+    /// This class cannot be inherited.
     /// </summary>
     internal sealed class BuildPropertyOptionsProvider : AnalyzerConfigOptionsProvider
     {
@@ -21,7 +22,7 @@ namespace CloudNimble.Breakdance.Roslyn
         #region Constructors
 
         /// <summary>
-        /// Creates a provider for MSBuild property names and values.
+        /// Initializes a new instance of the <see cref="BuildPropertyOptionsProvider"/> class with the specified MSBuild properties.
         /// </summary>
         /// <param name="buildProperties">The MSBuild property names, without the <c>build_property.</c> prefix, and their values.</param>
         public BuildPropertyOptionsProvider(IReadOnlyDictionary<string, string> buildProperties)

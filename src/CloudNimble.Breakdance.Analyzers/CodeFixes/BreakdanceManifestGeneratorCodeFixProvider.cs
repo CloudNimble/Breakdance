@@ -89,7 +89,9 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// <param name="document">The document that contains the attribute.</param>
         /// <param name="name">The attribute's name.</param>
         /// <param name="cancellationToken">A token that cancels the replacement.</param>
-        /// <returns>The document with the attribute replaced.</returns>
+        /// <returns>
+        /// The document with the attribute replaced.
+        /// </returns>
         private static async Task<Document> ReplaceAsync(Document document, NameSyntax name, CancellationToken cancellationToken)
         {
             var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);

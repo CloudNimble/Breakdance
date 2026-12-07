@@ -2,34 +2,34 @@ namespace CloudNimble.Breakdance.Tools
 {
 
     /// <summary>
-    /// What <see cref="DirectoryBuildTargetsWriter.Write(string)"/> or <see cref="DirectoryBuildTargetsWriter.Remove(string)"/> did to
-    /// the <c>Directory.Build.targets</c> file.
+    /// Specifies what <see cref="DirectoryBuildTargetsWriter.Write(string)"/> or <see cref="DirectoryBuildTargetsWriter.Remove(string)"/>
+    /// did to the <c>Directory.Build.targets</c> file.
     /// </summary>
     public enum DirectoryBuildTargetsChange
     {
 
         /// <summary>
-        /// The file did not exist and was created with the Breakdance block.
+        /// A new file, created because none existed, that holds the Breakdance block.
         /// </summary>
         Created,
 
         /// <summary>
-        /// The file existed and the Breakdance block was added or replaced.
+        /// An existing file to which the Breakdance block was added, or in which it was replaced.
         /// </summary>
         Updated,
 
         /// <summary>
-        /// The file already had the current Breakdance block, or, when removing, had no Breakdance block.
+        /// A file left as it was, because it already had the current Breakdance block or, when removing, had none.
         /// </summary>
         Unchanged,
 
         /// <summary>
-        /// The Breakdance block was removed and the rest of the file was kept.
+        /// A file from which the Breakdance block was removed, with the rest of its content kept.
         /// </summary>
         Removed,
 
         /// <summary>
-        /// The Breakdance block was removed and the file, which held nothing else, was deleted.
+        /// A file that was deleted, because it held nothing but the Breakdance block that was removed.
         /// </summary>
         Deleted,
 

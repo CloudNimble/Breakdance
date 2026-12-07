@@ -1,6 +1,10 @@
-# Summary
+`CloudNimble.Breakdance.Blazor` tests Razor components without a browser. `BlazorBreakdanceTestBase` hosts bUnit on
+Breakdance's `IHost`, so a component under test resolves the same services as the rest of your tests.
+`BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer and returns the static server-rendered HTML.
+To drive a live interactive circuit, use `CloudNimble.Breakdance.Blazor.Headless` instead.
 
-`CloudNimble.Breakdance.Blazor` hosts bUnit on Breakdance's `IHost` for isolated Razor component tests, and
-`BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer for static SSR. Live Interactive Server
-circuits live in the sibling `Breakdance.Blazor.Interactive` package.
-
+| You want to test | Use |
+|---|---|
+| One component in isolation, including `@onclick` and parameters | `BlazorBreakdanceTestBase` |
+| The HTML a Blazor Web App renders for a route | `BlazorWebAppBreakdanceTestBase` |
+| Typing, clicking, and hover on a live Interactive Server page | `BlazorHeadlessBreakdanceTestBase` |

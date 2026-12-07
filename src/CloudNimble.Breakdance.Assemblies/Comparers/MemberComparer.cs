@@ -12,9 +12,13 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Legacy class used to compare members.
+    /// Compares the members of a type so a Public API report lists them in a stable order. This class cannot be inherited.
     /// </summary>
-    /// <remarks>Should be rewritten or eliminated at our earliest possible convenience.</remarks>
+    /// <remarks>
+    /// Members are ordered by kind (fields, constructors, properties, events, methods, then nested types), then with members of
+    /// base types before members of derived types, then by name, and then by parameter count and parameter types. This is a
+    /// legacy class that is expected to be rewritten or removed.
+    /// </remarks>
     public sealed class MemberComparer : IComparer, IComparer<object>
     {
 
@@ -28,7 +32,7 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Constructors
 
         /// <summary>
-        /// 
+        /// Initializes the order in which member kinds are listed.
         /// </summary>
         static MemberComparer()
         {
@@ -47,9 +51,9 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// 
+        /// Initializes a new instance of the <see cref="MemberComparer"/> class for the members of the specified type.
         /// </summary>
-        /// <param name="type"></param>
+        /// <param name="type">The type whose members, including inherited members, are compared.</param>
         public MemberComparer(Type type)
         {
             hash = new Hashtable();
@@ -64,22 +68,31 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Methods
 
         /// <summary>
-        /// 
+        /// Compares two members passed as objects.
         /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
-        /// <returns></returns>
+        /// <param name="x">The first <see cref="MemberInfo"/> to compare.</param>
+        /// <param name="y">The second <see cref="MemberInfo"/> to compare.</param>
+        /// <returns>
+        /// A negative number if <paramref name="x"/> sorts before <paramref name="y"/>, zero if they sort together, or a positive
+        /// number if <paramref name="x"/> sorts after <paramref name="y"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidCastException"><paramref name="x"/> or <paramref name="y"/> is not a <see cref="MemberInfo"/>.</exception>
         public int Compare(object x, object y)
         {
             return Compare((MemberInfo)x, (MemberInfo)y);
         }
 
         /// <summary>
-        /// 
+        /// Compares two members.
         /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
-        /// <returns></returns>
+        /// <param name="x">The first member to compare.</param>
+        /// <param name="y">The second member to compare.</param>
+        /// <returns>
+        /// A negative number if <paramref name="x"/> sorts before <paramref name="y"/>, zero if they sort together, or a positive
+        /// number if <paramref name="x"/> sorts after <paramref name="y"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
         public int Compare(MemberInfo x, MemberInfo y)
         {
             Ensure.ArgumentNotNull(x, nameof(x));

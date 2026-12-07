@@ -104,12 +104,15 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Private Methods
 
         /// <summary>
-        /// Whether an operation calls, or makes a delegate from, a method that registers Breakdance.
+        /// Determines whether an operation calls, or makes a delegate from, a method that registers Breakdance.
         /// </summary>
         /// <param name="operation">An invocation or a method reference.</param>
         /// <param name="containingSymbol">The member the operation is in.</param>
         /// <param name="hook">The generated <c>BreakdanceForMtp</c> class.</param>
-        /// <returns><see langword="true"/> for <c>AddSelfRegisteredExtensions</c>, and for <c>BreakdanceForMtp.AddExtensions</c> outside <c>SelfRegisteredExtensions</c>.</returns>
+        /// <returns>
+        /// <see langword="true"/> for <c>AddSelfRegisteredExtensions</c>, and for <c>BreakdanceForMtp.AddExtensions</c> outside
+        /// <c>SelfRegisteredExtensions</c>; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool Registers(IOperation operation, ISymbol containingSymbol, INamedTypeSymbol hook)
         {
             var method = operation switch

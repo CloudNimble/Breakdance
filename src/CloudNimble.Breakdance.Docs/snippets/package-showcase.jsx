@@ -36,6 +36,21 @@ export const PackageShowcase = () => {
       name: 'Breakdance.Blazor',
       description: 'Blazor component testing with bUnit integration',
       icon: '🔥'
+    },
+    {
+      name: 'Breakdance.AspNetCore.Headless',
+      description: 'Drive a live Kestrel host from a test: type, click, and take screenshots',
+      icon: '🖱️'
+    },
+    {
+      name: 'Breakdance.Blazor.Headless',
+      description: 'Drive a live Blazor Interactive Server circuit from a test',
+      icon: '🖥️'
+    },
+    {
+      name: 'Breakdance.Roslyn',
+      description: 'Analyzer, code fix, and source generator tests without the boilerplate',
+      icon: '🧬'
     }
   ];
 

@@ -16,8 +16,8 @@ namespace CloudNimble.Breakdance.Blazor
 {
 
     /// <summary>
-    /// A base class for bUnit tests of Blazor components that hosts a <see cref="BunitContext"/> on top of
-    /// <see cref="BreakdanceTestBase"/>'s <see cref="IHost"/>.
+    /// Provides a base for bUnit tests of Blazor components that hosts a <see cref="BunitContext"/> on top of the
+    /// <see cref="IHost"/> from <see cref="BreakdanceTestBase"/>.
     /// </summary>
     /// <example>
     /// <code>
@@ -25,10 +25,10 @@ namespace CloudNimble.Breakdance.Blazor
     /// public class CounterTests : BlazorBreakdanceTestBase
     /// {
     ///     [TestInitialize]
-    ///     public Task SetupAsync() => TestSetupAsync();
+    ///     public Task SetupAsync() =&gt; TestSetupAsync();
     ///
     ///     [TestCleanup]
-    ///     public Task TearDownAsync() => TestTearDownAsync();
+    ///     public Task TearDownAsync() =&gt; TestTearDownAsync();
     ///
     ///     [TestMethod]
     ///     public void Counter_RendersTheHeading()
@@ -66,36 +66,60 @@ namespace CloudNimble.Breakdance.Blazor
         #region Properties
 
         /// <summary>
-        /// The bUnit <see cref="BunitContext"/> for the currently executing test, or <see langword="null"/> before
-        /// <see cref="TestSetupAsync()"/> and after teardown.
+        /// Gets the bUnit context for the current test.
         /// </summary>
+        /// <value>
+        /// The <see cref="BunitContext"/>, or <see langword="null"/> before <see cref="TestSetupAsync()"/> and after teardown.
+        /// </value>
         public BunitContext? BUnitTestContext { get; private set; }
 
         /// <summary>
-        /// The bUnit JSInterop for the currently executing test.
+        /// Gets the bUnit JavaScript interop for the current test.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <value>
+        /// The <see cref="BunitJSInterop"/> of <see cref="BUnitTestContext"/>, used to set up and verify JavaScript calls.
+        /// </value>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public BunitJSInterop JSInterop => RequireBunitContext().JSInterop;
 
         /// <summary>
-        /// The latest captured navigation, or throws when nothing has been navigated since setup.
+        /// Gets the most recent navigation captured since setup.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run, or no navigation has been recorded.</exception>
+        /// <value>
+        /// The first entry of <see cref="NavigationHistory"/>.
+        /// </value>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// -or-
+        /// No navigation has been recorded.
+        /// </exception>
         public NavigationHistory LastNavigation =>
             NavigationHistory.FirstOrDefault()
             ?? throw new InvalidOperationException("No navigation has been recorded. Call NavigateTo or Refresh first.");
 
         /// <summary>
-        /// The bUnit <see cref="NavigationManager"/> for the currently executing test.
+        /// Gets the bUnit <see cref="NavigationManager"/> for the current test.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <value>
+        /// The <see cref="BunitNavigationManager"/> registered in <see cref="BUnitTestContext"/>.
+        /// </value>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public BunitNavigationManager Navigation =>
             RequireBunitContext().Services.GetRequiredService<BunitNavigationManager>();
 
         /// <summary>
-        /// The captured navigation history. The first entry is the latest navigation.
+        /// Gets the navigations captured since setup.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <value>
+        /// The captured navigations, latest first.
+        /// </value>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public IReadOnlyCollection<NavigationHistory> NavigationHistory => Navigation.History;
 
         #endregion
@@ -103,9 +127,8 @@ namespace CloudNimble.Breakdance.Blazor
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="BlazorBreakdanceTestBase"/> and registers factories that resolve bUnit's
-        /// <see cref="IJSRuntime"/> and the test <see cref="TimeProvider"/> from the host once
-        /// <see cref="TestSetupAsync()"/> has run.
+        /// Initializes a new instance of the <see cref="BlazorBreakdanceTestBase"/> class and registers factories on the test host that
+        /// resolve the bUnit <see cref="IJSRuntime"/> and the test <see cref="TimeProvider"/> once <see cref="TestSetupAsync()"/> has run.
         /// </summary>
         public BlazorBreakdanceTestBase()
         {
@@ -121,18 +144,39 @@ namespace CloudNimble.Breakdance.Blazor
         #region Public Methods
 
         /// <summary>
-        /// Adds bUnit's authentication and authorization fakes and returns the context that controls them.
+        /// Adds the bUnit authentication and authorization test doubles and returns the context that controls them.
         /// </summary>
-        /// <returns>The bUnit authorization context, initially unauthenticated.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <returns>
+        /// The bUnit authorization context, initially unauthenticated.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public BunitAuthorizationContext AddAuthorization() => RequireBunitContext().AddAuthorization();
 
         /// <summary>
-        /// Adds bUnit's authentication fakes and authorizes a user that carries the supplied claims.
+        /// Adds the bUnit authentication and authorization test doubles and authorizes a user that carries the specified claims.
         /// </summary>
-        /// <param name="claims">The claims to attach to the authenticated user. Role claims are also applied with <see cref="BunitAuthorizationContext.SetRoles(string[])"/>.</param>
-        /// <returns>The bUnit authorization context.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="claims">The claims of the authenticated user. Role claims are also applied with <see cref="BunitAuthorizationContext.SetRoles(string[])"/>.</param>
+        /// <returns>
+        /// The bUnit authorization context, authorized as the user.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="claims"/> is <see langword="null"/>.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
+        /// <example>
+        /// <code>
+        /// AddAuthorization([new Claim(ClaimTypes.Name, "ada"), new Claim(ClaimTypes.Role, "Admin")]);
+        /// var cut = Render&lt;AdminPanel&gt;();
+        /// </code>
+        /// </example>
+        /// <remarks>
+        /// The user name comes from the <see cref="ClaimTypes.Name"/> claim, then the <see cref="ClaimTypes.NameIdentifier"/> claim, and is
+        /// <c>BreakdanceTests</c> when neither is present.
+        /// </remarks>
         public BunitAuthorizationContext AddAuthorization(IEnumerable<Claim> claims)
         {
             ArgumentNullException.ThrowIfNull(claims);
@@ -161,19 +205,28 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Adds bUnit's <see cref="PersistentComponentState"/> test double so prerendered state can be seeded and asserted.
+        /// Adds the bUnit <see cref="PersistentComponentState"/> test double, so prerendered state can be seeded and asserted.
         /// </summary>
-        /// <returns>The bUnit persistent component state.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <returns>
+        /// The bUnit persistent component state.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public BunitPersistentComponentState AddPersistentComponentState() =>
             RequireBunitContext().AddBunitPersistentComponentState();
 
         /// <summary>
-        /// Get the keyed service of type <typeparamref name="T"/> from the bUnit container, falling back to the test host.
+        /// Gets the keyed service of type <typeparamref name="T"/> from the bUnit container, falling back to the test host.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The key of the service to get.</param>
-        /// <returns>A service object of type <typeparamref name="T"/>, or <see langword="null"/> if none is registered.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the service was registered with.</param>
+        /// <returns>
+        /// The registered service, or <see langword="null"/> if neither container registers one.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="key"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
         public override T GetKeyedService<T>(string key) where T : class
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -191,11 +244,16 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Get the keyed services of type <typeparamref name="T"/> from the bUnit container, falling back to the test host.
+        /// Gets the keyed services of type <typeparamref name="T"/> from the bUnit container, falling back to the test host when bUnit registers none.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The key of the services to get.</param>
-        /// <returns>An <see cref="IEnumerable{T}"/> of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the services were registered with.</param>
+        /// <returns>
+        /// The registered services, or an empty sequence if neither container registers any.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="key"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
         public override IEnumerable<T> GetKeyedServices<T>(string key) where T : class
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -213,19 +271,22 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Get service of type <typeparamref name="T"/> from the bUnit container, falling back to the test host.
+        /// Gets the service of type <typeparamref name="T"/> from the bUnit container, falling back to the test host.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>A service object of type <typeparamref name="T"/>, or <see langword="null"/> if none is registered.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered service, or <see langword="null"/> if neither container registers one.
+        /// </returns>
         public override T GetService<T>() where T : class =>
             BUnitTestContext?.Services.GetService<T>() ?? base.GetService<T>();
 
         /// <summary>
-        /// Get services of type <typeparamref name="T"/> from the bUnit container, falling back to the test host when
-        /// bUnit has no registration of that type.
+        /// Gets all services of type <typeparamref name="T"/> from the bUnit container, falling back to the test host when bUnit registers none.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>An enumeration of services of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered services, or an empty sequence if neither container registers any.
+        /// </returns>
         public override IEnumerable<T> GetServices<T>() where T : class
         {
             if (BUnitTestContext is not null)
@@ -241,20 +302,29 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Navigates with enhanced navigation (<see cref="NavigationOptions.ForceLoad"/> is <see langword="false"/>),
+        /// Navigates to <paramref name="uri"/> with enhanced navigation (<see cref="NavigationOptions.ForceLoad"/> is <see langword="false"/>),
         /// the Blazor Web App default.
         /// </summary>
         /// <param name="uri">The destination URI.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="uri"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void NavigateTo(string uri) => NavigateTo(uri, forceLoad: false);
 
         /// <summary>
-        /// Navigates to <paramref name="uri"/>. Pass <paramref name="forceLoad"/> as <see langword="true"/> to bypass
-        /// enhanced navigation and force a full-page load.
+        /// Navigates to <paramref name="uri"/>, optionally bypassing enhanced navigation with a full-page load.
         /// </summary>
         /// <param name="uri">The destination URI.</param>
-        /// <param name="forceLoad">When <see langword="true"/>, bypasses enhanced navigation.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="forceLoad"><see langword="true"/> to bypass enhanced navigation and force a full-page load; otherwise, <see langword="false"/>.</param>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="uri"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void NavigateTo(string uri, bool forceLoad)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(uri);
@@ -263,11 +333,16 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Navigates to <paramref name="uri"/> with the specified <see cref="NavigationOptions"/>.
+        /// Navigates to <paramref name="uri"/> with the specified navigation options.
         /// </summary>
         /// <param name="uri">The destination URI.</param>
-        /// <param name="options">Force-load, replace-history, and history-entry state for this navigation.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="options">The force-load, replace-history, and history-entry state settings for the navigation.</param>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="uri"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void NavigateTo(string uri, NavigationOptions options)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(uri);
@@ -276,17 +351,20 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Signals that the current location was not found, using bUnit's <see cref="NavigationManager"/>.
+        /// Signals through the bUnit <see cref="NavigationManager"/> that the current location was not found.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void NotFound() => Navigation.NotFound();
 
         /// <summary>
-        /// Refreshes the current URI. <see cref="NavigationManager.Refresh(bool)"/> always force-loads and replaces
-        /// the current history entry; the <paramref name="forceLoad"/> argument is accepted for API parity.
+        /// Refreshes the current URI, replacing the current history entry.
         /// </summary>
-        /// <param name="forceLoad">Accepted for parity with <see cref="NavigationManager.Refresh(bool)"/>. The runtime always force-loads.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="forceLoad">A value accepted for parity with <see cref="NavigationManager.Refresh(bool)"/>. The runtime always force-loads.</param>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void Refresh(bool forceLoad = false)
         {
             Navigation.Refresh(forceLoad);
@@ -294,11 +372,18 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Renders a component of type <typeparamref name="TComponent"/> inside the current <see cref="BunitContext"/>.
+        /// Renders a component of type <typeparamref name="TComponent"/> in the current <see cref="BunitContext"/>.
         /// </summary>
-        /// <typeparam name="TComponent">The component type to render.</typeparam>
-        /// <returns>The rendered component.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <typeparam name="TComponent">The type of component to render.</typeparam>
+        /// <returns>
+        /// The rendered component.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
+        /// <remarks>
+        /// Unless the test has called <see cref="SetRendererInfo(RendererInfo)"/>, components see an interactive <c>Server</c> renderer.
+        /// </remarks>
         public IRenderedComponent<TComponent> Render<TComponent>()
             where TComponent : IComponent
         {
@@ -310,10 +395,19 @@ namespace CloudNimble.Breakdance.Blazor
         /// <summary>
         /// Renders a component of type <typeparamref name="TComponent"/> with the specified parameters.
         /// </summary>
-        /// <typeparam name="TComponent">The component type to render.</typeparam>
-        /// <param name="parameterBuilder">The type-safe parameter builder.</param>
-        /// <returns>The rendered component.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <typeparam name="TComponent">The type of component to render.</typeparam>
+        /// <param name="parameterBuilder">A delegate that sets the component's parameters through a type-safe builder.</param>
+        /// <returns>
+        /// The rendered component.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
+        /// <example>
+        /// <code>
+        /// var cut = Render&lt;Counter&gt;(parameters =&gt; parameters.Add(p =&gt; p.IncrementAmount, 5));
+        /// </code>
+        /// </example>
         public IRenderedComponent<TComponent> Render<TComponent>(Action<ComponentParameterCollectionBuilder<TComponent>> parameterBuilder)
             where TComponent : IComponent
         {
@@ -323,11 +417,16 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Sets the <see cref="RendererInfo"/> used when components read <see cref="ComponentBase.RendererInfo"/>.
+        /// Sets the renderer that components see through <see cref="ComponentBase.RendererInfo"/>, by name and interactivity.
         /// </summary>
         /// <param name="rendererName">The renderer name, such as <c>Server</c>, <c>Static</c>, or <c>WebAssembly</c>.</param>
-        /// <param name="isInteractive">Whether the renderer is interactive.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="isInteractive"><see langword="true"/> if the renderer is interactive; otherwise, <see langword="false"/>.</param>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="rendererName"/> is <see langword="null"/>, empty, or white space.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void SetRendererInfo(string rendererName, bool isInteractive)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(rendererName);
@@ -336,10 +435,15 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Sets the <see cref="RendererInfo"/> used when components read <see cref="ComponentBase.RendererInfo"/>.
+        /// Sets the renderer that components see through <see cref="ComponentBase.RendererInfo"/>.
         /// </summary>
-        /// <param name="rendererInfo">The renderer info to apply.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="rendererInfo">The renderer information to apply.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="rendererInfo"/> is <see langword="null"/>.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public void SetRendererInfo(RendererInfo rendererInfo)
         {
             ArgumentNullException.ThrowIfNull(rendererInfo);
@@ -348,10 +452,18 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Replaces the <see cref="TimeProvider"/> visible to components rendered by bUnit.
+        /// Replaces the <see cref="TimeProvider"/> that components rendered by bUnit receive.
         /// </summary>
-        /// <param name="timeProvider">The clock to inject.</param>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <param name="timeProvider">The clock to give components, such as a <c>FakeTimeProvider</c>.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="timeProvider"/> is <see langword="null"/>.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
+        /// <remarks>
+        /// Components that already injected the clock see the change, because they hold a forwarding provider.
+        /// </remarks>
         public void SetTimeProvider(TimeProvider timeProvider)
         {
             ArgumentNullException.ThrowIfNull(timeProvider);
@@ -360,42 +472,46 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Instantiates the <see cref="BunitContext"/> in <see cref="JSRuntimeMode.Loose"/> and registers the test
-        /// host as bUnit's fallback <see cref="IServiceProvider"/>.
+        /// Creates the <see cref="BunitContext"/> in <see cref="JSRuntimeMode.Loose"/> mode, starts the test host, and registers the host as bUnit's fallback <see cref="IServiceProvider"/>.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestInitialize].
-        /// With NUnit, use [SetUp].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="TestSetupAsync()"/> synchronously.
+        /// Blocks on <see cref="TestSetupAsync()"/>. Call it from <c>[TestInitialize]</c> in MSTest or <c>[SetUp]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override void TestSetup() => TestSetupAsync().GetAwaiter().GetResult();
 
         /// <summary>
-        /// Instantiates the <see cref="BunitContext"/> with the specified JSInterop mode and registers the test host
-        /// as bUnit's fallback <see cref="IServiceProvider"/>.
+        /// Creates the <see cref="BunitContext"/> with the specified JavaScript interop mode, starts the test host, and registers the host as bUnit's fallback <see cref="IServiceProvider"/>.
         /// </summary>
-        /// <param name="jsRuntimeMode">The bUnit JSInterop mode for this test.</param>
+        /// <param name="jsRuntimeMode">One of the enumeration values that specifies how bUnit handles JavaScript calls that were not set up.</param>
+        /// <remarks>
+        /// Blocks on <see cref="TestSetupAsync(JSRuntimeMode)"/>.
+        /// </remarks>
         public void TestSetup(JSRuntimeMode jsRuntimeMode) =>
             TestSetupAsync(jsRuntimeMode).GetAwaiter().GetResult();
 
         /// <summary>
-        /// Instantiates the <see cref="BunitContext"/> in <see cref="JSRuntimeMode.Loose"/> and registers the test
-        /// host as bUnit's fallback <see cref="IServiceProvider"/>.
+        /// Asynchronously creates the <see cref="BunitContext"/> in <see cref="JSRuntimeMode.Loose"/> mode, starts the test host, and registers the host as bUnit's fallback <see cref="IServiceProvider"/>.
         /// </summary>
+        /// <returns>
+        /// A task that completes when the bUnit context and test host are ready.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [TestInitialize] with async Task return type.
-        /// With NUnit, use [SetUp] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an <c>async Task</c> <c>[TestInitialize]</c> method in MSTest or <c>[SetUp]</c> method in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override Task TestSetupAsync() => TestSetupAsync(JSRuntimeMode.Loose);
 
         /// <summary>
-        /// Instantiates the <see cref="BunitContext"/> with the specified JSInterop mode and registers the test host
-        /// as bUnit's fallback <see cref="IServiceProvider"/>.
+        /// Asynchronously creates the <see cref="BunitContext"/> with the specified JavaScript interop mode, starts the test host, and registers the host as bUnit's fallback <see cref="IServiceProvider"/>.
         /// </summary>
-        /// <param name="jsRuntimeMode">The bUnit JSInterop mode for this test.</param>
-        /// <returns>A task that completes when the bUnit context and test host are ready.</returns>
+        /// <param name="jsRuntimeMode">One of the enumeration values that specifies how bUnit handles JavaScript calls that were not set up.</param>
+        /// <returns>
+        /// A task that completes when the bUnit context and test host are ready.
+        /// </returns>
+        /// <remarks>
+        /// Any context left from a previous test is disposed first.
+        /// </remarks>
         public async Task TestSetupAsync(JSRuntimeMode jsRuntimeMode)
         {
             await DisposeBunitContextAsync().ConfigureAwait(false);
@@ -411,23 +527,23 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Disposes the <see cref="BunitContext"/>.
+        /// Stops the test host and disposes the <see cref="BunitContext"/>.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestCleanup].
-        /// With NUnit, use [TearDown].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="TestTearDownAsync"/> synchronously.
+        /// Blocks on <see cref="TestTearDownAsync"/>. Call it from <c>[TestCleanup]</c> in MSTest or <c>[TearDown]</c> in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override void TestTearDown() => TestTearDownAsync().GetAwaiter().GetResult();
 
         /// <summary>
-        /// Disposes the <see cref="BunitContext"/>.
+        /// Asynchronously stops the test host and disposes the <see cref="BunitContext"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous teardown.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [TestCleanup] with async Task return type.
-        /// With NUnit, use [TearDown] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an <c>async Task</c> <c>[TestCleanup]</c> method in MSTest or <c>[TearDown]</c> method in NUnit. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">shared context between tests</see>.
         /// </remarks>
         public override async Task TestTearDownAsync()
         {
@@ -440,9 +556,9 @@ namespace CloudNimble.Breakdance.Blazor
         #region Private Methods
 
         /// <summary>
-        /// Removes references to the <see cref="BunitContext"/> and then the test host.
+        /// Releases the <see cref="BunitContext"/> and then the test host.
         /// </summary>
-        /// <param name="disposing">Whether or not we are actively disposing of resources.</param>
+        /// <param name="disposing"><see langword="true"/> to release both managed and unmanaged resources; <see langword="false"/> to release only unmanaged resources.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -457,8 +573,11 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Asynchronously disposes the <see cref="BunitContext"/> and then the test host.
+        /// Asynchronously releases the <see cref="BunitContext"/> and then the test host.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         protected override async ValueTask DisposeAsyncCore()
         {
             await DisposeBunitContextAsync().ConfigureAwait(false);
@@ -466,8 +585,11 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Disposes the current <see cref="BunitContext"/> if one exists.
+        /// Asynchronously disposes the current <see cref="BunitContext"/>, if one exists, and clears the per-test state.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         private async Task DisposeBunitContextAsync()
         {
             if (BUnitTestContext is null)
@@ -482,7 +604,7 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Drains bUnit's renderer dispatcher so <see cref="NavigationHistory"/> reflects a just-issued navigation.
+        /// Drains the bUnit renderer's dispatcher, so <see cref="NavigationHistory"/> includes a navigation that was just issued.
         /// </summary>
         private void FlushNavigation()
         {
@@ -505,10 +627,14 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Returns the current <see cref="BunitContext"/>, or throws if <see cref="TestSetupAsync()"/> has not run.
+        /// Gets the current <see cref="BunitContext"/>, or throws an exception when <see cref="TestSetupAsync()"/> has not run.
         /// </summary>
-        /// <returns>The current bUnit context.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the bUnit context has not been created yet.</exception>
+        /// <returns>
+        /// The current bUnit context.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The bUnit context has not been created.
+        /// </exception>
         private BunitContext RequireBunitContext()
         {
             if (BUnitTestContext is null)
@@ -520,10 +646,14 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Returns bUnit's <see cref="IJSRuntime"/>, or throws if <see cref="TestSetupAsync()"/> has not run.
+        /// Gets the bUnit <see cref="IJSRuntime"/>, or throws an exception when <see cref="TestSetupAsync()"/> has not run.
         /// </summary>
-        /// <returns>The <see cref="IJSRuntime"/> from the current <see cref="BunitContext"/>.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the bUnit context has not been created yet.</exception>
+        /// <returns>
+        /// The JavaScript runtime of the current <see cref="BunitContext"/>.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The bUnit context has not been created.
+        /// </exception>
         private IJSRuntime ResolveBunitJsRuntime()
         {
             if (BUnitTestContext is null)
@@ -539,7 +669,7 @@ namespace CloudNimble.Breakdance.Blazor
         #region Nested Types
 
         /// <summary>
-        /// A <see cref="TimeProvider"/> that forwards to a replaceable inner clock so tests can swap time after setup.
+        /// Provides a <see cref="TimeProvider"/> that forwards to a replaceable inner clock, so tests can swap the clock after setup. This class cannot be inherited.
         /// </summary>
         private sealed class ForwardingTimeProvider : TimeProvider
         {

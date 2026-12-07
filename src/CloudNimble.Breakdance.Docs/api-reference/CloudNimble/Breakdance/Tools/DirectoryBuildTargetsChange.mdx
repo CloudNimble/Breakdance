@@ -1,6 +1,6 @@
 ---
 title: DirectoryBuildTargetsChange
-description: "What [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remov..."
+description: "Specifies what [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWr..."
 icon: list-ol
 tag: "ENUM"
 keywords: ['DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange', 'CloudNimble.Breakdance.Tools', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
@@ -22,18 +22,18 @@ CloudNimble.Breakdance.Tools.DirectoryBuildTargetsChange
 
 ## Summary
 
-What [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remove](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#remove) did to
-the `Directory.Build.targets` file.
+Specifies what [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remove](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#remove)
+did to the `Directory.Build.targets` file.
 
 ## Values
 
 | Name | Value | Description |
 |------|-------|-------------|
-| `Created` | 0 | The file did not exist and was created with the Breakdance block. |
-| `Updated` | 1 | The file existed and the Breakdance block was added or replaced. |
-| `Unchanged` | 2 | The file already had the current Breakdance block, or, when removing, had no Breakdance block. |
-| `Removed` | 3 | The Breakdance block was removed and the rest of the file was kept. |
-| `Deleted` | 4 | The Breakdance block was removed and the file, which held nothing else, was deleted. |
+| `Created` | 0 | A new file, created because none existed, that holds the Breakdance block. |
+| `Updated` | 1 | An existing file to which the Breakdance block was added, or in which it was replaced. |
+| `Unchanged` | 2 | A file left as it was, because it already had the current Breakdance block or, when removing, had none. |
+| `Removed` | 3 | A file from which the Breakdance block was removed, with the rest of its content kept. |
+| `Deleted` | 4 | A file that was deleted, because it held nothing but the Breakdance block that was removed. |
 
 ## Related APIs
 

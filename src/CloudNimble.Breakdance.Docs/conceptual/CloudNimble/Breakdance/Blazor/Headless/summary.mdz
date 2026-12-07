@@ -1,5 +1,15 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.Blazor.Headless` drives a live Blazor Web App on a loopback Kestrel host with the Starling
+headless browser. `BlazorHeadlessBreakdanceTestBase` derives from `AspNetCoreHeadlessBreakdanceTestBase`, picks the
+render mode with `UseClientAssembly<T>(InteractiveMode)`, and waits in setup until that runtime is interactive. Your
+tests then type, click, and assert without managing the browser. `CircuitProbe` and `CircuitAssertions` report what
+the Interactive Server circuit did.
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Blazor.Headless` here.
+Interactive Server is the supported path, and Interactive Auto works on its first visit, which uses a Server circuit.
+Stock .NET 10 and 11 WebAssembly fails fast in Starling; a client rebuilt with `WasmEnableExceptionHandling` set to
+`false` works. The package targets .NET 11. See the [Blazor Headless](/guides/web/blazor-headless) guide.
 
+<Note>
+  Breakdance's analyzers check Headless test classes: `BREAK5100` through `BREAK5105` report a missing
+  `[DoNotParallelize]`, synchronous setup, a missing `TestSetupAsync`, and render-mode settings in the wrong place. See
+  [Usage diagnostics](/breakdance-diagnostics#usage).
+</Note>

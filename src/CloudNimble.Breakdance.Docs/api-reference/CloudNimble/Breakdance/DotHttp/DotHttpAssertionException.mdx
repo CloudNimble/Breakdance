@@ -1,6 +1,6 @@
 ---
 title: DotHttpAssertionException
-description: "Exception thrown when a DotHttp assertion fails."
+description: "The exception that is thrown when an HTTP response fails a [DotHttpAssertions](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions) check."
 icon: file-brackets-curly
 keywords: ['DotHttpAssertionException', 'CloudNimble.Breakdance.DotHttp.DotHttpAssertionException', 'CloudNimble.Breakdance.DotHttp', 'class', 'System.Exception', 'System.Runtime.Serialization.ISerializable']
 ---
@@ -21,12 +21,12 @@ CloudNimble.Breakdance.DotHttp.DotHttpAssertionException
 
 ## Summary
 
-Exception thrown when a DotHttp assertion fails.
+The exception that is thrown when an HTTP response fails a [DotHttpAssertions](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions) check.
 
 ## Remarks
 
-This exception is thrown by [DotHttpAssertions](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions) methods when
-HTTP response validation fails.
+Every [DotHttpAssertions](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions) method throws this exception rather than a test-framework exception,
+so the same assertions work under any test framework.
 
 ## Examples
 

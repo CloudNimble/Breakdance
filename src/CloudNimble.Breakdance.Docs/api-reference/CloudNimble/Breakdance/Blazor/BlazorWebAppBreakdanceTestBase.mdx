@@ -1,6 +1,6 @@
 ---
 title: BlazorWebAppBreakdanceTestBase
-description: "A [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) that maps *TRoot* as the Razor Components root."
+description: "Provides a base for Blazor Web App tests that maps *TRoot* as the Razor Components root."
 icon: code-branch
 keywords: ['BlazorWebAppBreakdanceTestBase', 'CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase<TRoot>', 'CloudNimble.Breakdance.Blazor', 'class', 'CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase']
 ---
@@ -21,7 +21,7 @@ CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase<TRoot>
 
 ## Summary
 
-A [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) that maps *TRoot* as the Razor Components root.
+Provides a base for Blazor Web App tests that maps *TRoot* as the Razor Components root.
 
 ## Type Parameters
 
@@ -37,7 +37,8 @@ public class HomeTests : BlazorWebAppBreakdanceTestBase<WebAppHome> { }
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new instance and maps *TRoot* through [BlazorWebAppBreakdanceTestBase.AddRazorComponents](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#addrazorcomponents).
+Initializes a new instance of the `BlazorWebAppBreakdanceTestBase`1` class and maps *TRoot* through
+[BlazorWebAppBreakdanceTestBase.AddRazorComponents](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#addrazorcomponents) with its defaults.
 
 #### Syntax
 
@@ -61,8 +62,7 @@ public BlazorWebAppBreakdanceTestBase()
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-The [ApplicationName](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationoptions.applicationname) used when the host is built.
-Defaults to the test class assembly name.
+Gets or sets the application name used when the host is built.
 
 #### Syntax
 
@@ -73,13 +73,17 @@ public string ApplicationName { get; set; }
 #### Property Value
 
 Type: `string?`
+The [ApplicationName](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationoptions.applicationname), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the name of the test class's assembly.
+
+#### Remarks
+
+[BlazorWebAppBreakdanceTestBase.AddRazorComponents](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#addrazorcomponents) sets it to the name of the root component's assembly.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BUnitTestContext <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-The bUnit context for the currently executing test, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) before
-[BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) and after teardown.
+Gets the bUnit context for the current test.
 
 #### Syntax
 
@@ -90,12 +94,13 @@ public Bunit.BunitContext BUnitTestContext { get; private set; }
 #### Property Value
 
 Type: `Bunit.BunitContext?`
+The `BunitContext`, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) before [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) and after teardown.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConfigureApp <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Configures the [WebApplication](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplication) after it is built and before it starts.
+Gets or sets the delegate that configures the [WebApplication](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplication) after it is built and before it starts.
 
 #### Syntax
 
@@ -106,12 +111,13 @@ public System.Action<Microsoft.AspNetCore.Builder.WebApplication> ConfigureApp {
 #### Property Value
 
 Type: `System.Action<Microsoft.AspNetCore.Builder.WebApplication>?`
+A delegate that adds middleware and maps endpoints, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave the app unconfigured.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConfigureHost <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Configures the [WebApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationbuilder) before the host is built.
+Gets or sets the delegate that configures the [WebApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplicationbuilder) before the host is built.
 
 #### Syntax
 
@@ -122,12 +128,13 @@ public System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder> Configu
 #### Property Value
 
 Type: `System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>?`
+A delegate that registers services and host settings, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestServer <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-The in-memory [BlazorWebAppBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testserver) after [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync).
+Gets the in-memory server that hosts the app.
 
 #### Syntax
 
@@ -138,6 +145,7 @@ public Microsoft.AspNetCore.TestHost.TestServer TestServer { get; private set; }
 #### Property Value
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer?`
+The [BlazorWebAppBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testserver) after [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync); otherwise, [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
 
 ## Methods
 
@@ -145,7 +153,7 @@ Type: `Microsoft.AspNetCore.TestHost.TestServer?`
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Adds Razor Components services and maps *TRoot* as the Blazor Web App root.
+Registers Razor Components services and maps *TRoot* as the Blazor Web App root.
 
 #### Syntax
 
@@ -157,13 +165,25 @@ public void AddRazorComponents<TRoot>(System.Action<Microsoft.Extensions.Depende
 
 | Name | Type | Description |
 |------|------|-------------|
-| `configureComponents` | `System.Action<Microsoft.Extensions.DependencyInjection.IRazorComponentsBuilder>?` | Optional extra configuration such as interactive render modes. |
-| `configureServices` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>?` | Optional extra service registration. |
-| `configureApp` | `System.Action<Microsoft.AspNetCore.Builder.WebApplication>?` | Optional replacement for the default antiforgery and endpoint pipeline. |
+| `configureComponents` | `System.Action<Microsoft.Extensions.DependencyInjection.IRazorComponentsBuilder>?` | A delegate that adds configuration such as interactive render modes, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `configureServices` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>?` | A delegate that registers more services, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `configureApp` | `System.Action<Microsoft.AspNetCore.Builder.WebApplication>?` | A delegate that replaces the default pipeline of antiforgery plus `MapRazorComponents`, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the default. |
 
 #### Type Parameters
 
-- `TRoot` - The root component, typically an `App` with `@page` routes in its assembly.
+- `TRoot` - The root component, typically an `App` whose assembly contains the `@page` routes.
+
+#### Examples
+
+```csharp
+AddRazorComponents<App>(
+    configureComponents: components => components.AddInteractiveServerComponents(),
+    configureServices: services => services.AddSingleton<IWeatherService, FakeWeatherService>());
+```
+
+#### Remarks
+
+Call it before [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync). The host configuration is added to [BlazorWebAppBreakdanceTestBase.ConfigureHost](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configurehost); the pipeline replaces [BlazorWebAppBreakdanceTestBase.ConfigureApp](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configureapp).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="blue">Override</Badge>
 
@@ -211,7 +231,7 @@ public System.Net.Http.HttpClient GetHttpClient(string routePrefix = "api/tests/
 
 | Name | Type | Description |
 |------|------|-------------|
-| `routePrefix` | `string` | Path appended to [WebApiConstants.Localhost](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#localhost). Defaults to [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
+| `routePrefix` | `string` | The path appended to [WebApiConstants.Localhost](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#localhost) to form the base address. The default is [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
 
 #### Returns
 
@@ -222,7 +242,7 @@ A client whose [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.h
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when the TestServer has not been built yet. |
+| `InvalidOperationException` | [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not built the server. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedService <Badge color="blue">Override</Badge>
 
@@ -268,7 +288,7 @@ Type: `System.Collections.Generic.IEnumerable<T>`
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Creates an [HttpClient](/api-reference/System/Net/Http/HttpClient) aimed at the site root so page requests do not use the Web API route prefix.
+Creates an [HttpClient](/api-reference/System/Net/Http/HttpClient) aimed at the site root, so page requests do not use the Web API route prefix.
 
 #### Syntax
 
@@ -285,7 +305,7 @@ A client whose [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.h
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when the TestServer has not been built yet. |
+| `InvalidOperationException` | [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not built the server. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetService <Badge color="blue">Override</Badge>
 
@@ -319,7 +339,7 @@ Type: `System.Collections.Generic.IEnumerable<T>`
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Configures the running application. The default invokes [BlazorWebAppBreakdanceTestBase.ConfigureApp](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configureapp).
+Configures the built application before it starts. The default invokes [BlazorWebAppBreakdanceTestBase.ConfigureApp](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configureapp).
 
 #### Syntax
 
@@ -337,7 +357,7 @@ protected virtual void OnConfiguringApp(Microsoft.AspNetCore.Builder.WebApplicat
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Configures the host builder. The default invokes [BlazorWebAppBreakdanceTestBase.ConfigureHost](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configurehost).
+Configures the host builder before the host is built. The default invokes [BlazorWebAppBreakdanceTestBase.ConfigureHost](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#configurehost).
 
 #### Syntax
 
@@ -355,8 +375,8 @@ protected virtual void OnConfiguringHost(Microsoft.AspNetCore.Builder.WebApplica
 
 <Note>Inherited from `CloudNimble.Breakdance.Blazor.BlazorWebAppBreakdanceTestBase`</Note>
 
-Renders a component of type *TComponent* inside the current `BunitContext`,
-using the TestServer as bUnit's fallback [IServiceProvider](/api-reference/System/IServiceProvider).
+Renders a component of type *TComponent* in the current `BunitContext`, resolving services the context
+lacks from the server's container.
 
 #### Syntax
 
@@ -371,13 +391,17 @@ The rendered component.
 
 #### Type Parameters
 
-- `TComponent` - The component type to render.
+- `TComponent` - The type of component to render.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not run. |
+
+#### Remarks
+
+Components see an interactive `Server` renderer through [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Render <Badge color="gray">Inherited</Badge>
 
@@ -395,7 +419,7 @@ public Bunit.IRenderedComponent<TComponent> Render<TComponent>(System.Action<Bun
 
 | Name | Type | Description |
 |------|------|-------------|
-| `parameterBuilder` | `System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>>` | The type-safe parameter builder. |
+| `parameterBuilder` | `System.Action<Bunit.ComponentParameterCollectionBuilder<TComponent>>` | A delegate that sets the component's parameters through a type-safe builder. |
 
 #### Returns
 
@@ -404,13 +428,13 @@ The rendered component.
 
 #### Type Parameters
 
-- `TComponent` - The component type to render.
+- `TComponent` - The type of component to render.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | Thrown when [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not run. |
+| `InvalidOperationException` | [BlazorWebAppBreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testsetupasync) has not run. |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="blue">Override</Badge>
 

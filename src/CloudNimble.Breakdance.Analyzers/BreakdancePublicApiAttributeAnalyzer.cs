@@ -108,7 +108,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </summary>
         /// <param name="options">The build properties the Breakdance build integration passes to the compiler.</param>
         /// <param name="compilation">The compilation, used when the build properties are not available.</param>
-        /// <returns>The moniker, such as <c>net48</c>, or <see langword="null"/> when the project targets no .NET Framework version.</returns>
+        /// <returns>
+        /// The moniker, such as <c>net48</c>, or <see langword="null"/> when the project targets no .NET Framework version.
+        /// </returns>
         /// <remarks>
         /// Reads <c>BreakdanceTargetFrameworks</c>, then <c>TargetFramework</c>. Without either, a compilation whose core
         /// library is <c>mscorlib</c> is taken to be .NET Framework.

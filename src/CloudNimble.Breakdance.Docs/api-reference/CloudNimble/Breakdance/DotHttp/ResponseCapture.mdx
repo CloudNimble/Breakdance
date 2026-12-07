@@ -1,6 +1,6 @@
 ---
 title: ResponseCapture
-description: "Captures HTTP responses from named requests for use in request chaining."
+description: "Stores the responses of named requests and resolves the references that chained requests make to them. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['ResponseCapture', 'CloudNimble.Breakdance.DotHttp.ResponseCapture', 'CloudNimble.Breakdance.DotHttp', 'class']
@@ -20,12 +20,15 @@ CloudNimble.Breakdance.DotHttp.ResponseCapture
 
 ## Summary
 
-Captures HTTP responses from named requests for use in request chaining.
+Stores the responses of named requests and resolves the references that chained requests make to them.
+This class cannot be inherited.
 
 ## Remarks
 
-Supports `{{name.response.body.$.path}}` for JSONPath, `{{name.response.body./xpath}}` for XPath,
-and `{{name.response.headers.HeaderName}}` for header extraction.
+A reference takes one of these forms: `{{name.response.body.$.path}}` for a JSONPath query,
+`{{name.response.body./xpath}}` for an XPath query, `{{name.response.body.*}}` for the whole body,
+`{{name.response.headers.HeaderName}}` for a header, and `{{name.request.body...}}` for the request body.
+Request names are matched without regard to case.
 
 ## Examples
 
@@ -62,7 +65,7 @@ public Object()
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CaptureAsync
 
-Captures a response for later reference.
+Asynchronously stores a response so that later requests can reference it.
 
 #### Syntax
 
@@ -74,13 +77,14 @@ public System.Threading.Tasks.Task CaptureAsync(string name, System.Net.Http.Htt
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | The request name (from # @name directive). |
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `requestBody` | `string` | The original request body (for `{{name.request.body}}` references). |
+| `name` | `string` | The request name from its `# @name` directive. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty name stores nothing. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to store. Its body is read, and its response and content headers are copied. |
+| `requestBody` | `string` | The body of the request that produced the response, for `{{name.request.body...}}` references; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous capture.
 
 #### Examples
 
@@ -90,9 +94,13 @@ var response = await httpClient.SendAsync(request);
 await capture.CaptureAsync("createUser", response, requestBodyJson);
 ```
 
+#### Remarks
+
+A second capture under the same name replaces the first.
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Clear
 
-Clears all captured responses.
+Removes every stored response.
 
 #### Syntax
 
@@ -165,7 +173,7 @@ Type: `int`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResponseBody
 
-Gets the captured response body for a named request.
+Gets the stored response body of a named request.
 
 #### Syntax
 
@@ -177,12 +185,12 @@ public string GetResponseBody(string name)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | The request name. |
+| `name` | `string` | The request name, matched without regard to case. |
 
 #### Returns
 
 Type: `string`
-The response body, or null if not captured.
+The response body, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when no response is stored under *name*.
 
 #### Examples
 
@@ -208,7 +216,7 @@ Type: `System.Type`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HasResponse
 
-Checks if a captured response exists for the given name.
+Determines whether a response is stored for the specified request.
 
 #### Syntax
 
@@ -220,12 +228,12 @@ public bool HasResponse(string name)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | The request name. |
+| `name` | `string` | The request name, matched without regard to case. |
 
 #### Returns
 
 Type: `bool`
-True if the response has been captured.
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if a response is stored under *name*; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Examples
 
@@ -273,7 +281,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResolveAllReferences
 
-Resolves all response references in a string.
+Replaces every response reference in a string with its value.
 
 #### Syntax
 
@@ -285,12 +293,13 @@ public string ResolveAllReferences(string input)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `input` | `string` | The input string containing response references. |
+| `input` | `string` | The text, which may contain response references. |
 
 #### Returns
 
 Type: `string`
-The resolved string.
+The text with its references resolved, or *input* unchanged when it is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty.
+A reference to a request that has no stored response is left as written.
 
 #### Examples
 
@@ -301,7 +310,7 @@ var resolvedUrl = capture.ResolveAllReferences(url);
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResolveReference
 
-Resolves a response reference to its actual value.
+Resolves one response reference to its value.
 
 #### Syntax
 
@@ -313,12 +322,13 @@ public string ResolveReference(string reference)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `reference` | `string` | The full reference string (e.g., `"{{login.response.body.$.token}}"`). |
+| `reference` | `string` | The whole reference, braces included, such as `{{login.response.body.$.token}}`. |
 
 #### Returns
 
 Type: `string`
-The resolved value, or the original reference if not found.
+The referenced value; an empty string when a body query finds nothing; or *reference* unchanged
+when it is not a reference, its request has no stored response, or its header is missing.
 
 #### Examples
 

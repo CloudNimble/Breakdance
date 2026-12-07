@@ -17,10 +17,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<Folder Include="Baselines\" />
 	</ItemGroup>
 

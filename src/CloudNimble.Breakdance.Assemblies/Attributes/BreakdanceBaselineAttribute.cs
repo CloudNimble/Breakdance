@@ -40,10 +40,14 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Properties
 
         /// <summary>
-        /// Gets or sets whether the method runs once for every target framework the test project builds.
+        /// Gets or sets a value that indicates whether the method runs once for every target framework the test project builds.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> if the method runs once for every target framework; otherwise, <see langword="false"/>. The
+        /// default is <see langword="false"/>.
+        /// </value>
         /// <remarks>
-        /// When <see langword="false"/> (the default), the method runs only for the default target framework: the one matching
+        /// When <see langword="false"/>, the method runs only for the default target framework: the one matching
         /// the .NET SDK that builds the project, or the project's highest target framework when it does not target that one.
         /// Set <c>&lt;BreakdanceDefaultTargetFramework&gt;</c> in the project file to choose it explicitly.
         /// </remarks>

@@ -21,13 +21,29 @@ Microsoft.VisualStudio.TestTools.UnitTesting.TestContext
 
 This type is defined in MSTest.TestFramework.Extensions.
 
+## Usage
+
+<Warning>
+  `LogAndReturnMessageContentAsync` from Breakdance.Extensions.MSTest2 is obsolete (`CS0618`). Breakdance generates the
+  same method, as `Assemblies_TestContextExtensions`, in every test project that references `System.Net.Http`. Remove
+  the package with `dotnet breakdance upgrade`; your calls compile unchanged.
+</Warning>
+
+```csharp
+var response = await client.GetAsync("/orders/1");
+var content = await CurrentTestContext.LogAndReturnMessageContentAsync(response);
+```
+
+See [Logging responses](/guides/test-context#logging-responses).
+
 ## Methods
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LogAndReturnMessageContentAsync <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `Microsoft.VisualStudio.TestTools.UnitTesting.Breakdance_MsTest2_TestContextExtensions`</Note>
 
-Attempts to unwrap the [Content](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.content) and log it to the *testContext* if possible.
+Asynchronously reads the [Content](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.content) of a response, when there is any, and writes it to
+the test context.
 
 #### Syntax
 
@@ -39,18 +55,27 @@ public static System.Threading.Tasks.Task<string> LogAndReturnMessageContentAsyn
 
 | Name | Type | Description |
 |------|------|-------------|
-| `testContext` | `Microsoft.VisualStudio.TestTools.UnitTesting.TestContext` | - |
-| `message` | `System.Net.Http.HttpResponseMessage` | - |
-| `nullIsExpected` | `bool` | Specifies whether the [Content](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.content) in *message* is expected to be null. |
+| `testContext` | `Microsoft.VisualStudio.TestTools.UnitTesting.TestContext` | The context of the current test, which receives the content. |
+| `message` | `System.Net.Http.HttpResponseMessage` | The response whose content is logged. |
+| `nullIsExpected` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the [Content](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.content) of *message* is expected to be [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null); otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<string>`
+A task object that, when awaited, produces the response content, or an empty string when the content is
+[`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *testContext* or *message* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Remarks
 
-This exists in order to safely allow the tests to continue in the absence of correct content. This is because the tests should log 
-the response content BEFORE failing the test for an incorrect [StatusCode](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.statuscode).
-Obsolete: Breakdance generates this method, with the same signature, in every test project. Calls compile unchanged once
-this package is removed, which `dotnet breakdance upgrade` does.
+This API is obsolete. Breakdance generates this method, with the same signature, in every test project. Remove the
+Breakdance.Extensions.MSTest2 package with `dotnet breakdance upgrade`; calls compile unchanged once it is gone.
+
+The method lets a test continue when the content is missing, so the test can log the response content before it
+fails for an incorrect [StatusCode](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage.statuscode).
 

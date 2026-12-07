@@ -137,7 +137,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Builds the accessor class, and for MSTest the hook that feeds it.
         /// </summary>
         /// <param name="framework">The project's one test framework.</param>
-        /// <returns>The C# source.</returns>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
         private static string BuildAccessorSource(string framework)
         {
             var (type, current, _, _) = Describe(framework);
@@ -173,7 +175,9 @@ namespace CloudNimble.Breakdance.Analyzers
         /// Builds the logging extension on the framework's test context.
         /// </summary>
         /// <param name="framework">The project's one test framework.</param>
-        /// <returns>The C# source.</returns>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
         /// <remarks>
         /// The class follows the extension rule in <c>CLAUDE.md</c>: <c>[LastNamespace]_[ClassExtending]Extensions</c>, in the
         /// namespace of the type it extends, so every file that imports the framework sees the method. The MSTest signature is the

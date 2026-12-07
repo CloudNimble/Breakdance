@@ -7,8 +7,15 @@ namespace MimeTypes
 {
 
     /// <summary>
-    /// Class MimeTypeMap.
+    /// Provides methods that map file extensions to media types and media types to file extensions. This class cannot be
+    /// inherited.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var mimeType = MimeTypeMap.GetMimeType("snapshot.json");     // "application/json"
+    /// var extension = MimeTypeMap.GetExtension("application/json"); // ".json"
+    /// </code>
+    /// </example>
     public static class MimeTypeMap
     {
         private const string Dot = ".";
@@ -16,6 +23,13 @@ namespace MimeTypes
         private const string DefaultMimeType = "application/octet-stream";
         private static readonly Lazy<IDictionary<string, string>> _mappings = new Lazy<IDictionary<string, string>>(BuildMappings);
 
+        /// <summary>
+        /// Builds the case-insensitive map from file extensions to media types and from media types to file extensions.
+        /// </summary>
+        /// <returns>
+        /// A dictionary that holds both directions of the map. A media type maps to its preferred extension when one is listed,
+        /// and otherwise to the first extension that maps to it.
+        /// </returns>
         private static IDictionary<string, string> BuildMappings()
         {
             var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
@@ -744,12 +758,14 @@ namespace MimeTypes
         }
 
         /// <summary>
-        /// Tries to get the type of the MIME from the provided string.
+        /// Tries to get the media type that matches the extension of a file name.
         /// </summary>
-        /// <param name="str">The filename or extension.</param>
-        /// <param name="mimeType">The variable to store the MIME type.</param>
-        /// <returns>The MIME type.</returns>
-        /// <exception cref="ArgumentNullException" />
+        /// <param name="str">The file name, path, URL, or extension, with or without a leading period. A query string is ignored.</param>
+        /// <param name="mimeType">When this method returns, contains the media type, or <see langword="null"/> when the extension is not registered. This parameter is treated as uninitialized.</param>
+        /// <returns>
+        /// <see langword="true"/> if the extension is registered; otherwise, <see langword="false"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="str"/> is <see langword="null"/>.</exception>
         public static bool TryGetMimeType(string str, out string mimeType) 
         {
             Ensure.ArgumentNotNull(str, nameof(str));
@@ -776,11 +792,13 @@ namespace MimeTypes
         }
 
         /// <summary>
-        /// Gets the type of the MIME from the provided string.
+        /// Gets the media type that matches the extension of a file name.
         /// </summary>
-        /// <param name="str">The filename or extension.</param>
-        /// <returns>The MIME type.</returns>
-        /// <exception cref="ArgumentNullException" />
+        /// <param name="str">The file name, path, URL, or extension, with or without a leading period. A query string is ignored.</param>
+        /// <returns>
+        /// The media type, or <c>application/octet-stream</c> when the extension is not registered.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="str"/> is <see langword="null"/>.</exception>
         public static string GetMimeType(string str)
         {
             var mimeType = MimeTypeMap.TryGetMimeType(str, out var result) ? result : DefaultMimeType;
@@ -788,13 +806,20 @@ namespace MimeTypes
         }
 
         /// <summary>
-        /// Gets the extension from the provided MINE type.
+        /// Gets the file extension that matches a media type.
         /// </summary>
-        /// <param name="mimeType">Type of the MIME.</param>
-        /// <param name="throwErrorIfNotFound">if set to <c>true</c>, throws error if extension's not found.</param>
-        /// <returns>The extension.</returns>
-        /// <exception cref="ArgumentNullException" />
-        /// <exception cref="ArgumentException" />
+        /// <param name="mimeType">The media type, such as <c>application/json</c>, or <see langword="null"/>.</param>
+        /// <param name="throwErrorIfNotFound"><see langword="true"/> to throw when the media type is not registered; <see langword="false"/> to return an empty string. The default is <see langword="true"/>.</param>
+        /// <returns>
+        /// The file extension, including the leading period, or an empty string when <paramref name="mimeType"/> is
+        /// <see langword="null"/> or, with <paramref name="throwErrorIfNotFound"/> set to <see langword="false"/>, is not
+        /// registered.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="mimeType"/> starts with a period.
+        /// -or-
+        /// <paramref name="mimeType"/> is not registered and <paramref name="throwErrorIfNotFound"/> is <see langword="true"/>.
+        /// </exception>
         public static string GetExtension(string mimeType, bool throwErrorIfNotFound = true)
         {
             if (mimeType == null)

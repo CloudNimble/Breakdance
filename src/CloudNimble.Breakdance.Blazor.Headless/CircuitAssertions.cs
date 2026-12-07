@@ -4,8 +4,15 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// Fluent checks for Interactive Server circuit activity.
+    /// Provides fluent assertions over Interactive Server circuit activity. This class cannot be inherited.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var before = CircuitProbe.InboundActivities;
+    /// await ClickAsync("#increment");
+    /// Circuit.ShouldHaveOpened().ShouldHaveHandledEvents(before);
+    /// </code>
+    /// </example>
     public sealed class CircuitAssertions
     {
 
@@ -18,9 +25,12 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Constructors
 
         /// <summary>
-        /// Creates assertions over <paramref name="probe"/>.
+        /// Initializes a new instance of the <see cref="CircuitAssertions"/> class over the specified probe.
         /// </summary>
-        /// <param name="probe">The circuit probe.</param>
+        /// <param name="probe">The circuit probe whose counters the assertions read.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="probe"/> is <see langword="null"/>.
+        /// </exception>
         public CircuitAssertions(CircuitProbe probe)
         {
             ArgumentNullException.ThrowIfNull(probe);
@@ -32,13 +42,19 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Public Methods
 
         /// <summary>
-        /// Asserts that inbound hub activity increased by at least <paramref name="atLeast"/> since
-        /// <paramref name="previousInbound"/>.
+        /// Asserts that inbound hub activity has grown by at least <paramref name="atLeast"/> since the count was <paramref name="previousInbound"/>.
         /// </summary>
-        /// <param name="previousInbound">The inbound count before the action under test.</param>
-        /// <param name="atLeast">Minimum number of new inbound activities.</param>
-        /// <returns>This instance.</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="previousInbound"/> or <paramref name="atLeast"/> is negative.</exception>
+        /// <param name="previousInbound">The value of <see cref="CircuitProbe.InboundActivities"/> before the action under test.</param>
+        /// <param name="atLeast">The minimum number of new inbound activities. The default is 1.</param>
+        /// <returns>
+        /// This instance, so further assertions can be chained.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="previousInbound"/> or <paramref name="atLeast"/> is negative.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// Fewer than <paramref name="atLeast"/> inbound activities have been recorded since <paramref name="previousInbound"/>.
+        /// </exception>
         public CircuitAssertions ShouldHaveHandledEvents(int previousInbound, int atLeast = 1)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(previousInbound);
@@ -54,11 +70,18 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         }
 
         /// <summary>
-        /// Asserts that the circuit has handled at least <paramref name="atLeast"/> inbound hub activities.
+        /// Asserts that circuits have handled at least <paramref name="atLeast"/> inbound hub activities in total.
         /// </summary>
-        /// <param name="atLeast">Minimum inbound count.</param>
-        /// <returns>This instance.</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="atLeast"/> is negative.</exception>
+        /// <param name="atLeast">The minimum total number of inbound activities. The default is 1.</param>
+        /// <returns>
+        /// This instance, so further assertions can be chained.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="atLeast"/> is negative.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// Fewer than <paramref name="atLeast"/> inbound activities have been recorded.
+        /// </exception>
         public CircuitAssertions ShouldHaveHandledEvents(int atLeast = 1)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(atLeast);
@@ -74,7 +97,12 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         /// <summary>
         /// Asserts that at least one Interactive Server circuit has opened.
         /// </summary>
-        /// <returns>This instance.</returns>
+        /// <returns>
+        /// This instance, so further assertions can be chained.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// No circuit has opened.
+        /// </exception>
         public CircuitAssertions ShouldHaveOpened()
         {
             if (probe.OpenedIds.IsEmpty)

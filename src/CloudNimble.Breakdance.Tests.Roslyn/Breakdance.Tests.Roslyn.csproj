@@ -14,8 +14,4 @@
 		<ProjectReference Include="..\CloudNimble.Breakdance.Roslyn\Breakdance.Roslyn.csproj" BreakdancePublicApi="Assembly" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
-	</ItemGroup>
-
 </Project>

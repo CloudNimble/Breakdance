@@ -31,7 +31,7 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.c
 
 <Note>Extension method from `Microsoft.CodeAnalysis.Testing.Roslyn_AnalyzerTestExtensions`</Note>
 
-Compiles every C# project in the test with the given language version.
+Compiles every C# project in the test with the specified language version.
 
 #### Syntax
 
@@ -43,12 +43,18 @@ public static void SetLanguageVersion<TVerifier>(Microsoft.CodeAnalysis.Testing.
 
 | Name | Type | Description |
 |------|------|-------------|
-| `test` | `Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier>` | The analyzer, code fix or generator test. |
-| `languageVersion` | `Microsoft.CodeAnalysis.CSharp.LanguageVersion` | The C# version to compile with. |
+| `test` | `Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier>` | The analyzer, code fix, or generator test to configure. |
+| `languageVersion` | `Microsoft.CodeAnalysis.CSharp.LanguageVersion` | One of the enumeration values that specifies the C# version to compile with. |
 
 #### Type Parameters
 
-- `TVerifier` - The test's verifier.
+- `TVerifier` - The type of the test's verifier.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *test* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Examples
 

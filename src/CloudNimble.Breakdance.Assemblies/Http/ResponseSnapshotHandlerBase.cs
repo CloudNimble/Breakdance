@@ -9,17 +9,16 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// Base class for Response Snapshot handlers that enable testing with real captured HTTP responses.
+    /// Provides the base for handlers that capture HTTP responses to snapshot files and replay them in tests.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Response Snapshots are real HTTP responses captured from actual API calls and stored as files.
-    /// This allows testing against real response data without hitting live endpoints or polluting
-    /// third-party services with test data.
+    /// A response snapshot is a real HTTP response captured from a live API and stored as a file. Tests that replay snapshots
+    /// run against real response data without calling live endpoints or filling third-party services with test data.
     /// </para>
     /// <para>
-    /// Use <see cref="ResponseSnapshotCaptureHandler"/> to capture responses from live APIs,
-    /// then use <see cref="ResponseSnapshotReplayHandler"/> to replay those responses in tests.
+    /// Use <see cref="ResponseSnapshotCaptureHandler"/> to capture responses from live APIs, then use
+    /// <see cref="ResponseSnapshotReplayHandler"/> to replay them in tests.
     /// </para>
     /// </remarks>
     public class ResponseSnapshotHandlerBase : DelegatingHandler
@@ -28,17 +27,19 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Fields
 
         /// <summary>
-        /// Pattern used in RegEx to remove invalid characters from the file path.
+        /// Represents the regular expression that matches characters removed from a snapshot path because a file system does not
+        /// allow them.
         /// </summary>
         private static readonly string InvalidCharacterPattern = @"[\/\?&:]";
 
         /// <summary>
-        /// Pattern used in RegEx to remove grouping characters from the file path.
+        /// Represents the regular expression that matches grouping characters removed from a snapshot path.
         /// </summary>
         private static readonly string GroupingCharacterPattern = @"[\(\)\,\$]";
 
         /// <summary>
-        /// Pattern used in RegEx to extract $expand segments for conversion to directories.
+        /// Represents the regular expression that matches OData <c>$expand</c> segments, which become directories in a snapshot
+        /// path.
         /// </summary>
         private static readonly string ExpandSegmentPattern = @"(\$expand=[^\$]+)+";
 
@@ -47,8 +48,11 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Properties
 
         /// <summary>
-        /// Gets the root folder path where response snapshot files are stored.
+        /// Gets the root folder where response snapshot files are stored.
         /// </summary>
+        /// <value>
+        /// The path passed to the constructor, which may be relative to the current directory.
+        /// </value>
         public string ResponseSnapshotsPath { get; private set; }
 
         #endregion
@@ -56,9 +60,10 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="ResponseSnapshotHandlerBase"/> with the specified snapshot storage path.
+        /// Initializes a new instance of the <see cref="ResponseSnapshotHandlerBase"/> class that stores snapshots under the
+        /// specified folder.
         /// </summary>
-        /// <param name="responseSnapshotsPath">Root folder path for storing response snapshot files.</param>
+        /// <param name="responseSnapshotsPath">The root folder for response snapshot files, absolute or relative to the current directory.</param>
         /// <example>
         /// <code>
         /// var handler = new ResponseSnapshotReplayHandler("TestData/Snapshots");
@@ -75,14 +80,16 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Internal Methods
 
         /// <summary>
-        /// Parses the RequestUri in the <see cref="HttpRequestMessage"/> into a <see cref="Path"/>-safe string
-        /// suitable for storing response snapshots on the file system.
+        /// Converts the request URI of a request into the relative directory and file name of its response snapshot.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> to parse.</param>
-        /// <param name="responseSnapshotsPath">Root folder for storing snapshot files.</param>
-        /// <returns>A tuple containing the directory path and file path components.</returns>
-        /// <exception cref="ArgumentException">Thrown when the request has an invalid RequestUri.</exception>
-        /// <exception cref="InvalidOperationException">Thrown when the URI cannot be converted to a valid file path.</exception>
+        /// <param name="request">The request to convert.</param>
+        /// <param name="responseSnapshotsPath">The root folder for snapshot files, used to keep the full path within 260 characters.</param>
+        /// <returns>
+        /// A tuple that contains the snapshot's directory relative to <paramref name="responseSnapshotsPath"/>, which starts with
+        /// the host name, and its file name, whose extension comes from the request's <c>Accept</c> header.
+        /// </returns>
+        /// <exception cref="ArgumentException">The request URI of <paramref name="request"/> has no segments.</exception>
+        /// <exception cref="InvalidOperationException">The full path is longer than 260 characters and cannot be shortened by trimming the file name.</exception>
         internal static (string DirectoryPath, string FilePath) GetPathInfo(HttpRequestMessage request, string responseSnapshotsPath)
         {
             string directory;
@@ -165,11 +172,13 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Private Methods
 
         /// <summary>
-        /// Joins the segments of the request together and returns the string as a path, prepended with the host name.
+        /// Joins the segments of the request URI of a request into a path that starts with the host name.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> to parse.</param>
-        /// <param name="index">Index to use when joining segments.</param>
-        /// <returns>The joined path string.</returns>
+        /// <param name="request">The request whose URI segments are joined.</param>
+        /// <param name="index">The number of segments to join, after the leading <c>/</c> segment.</param>
+        /// <returns>
+        /// The host name followed by the joined segments, with characters a file system does not allow removed.
+        /// </returns>
         private static string JoinSegments(HttpRequestMessage request, int index)
         {
             var directory = Regex.Replace(string.Join("\\", request.RequestUri.Segments, 1, index).Replace("(", "\\(").Replace("%20", "_"), InvalidCharacterPattern, "");
@@ -182,10 +191,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Public Methods
 
         /// <summary>
-        /// Maps the file extension in the specified path to a known list of media types.
+        /// Gets the media type that matches the extension of a file path.
         /// </summary>
-        /// <param name="filePath">The file path to examine.</param>
-        /// <returns>The MIME type string for the file extension.</returns>
+        /// <param name="filePath">The path of the file whose extension is mapped.</param>
+        /// <returns>
+        /// The media type, such as <c>application/json</c> for a <c>.json</c> file.
+        /// </returns>
         public static string GetResponseMediaTypeString(string filePath)
         {
             var extension = Path.GetExtension(filePath);
@@ -194,11 +205,15 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         }
 
         /// <summary>
-        /// Maps the MediaType header in the <see cref="HttpRequestMessage"/> to a known list of file extensions.
+        /// Gets the file extension that matches the first media type in the <c>Accept</c> header of a request.
         /// </summary>
-        /// <param name="request">The request to examine.</param>
-        /// <returns>The file extension string for the request's Accept header.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
+        /// <param name="request">The request whose <c>Accept</c> header is mapped.</param>
+        /// <returns>
+        /// The file extension, including the leading period, such as <c>.json</c> for <c>application/json</c>, or an empty string
+        /// when the request has no <c>Accept</c> header.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">The first media type in the <c>Accept</c> header is not registered.</exception>
         public static string GetFileExtensionString(HttpRequestMessage request)
         {
             if (request is null)

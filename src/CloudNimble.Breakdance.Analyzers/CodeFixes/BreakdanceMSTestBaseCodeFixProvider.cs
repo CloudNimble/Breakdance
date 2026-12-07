@@ -80,7 +80,9 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// <param name="document">The document that declares the class.</param>
         /// <param name="baseType">The <c>BreakdanceMSTestBase</c> entry in its base list.</param>
         /// <param name="cancellationToken">A token that cancels the fix.</param>
-        /// <returns>The changed solution.</returns>
+        /// <returns>
+        /// The changed solution.
+        /// </returns>
         private static async Task<Solution> FixAsync(Document document, TypeSyntax baseType, CancellationToken cancellationToken)
         {
             var solution = document.Project.Solution;
@@ -148,7 +150,9 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// Gets the expression that reads the property: the bare name, or <c>this.TestContext</c> and <c>base.TestContext</c>.
         /// </summary>
         /// <param name="name">The property's name at the use.</param>
-        /// <returns>The expression, or <see langword="null"/> when the property is read through another instance.</returns>
+        /// <returns>
+        /// The expression, or <see langword="null"/> when the property is read through another instance.
+        /// </returns>
         private static ExpressionSyntax? GetRead(IdentifierNameSyntax name) => name.Parent switch
         {
             MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax } access when access.Name == name => access,
@@ -157,10 +161,12 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         };
 
         /// <summary>
-        /// Whether <c>CurrentTestContext</c> can stand in for a read of the property.
+        /// Determines whether <c>CurrentTestContext</c> can stand in for a read of the property.
         /// </summary>
         /// <param name="read">The expression that reads the property.</param>
-        /// <returns><see langword="false"/> when the read is the target of an assignment or inside a <c>nameof</c>.</returns>
+        /// <returns>
+        /// <see langword="false"/> if the read is the target of an assignment or inside a <c>nameof</c>; otherwise, <see langword="true"/>.
+        /// </returns>
         private static bool IsRewritable(ExpressionSyntax read)
         {
             var isAssigned = read.Parent is AssignmentExpressionSyntax assignment && assignment.Left == read;

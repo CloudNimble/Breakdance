@@ -13,8 +13,4 @@
 		<ProjectReference Include="..\CloudNimble.Breakdance.Tests.Blazor.Headless.Client.EhOff\Breakdance.Tests.Blazor.Headless.Client.EhOff.csproj" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
-	</ItemGroup>
-
 </Project>

@@ -16,8 +16,8 @@ namespace CloudNimble.Breakdance.Blazor
 {
 
     /// <summary>
-    /// A base class for tests of Blazor Web Apps that hosts Razor Components on a
-    /// <see cref="WebApplication"/> with <see cref="TestServer"/>.
+    /// Provides a base for Blazor Web App tests that hosts Razor Components on a <see cref="WebApplication"/> backed by an in-memory
+    /// <see cref="TestServer"/>.
     /// </summary>
     /// <example>
     /// <code>
@@ -25,10 +25,10 @@ namespace CloudNimble.Breakdance.Blazor
     /// public class HomeTests : BlazorWebAppBreakdanceTestBase&lt;WebAppHome&gt;
     /// {
     ///     [TestInitialize]
-    ///     public void Setup() => TestSetup();
+    ///     public void Setup() =&gt; TestSetup();
     ///
     ///     [TestCleanup]
-    ///     public void TearDown() => TestTearDown();
+    ///     public void TearDown() =&gt; TestTearDown();
     ///
     ///     [TestMethod]
     ///     public async Task Home_ReturnsHtml()
@@ -40,11 +40,10 @@ namespace CloudNimble.Breakdance.Blazor
     /// </code>
     /// </example>
     /// <remarks>
-    /// Call <see cref="AddRazorComponents{TRoot}"/> (or inherit
-    /// <see cref="BlazorWebAppBreakdanceTestBase{TRoot}"/>) before <see cref="TestSetupAsync"/>.
-    /// Setup builds a <see cref="WebApplication"/> with <c>UseTestServer</c>, maps Razor Components,
-    /// and creates a <see cref="BunitContext"/> whose fallback provider is the TestServer.
-    /// <see cref="GetPageClient"/> issues HTTP requests against static SSR.
+    /// Call <see cref="AddRazorComponents{TRoot}"/>, or inherit <see cref="BlazorWebAppBreakdanceTestBase{TRoot}"/>, before <see cref="TestSetupAsync"/>.
+    /// Setup builds a <see cref="WebApplication"/> whose <see cref="IWebHostBuilder"/> calls <c>UseTestServer</c>, maps Razor Components,
+    /// and creates a <see cref="BunitContext"/> whose fallback service provider is the server's container.
+    /// <see cref="GetPageClient"/> sends HTTP requests that static server-side rendering answers.
     /// </remarks>
     public class BlazorWebAppBreakdanceTestBase : BreakdanceTestBase
     {
@@ -62,30 +61,46 @@ namespace CloudNimble.Breakdance.Blazor
         #region Properties
 
         /// <summary>
-        /// The <see cref="WebApplicationOptions.ApplicationName"/> used when the host is built.
-        /// Defaults to the test class assembly name.
+        /// Gets or sets the application name used when the host is built.
         /// </summary>
+        /// <value>
+        /// The <see cref="WebApplicationOptions.ApplicationName"/>, or <see langword="null"/> to use the name of the test class's assembly.
+        /// </value>
+        /// <remarks>
+        /// <see cref="AddRazorComponents{TRoot}"/> sets it to the name of the root component's assembly.
+        /// </remarks>
         public string? ApplicationName { get; set; }
 
         /// <summary>
-        /// The bUnit context for the currently executing test, or <see langword="null"/> before
-        /// <see cref="TestSetupAsync()"/> and after teardown.
+        /// Gets the bUnit context for the current test.
         /// </summary>
+        /// <value>
+        /// The <see cref="BunitContext"/>, or <see langword="null"/> before <see cref="TestSetupAsync()"/> and after teardown.
+        /// </value>
         public BunitContext? BUnitTestContext { get; private set; }
 
         /// <summary>
-        /// Configures the <see cref="WebApplication"/> after it is built and before it starts.
+        /// Gets or sets the delegate that configures the <see cref="WebApplication"/> after it is built and before it starts.
         /// </summary>
+        /// <value>
+        /// A delegate that adds middleware and maps endpoints, or <see langword="null"/> to leave the app unconfigured.
+        /// </value>
         public Action<WebApplication>? ConfigureApp { get; set; }
 
         /// <summary>
-        /// Configures the <see cref="WebApplicationBuilder"/> before the host is built.
+        /// Gets or sets the delegate that configures the <see cref="WebApplicationBuilder"/> before the host is built.
         /// </summary>
+        /// <value>
+        /// A delegate that registers services and host settings, or <see langword="null"/> to use the defaults.
+        /// </value>
         public Action<WebApplicationBuilder>? ConfigureHost { get; set; }
 
         /// <summary>
-        /// The in-memory <see cref="TestServer"/> after <see cref="TestSetupAsync"/>.
+        /// Gets the in-memory server that hosts the app.
         /// </summary>
+        /// <value>
+        /// The <see cref="TestServer"/> after <see cref="TestSetupAsync"/>; otherwise, <see langword="null"/>.
+        /// </value>
         public TestServer? TestServer { get; private set; }
 
         #endregion
@@ -93,12 +108,22 @@ namespace CloudNimble.Breakdance.Blazor
         #region Public Methods
 
         /// <summary>
-        /// Adds Razor Components services and maps <typeparamref name="TRoot"/> as the Blazor Web App root.
+        /// Registers Razor Components services and maps <typeparamref name="TRoot"/> as the Blazor Web App root.
         /// </summary>
-        /// <typeparam name="TRoot">The root component, typically an <c>App</c> with <c>@page</c> routes in its assembly.</typeparam>
-        /// <param name="configureComponents">Optional extra configuration such as interactive render modes.</param>
-        /// <param name="configureServices">Optional extra service registration.</param>
-        /// <param name="configureApp">Optional replacement for the default antiforgery and endpoint pipeline.</param>
+        /// <typeparam name="TRoot">The root component, typically an <c>App</c> whose assembly contains the <c>@page</c> routes.</typeparam>
+        /// <param name="configureComponents">A delegate that adds configuration such as interactive render modes, or <see langword="null"/> for none.</param>
+        /// <param name="configureServices">A delegate that registers more services, or <see langword="null"/> for none.</param>
+        /// <param name="configureApp">A delegate that replaces the default pipeline of antiforgery plus <c>MapRazorComponents</c>, or <see langword="null"/> to use the default.</param>
+        /// <example>
+        /// <code>
+        /// AddRazorComponents&lt;App&gt;(
+        ///     configureComponents: components =&gt; components.AddInteractiveServerComponents(),
+        ///     configureServices: services =&gt; services.AddSingleton&lt;IWeatherService, FakeWeatherService&gt;());
+        /// </code>
+        /// </example>
+        /// <remarks>
+        /// Call it before <see cref="TestSetupAsync"/>. The host configuration is added to <see cref="ConfigureHost"/>; the pipeline replaces <see cref="ConfigureApp"/>.
+        /// </remarks>
         public void AddRazorComponents<TRoot>(
             Action<IRazorComponentsBuilder>? configureComponents = null,
             Action<IServiceCollection>? configureServices = null,
@@ -120,10 +145,14 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Creates an <see cref="HttpClient"/> aimed at the site root so page requests do not use the Web API route prefix.
+        /// Creates an <see cref="HttpClient"/> aimed at the site root, so page requests do not use the Web API route prefix.
         /// </summary>
-        /// <returns>A client whose <see cref="HttpClient.BaseAddress"/> is <see cref="WebApiConstants.Localhost"/>.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the TestServer has not been built yet.</exception>
+        /// <returns>
+        /// A client whose <see cref="HttpClient.BaseAddress"/> is <see cref="WebApiConstants.Localhost"/>.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync"/> has not built the server.
+        /// </exception>
         public HttpClient GetPageClient()
         {
             if (TestServer is null)
@@ -139,9 +168,13 @@ namespace CloudNimble.Breakdance.Blazor
         /// <summary>
         /// Creates an <see cref="HttpClient"/> aimed at the Web API route prefix.
         /// </summary>
-        /// <param name="routePrefix">Path appended to <see cref="WebApiConstants.Localhost"/>. Defaults to <see cref="WebApiConstants.RoutePrefix"/>.</param>
-        /// <returns>A client whose <see cref="HttpClient.BaseAddress"/> includes the route prefix.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the TestServer has not been built yet.</exception>
+        /// <param name="routePrefix">The path appended to <see cref="WebApiConstants.Localhost"/> to form the base address. The default is <see cref="WebApiConstants.RoutePrefix"/>.</param>
+        /// <returns>
+        /// A client whose <see cref="HttpClient.BaseAddress"/> includes the route prefix.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync"/> has not built the server.
+        /// </exception>
         public HttpClient GetHttpClient(string routePrefix = WebApiConstants.RoutePrefix)
         {
             if (TestServer is null)
@@ -171,12 +204,19 @@ namespace CloudNimble.Breakdance.Blazor
             TestServer?.Services.GetServices<T>() ?? base.GetServices<T>();
 
         /// <summary>
-        /// Renders a component of type <typeparamref name="TComponent"/> inside the current <see cref="BunitContext"/>,
-        /// using the TestServer as bUnit's fallback <see cref="IServiceProvider"/>.
+        /// Renders a component of type <typeparamref name="TComponent"/> in the current <see cref="BunitContext"/>, resolving services the context
+        /// lacks from the server's container.
         /// </summary>
-        /// <typeparam name="TComponent">The component type to render.</typeparam>
-        /// <returns>The rendered component.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <typeparam name="TComponent">The type of component to render.</typeparam>
+        /// <returns>
+        /// The rendered component.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
+        /// <remarks>
+        /// Components see an interactive <c>Server</c> renderer through <see cref="ComponentBase.RendererInfo"/>.
+        /// </remarks>
         public IRenderedComponent<TComponent> Render<TComponent>()
             where TComponent : IComponent
         {
@@ -188,10 +228,14 @@ namespace CloudNimble.Breakdance.Blazor
         /// <summary>
         /// Renders a component of type <typeparamref name="TComponent"/> with the specified parameters.
         /// </summary>
-        /// <typeparam name="TComponent">The component type to render.</typeparam>
-        /// <param name="parameterBuilder">The type-safe parameter builder.</param>
-        /// <returns>The rendered component.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <see cref="TestSetupAsync()"/> has not run.</exception>
+        /// <typeparam name="TComponent">The type of component to render.</typeparam>
+        /// <param name="parameterBuilder">A delegate that sets the component's parameters through a type-safe builder.</param>
+        /// <returns>
+        /// The rendered component.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// <see cref="TestSetupAsync()"/> has not run.
+        /// </exception>
         public IRenderedComponent<TComponent> Render<TComponent>(Action<ComponentParameterCollectionBuilder<TComponent>> parameterBuilder)
             where TComponent : IComponent
         {
@@ -261,14 +305,14 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Configures the running application. The default invokes <see cref="ConfigureApp"/>.
+        /// Configures the built application before it starts. The default invokes <see cref="ConfigureApp"/>.
         /// </summary>
         /// <param name="application">The built application.</param>
         protected virtual void OnConfiguringApp(WebApplication application) =>
             ConfigureApp?.Invoke(application);
 
         /// <summary>
-        /// Configures the host builder. The default invokes <see cref="ConfigureHost"/>.
+        /// Configures the host builder before the host is built. The default invokes <see cref="ConfigureHost"/>.
         /// </summary>
         /// <param name="builder">The host builder.</param>
         protected virtual void OnConfiguringHost(WebApplicationBuilder builder) =>
@@ -279,8 +323,11 @@ namespace CloudNimble.Breakdance.Blazor
         #region Private Methods
 
         /// <summary>
-        /// Disposes the current <see cref="BunitContext"/> if one exists.
+        /// Asynchronously disposes the current <see cref="BunitContext"/> and its service scope, if one exists.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         private async Task DisposeBunitContextAsync()
         {
             if (BUnitTestContext is null)
@@ -296,7 +343,7 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Sets an interactive Server <see cref="RendererInfo"/> the first time a component is rendered, unless already set.
+        /// Sets an interactive <c>Server</c> <see cref="RendererInfo"/> the first time a component is rendered, unless one is already set.
         /// </summary>
         /// <param name="context">The current bUnit context.</param>
         private void EnsureDefaultRendererInfo(BunitContext context)
@@ -311,10 +358,14 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Returns the current <see cref="BunitContext"/>, or throws if <see cref="TestSetupAsync()"/> has not run.
+        /// Gets the current <see cref="BunitContext"/>, or throws an exception when <see cref="TestSetupAsync()"/> has not run.
         /// </summary>
-        /// <returns>The current bUnit context.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the bUnit context has not been created yet.</exception>
+        /// <returns>
+        /// The current bUnit context.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The bUnit context has not been created.
+        /// </exception>
         private BunitContext RequireBunitContext()
         {
             if (BUnitTestContext is null)
@@ -326,8 +377,11 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Builds and starts a <see cref="WebApplication"/> with <see cref="TestServer"/>.
+        /// Asynchronously builds and starts a <see cref="WebApplication"/> on an in-memory server and sets <see cref="TestServer"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous start.
+        /// </returns>
         private async Task StartHostAsync()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -345,7 +399,7 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Stops the <see cref="WebApplication"/> synchronously.
+        /// Stops and disposes the <see cref="WebApplication"/>, blocking until it finishes, and clears <see cref="TestServer"/>.
         /// </summary>
         private void StopHost()
         {
@@ -360,8 +414,11 @@ namespace CloudNimble.Breakdance.Blazor
         }
 
         /// <summary>
-        /// Stops the <see cref="WebApplication"/>.
+        /// Asynchronously stops and disposes the <see cref="WebApplication"/> and clears <see cref="TestServer"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous stop.
+        /// </returns>
         private async Task StopHostAsync()
         {
             if (app is not null)

@@ -1,6 +1,6 @@
 ---
 title: RendererInfoComponent
-description: "A probe component that writes [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo) so a vendor c..."
+description: "Represents a probe component that renders whether [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendere..."
 icon: file-brackets-curly
 keywords: ['RendererInfoComponent', 'CloudNimble.Breakdance.Blazor.Components.RendererInfoComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
 ---
@@ -21,8 +21,12 @@ CloudNimble.Breakdance.Blazor.Components.RendererInfoComponent
 
 ## Summary
 
-A probe component that writes [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo) so a vendor can assert interactive vs
-static SSR branches.
+Represents a probe component that renders whether [RendererInfo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo) is interactive, so component vendors can verify
+interactive and static server-side rendering branches.
+
+## Remarks
+
+The component renders `interactive` or `static`.
 
 ## Examples
 
@@ -30,7 +34,7 @@ static SSR branches.
 TestSetup();
 SetRendererInfo("Static", isInteractive: false);
 var cut = Render<RendererInfoComponent>();
-cut.Markup == "static";
+cut.Markup.Should().Be("static");
 ```
 
 ## Constructors

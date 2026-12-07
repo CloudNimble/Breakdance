@@ -1,6 +1,6 @@
 ---
 title: Program
-description: "The `dotnet breakdance` command-line tool."
+description: "Provides the entry point of the `dotnet breakdance` command-line tool, with its `generate` and `upgrade` commands. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
 keywords: ['Program', 'CloudNimble.Breakdance.Tools.Program', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,13 +20,14 @@ CloudNimble.Breakdance.Tools.Program
 
 ## Summary
 
-The `dotnet breakdance` command-line tool.
+Provides the entry point of the `dotnet breakdance` command-line tool, with its `generate` and `upgrade`
+commands. This class cannot be inherited.
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Main
 
-Runs the tool.
+Asynchronously parses the command line and runs the requested command.
 
 #### Syntax
 
@@ -38,10 +39,10 @@ public static System.Threading.Tasks.Task<int> Main(string[] args)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `args` | `string[]` | The command-line arguments. |
+| `args` | `string[]` | An array that contains the command-line arguments. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<int>`
-The exit code: 0 when every command step succeeded.
+A task object that, when awaited, produces the exit code: 0 when every step of the command succeeded.
 

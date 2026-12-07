@@ -1,5 +1,14 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.Tools` is the `dotnet breakdance` command-line tool. Install it with:
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Tools` here.
+```bash
+dotnet tool install --global Breakdance
+```
 
+| Command | Does |
+|---|---|
+| `dotnet breakdance generate` | Runs every baseline generator in the solution through `dotnet test`, once, in each test application on its own runtime |
+| `dotnet breakdance upgrade` | Removes the obsolete `[BreakdanceTestAssembly]` items from project files, moves every class off `BreakdanceMSTestBase`, then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies |
+
+`generate` takes `-path` (a solution file, or the folder that holds exactly one; the current folder by default) and
+`-config` (the build configuration; `Debug` by default). It reads `global.json` to choose Microsoft.Testing.Platform or
+VSTest mode. See [Generating baselines](/guides/baselines#generating-baselines).

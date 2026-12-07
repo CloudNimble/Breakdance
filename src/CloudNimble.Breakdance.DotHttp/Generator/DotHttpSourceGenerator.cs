@@ -14,7 +14,7 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
 {
 
     /// <summary>
-    /// Source generator that creates test classes from .http files.
+    /// Generates a test class for each .http file in the project's additional files. This class cannot be inherited.
     /// </summary>
     /// <example>
     /// <code>
@@ -36,8 +36,9 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports MSTest and XUnit frameworks via the TestFramework configuration property.
-    /// Generated classes are partial to allow custom setup and assertion overrides.
+    /// The <c>TestFramework</c> option selects MSTest or xUnit. Each generated class is partial and declares an
+    /// <c>On{Test}Setup</c> and <c>On{Test}Assert</c> partial method per request, so a test project can add setup and assertions.
+    /// Parse diagnostics for each file are reported as compiler diagnostics.
     /// </remarks>
     [Generator(LanguageNames.CSharp)]
     public sealed class DotHttpSourceGenerator : IIncrementalGenerator
@@ -46,22 +47,22 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         #region Fields
 
         /// <summary>
-        /// Matches variable references like {{variableName}}.
+        /// Represents the regular expression that matches any <c>{{...}}</c> reference.
         /// </summary>
         private static readonly Regex VariableReferenceRegex = new(@"\{\{[^}]+\}\}", RegexOptions.Compiled);
 
         /// <summary>
-        /// Matches HTTP/HTTPS protocol prefixes.
+        /// Represents the regular expression that matches an <c>http://</c> or <c>https://</c> prefix.
         /// </summary>
         private static readonly Regex ProtocolPrefixRegex = new(@"^https?://", RegexOptions.Compiled);
 
         /// <summary>
-        /// Matches any character that is not valid in a C# identifier.
+        /// Represents the regular expression that matches any character other than an ASCII letter, digit, or underscore.
         /// </summary>
         private static readonly Regex InvalidIdentifierCharRegex = new(@"[^a-zA-Z0-9_]", RegexOptions.Compiled);
 
         /// <summary>
-        /// Matches consecutive underscores.
+        /// Represents the regular expression that matches a run of one or more underscores.
         /// </summary>
         private static readonly Regex ConsecutiveUnderscoreRegex = new(@"_+", RegexOptions.Compiled);
 
@@ -118,11 +119,17 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         #region Internal Methods
 
         /// <summary>
-        /// Escapes a string value for use in a C# string literal.
-        /// Uses single-pass span iteration to avoid intermediate string allocations.
+        /// Escapes a value for use inside a regular C# string literal.
         /// </summary>
         /// <param name="value">The value to escape.</param>
-        /// <returns>The escaped string.</returns>
+        /// <returns>
+        /// The value with backslashes, double quotes, carriage returns, line feeds, and tabs escaped; or an empty string
+        /// when <paramref name="value"/> is <see langword="null"/> or empty.
+        /// </returns>
+        /// <remarks>
+        /// A value that needs no escaping is returned without allocating; otherwise a single pass over the span builds the result,
+        /// with no intermediate strings.
+        /// </remarks>
         internal static string Escape(string value)
         {
             if (string.IsNullOrEmpty(value))
@@ -178,11 +185,15 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Escapes a string value for use in a C# verbatim string literal.
-        /// Uses span-based check to avoid allocation when no escaping needed.
+        /// Escapes a value for use inside a C# verbatim string literal.
         /// </summary>
         /// <param name="value">The value to escape.</param>
-        /// <returns>The escaped string for verbatim literal.</returns>
+        /// <returns>
+        /// The value with each double quote doubled, or an empty string when <paramref name="value"/> is <see langword="null"/> or empty.
+        /// </returns>
+        /// <remarks>
+        /// A span-based check returns a value that needs no escaping without allocating.
+        /// </remarks>
         internal static string EscapeVerbatim(string value)
         {
             if (string.IsNullOrEmpty(value))
@@ -214,11 +225,17 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Escapes a string value for use in XML documentation.
-        /// Uses single-pass span iteration to avoid intermediate string allocations.
+        /// Escapes a value for use in a generated XML documentation comment.
         /// </summary>
         /// <param name="value">The value to escape.</param>
-        /// <returns>The XML-escaped string.</returns>
+        /// <returns>
+        /// The value with <c>&amp;</c>, <c>&lt;</c>, and <c>&gt;</c> escaped as entities; or an empty string when
+        /// <paramref name="value"/> is <see langword="null"/> or empty.
+        /// </returns>
+        /// <remarks>
+        /// A value that needs no escaping is returned without allocating; otherwise a single pass over the span builds the result,
+        /// with no intermediate strings.
+        /// </remarks>
         internal static string EscapeXml(string value)
         {
             if (string.IsNullOrEmpty(value))
@@ -268,10 +285,10 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Generates assertion code based on configuration.
+        /// Appends the call to <see cref="DotHttpAssertions.AssertValidResponseAsync"/> that checks a generated test's response.
         /// </summary>
-        /// <param name="sb">The string builder to append to.</param>
-        /// <param name="cfg">The generator configuration.</param>
+        /// <param name="sb">The builder that receives the generated code.</param>
+        /// <param name="cfg">The options whose assertion switches are passed to the call.</param>
         internal static void GenerateAssertions(StringBuilder sb, DotHttpConfig cfg)
         {
             // Generate call to DotHttpAssertions.AssertValidResponseAsync with config values
@@ -283,11 +300,14 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Generates a complete test class from a parsed .http file.
+        /// Generates the test class for a parsed .http file.
         /// </summary>
         /// <param name="file">The parsed .http file.</param>
-        /// <param name="cfg">The generator configuration.</param>
-        /// <returns>The generated C# source code.</returns>
+        /// <param name="cfg">The generator options.</param>
+        /// <returns>
+        /// The C# source of a partial <c>{File}Tests</c> class that derives from <see cref="DotHttpTestBase"/>, with one test method
+        /// per request and the matching setup and assert partial methods.
+        /// </returns>
         internal static string GenerateTestClass(DotHttpFile file, DotHttpConfig cfg)
         {
             var sb = new StringBuilder();
@@ -383,13 +403,16 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Generates a test method for a single HTTP request.
+        /// Appends the test method for one request.
         /// </summary>
-        /// <param name="sb">The string builder to append to.</param>
-        /// <param name="request">The HTTP request to generate a test for.</param>
-        /// <param name="cfg">The generator configuration.</param>
-        /// <param name="isXUnit">Whether to generate XUnit-style tests.</param>
-        /// <param name="hasFileVariables">Whether the file has variables to initialize.</param>
+        /// <param name="sb">The builder that receives the generated code.</param>
+        /// <param name="request">The request to generate a test for.</param>
+        /// <param name="cfg">The generator options.</param>
+        /// <param name="isXUnit"><see langword="true"/> to emit an xUnit <c>[Fact]</c>; <see langword="false"/> to emit an MSTest <c>[TestMethod]</c>.</param>
+        /// <param name="hasFileVariables"><see langword="true"/> if the test must call <c>InitializeFileVariables</c> first; otherwise, <see langword="false"/>.</param>
+        /// <remarks>
+        /// The request's comments become the method's summary. A named request captures its response for later requests.
+        /// </remarks>
         internal static void GenerateTestMethod(StringBuilder sb, DotHttpRequest request, DotHttpConfig cfg, bool isXUnit, bool hasFileVariables)
         {
             var methodName = GetTestMethodName(request);
@@ -498,9 +521,12 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Gets the configuration from analyzer config options.
+        /// Reads the generator options from the project's MSBuild properties.
         /// </summary>
-        /// <param name="globalOptions">The global analyzer config options.</param>
+        /// <param name="globalOptions">The global analyzer config options that carry the <c>build_property</c> values.</param>
+        /// <returns>
+        /// The generator options. The namespace falls back to <c>RootNamespace</c>, then to <c>GeneratedTests</c>.
+        /// </returns>
         /// <example>
         /// <code>
         /// // Configuration can come from nested XML (preferred):
@@ -514,10 +540,9 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         /// // &lt;BreakdanceDotHttp_TestFramework&gt;MSTest&lt;/BreakdanceDotHttp_TestFramework&gt;
         /// </code>
         /// </example>
-        /// <returns>The parsed configuration.</returns>
         /// <remarks>
-        /// Nested XML configuration is parsed first. Individual properties can override
-        /// values from the nested XML for fine-grained control.
+        /// The nested <c>BreakdanceDotHttpConfig</c> XML is read first, then each individual <c>BreakdanceDotHttp_*</c> property
+        /// overrides the matching value.
         /// </remarks>
         internal static DotHttpConfig GetConfiguration(AnalyzerConfigOptions globalOptions)
         {
@@ -609,10 +634,12 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Gets the HttpMethod property name for a given HTTP method.
+        /// Gets the C# expression, relative to <see cref="System.Net.Http.HttpMethod"/>, for an HTTP method.
         /// </summary>
-        /// <param name="method">The HTTP method (e.g., "GET", "POST").</param>
-        /// <returns>The HttpMethod property name (e.g., "Get", "Post").</returns>
+        /// <param name="method">The HTTP method, such as <c>GET</c> or <c>POST</c>, in any case.</param>
+        /// <returns>
+        /// The property name, such as <c>Get</c> or <c>Post</c>; a constructor call for <c>CONNECT</c>; or <c>Get</c> for an unknown method.
+        /// </returns>
         internal static string GetHttpMethodProperty(string method)
         {
             return method.ToUpperInvariant() switch
@@ -631,11 +658,12 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Parses an HTTP version string to a version number.
-        /// Uses span-based parsing to avoid regex overhead.
+        /// Converts an HTTP version token to a version number.
         /// </summary>
-        /// <param name="version">The HTTP version string (e.g., "HTTP/1.1", "HTTP/2").</param>
-        /// <returns>The version number as a string (e.g., "1.1", "2.0").</returns>
+        /// <param name="version">The version token, such as <c>HTTP/1.1</c> or <c>HTTP/2</c>.</param>
+        /// <returns>
+        /// The version number in <c>major.minor</c> form, such as <c>1.1</c> or <c>2.0</c>; or <c>1.1</c> when the token cannot be read.
+        /// </returns>
         internal static string GetHttpVersion(string version)
         {
             if (string.IsNullOrEmpty(version))
@@ -691,15 +719,19 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Gets the test method name for a request.
+        /// Gets the name of the test method generated for a request.
         /// </summary>
-        /// <param name="request">The HTTP request.</param>
-        /// <returns>A valid C# method name.</returns>
+        /// <param name="request">The request to name.</param>
+        /// <returns>
+        /// A valid C# method name.
+        /// </returns>
         /// <remarks>
-        /// Name is determined in this priority order:
-        /// 1. The @name directive value if specified (first letter capitalized, rest preserved)
-        /// 2. The text after ### separator (dehumanized, acronyms normalized)
-        /// 3. The URL path (dehumanized) with _{HttpMethod} suffix
+        /// The first available source wins:
+        /// <list type="number">
+        /// <item><description>The <c># @name</c> value, through <see cref="SanitizeMethodName"/>.</description></item>
+        /// <item><description>The text after the <c>###</c> separator, dehumanized, with acronyms normalized.</description></item>
+        /// <item><description>The URL path, without variables, host, or query, dehumanized and followed by <c>_{METHOD}</c>.</description></item>
+        /// </list>
         /// </remarks>
         internal static string GetTestMethodName(DotHttpRequest request)
         {
@@ -753,10 +785,12 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Capitalizes the first letter of a string, preserving the rest.
+        /// Capitalizes the first letter of a string and keeps the rest.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>The string with first letter capitalized.</returns>
+        /// <param name="input">The string to capitalize.</param>
+        /// <returns>
+        /// The string with its first letter in uppercase, or <paramref name="input"/> unchanged when it is <see langword="null"/>, empty, or already capitalized.
+        /// </returns>
         internal static string CapitalizeFirst(string input)
         {
             if (string.IsNullOrEmpty(input))
@@ -773,13 +807,15 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Normalizes acronyms in a PascalCase string by converting runs of uppercase letters to title case.
+        /// Converts each run of uppercase letters in a PascalCase string to title case.
         /// </summary>
-        /// <param name="input">The input string with potential all-caps acronyms.</param>
-        /// <returns>The string with normalized acronyms (URL → Url, API → Api).</returns>
+        /// <param name="input">The string, which may contain all-caps acronyms.</param>
+        /// <returns>
+        /// The string with its acronyms normalized, so <c>URL</c> becomes <c>Url</c> and <c>API</c> becomes <c>Api</c>.
+        /// </returns>
         /// <remarks>
-        /// This handles cases where Humanizer's Dehumanize preserves acronyms as all-caps.
-        /// For example: "AddDocumentURLContent" → "AddDocumentUrlContent".
+        /// Humanizer's <c>Dehumanize</c> keeps acronyms in all caps. When a lowercase letter follows a run, the last capital
+        /// starts the next word, so <c>AddDocumentURLContent</c> becomes <c>AddDocumentUrlContent</c>.
         /// </remarks>
         internal static string NormalizeAcronyms(string input)
         {
@@ -837,11 +873,16 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Cleans up a dehumanized string by removing characters that are invalid for C# identifiers.
-        /// This runs AFTER Dehumanize, requiring fewer character checks than pre-sanitization.
+        /// Removes the characters that a C# identifier cannot contain from a dehumanized string.
         /// </summary>
-        /// <param name="input">The dehumanized string.</param>
-        /// <returns>A string with only valid C# identifier characters.</returns>
+        /// <param name="input">The output of Humanizer's <c>Dehumanize</c>.</param>
+        /// <returns>
+        /// The string with only ASCII letters, digits, and underscores, prefixed with <c>N</c> when it would not start with a letter;
+        /// or an empty string when <paramref name="input"/> is <see langword="null"/> or whitespace.
+        /// </returns>
+        /// <remarks>
+        /// Running after <c>Dehumanize</c> leaves fewer characters to check than sanitizing first.
+        /// </remarks>
         internal static string CleanupAfterDehumanize(string input)
         {
             if (string.IsNullOrWhiteSpace(input))
@@ -862,10 +903,10 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Reports parse diagnostics from the parsed file.
+        /// Reports the parse diagnostics of a .http file to the compiler.
         /// </summary>
-        /// <param name="context">The source production context.</param>
-        /// <param name="file">The parsed file with potential diagnostics.</param>
+        /// <param name="context">The source production context that receives the diagnostics.</param>
+        /// <param name="file">The parsed file whose diagnostics are reported.</param>
         internal static void ReportDiagnostics(SourceProductionContext context, DotHttpFile file)
         {
             foreach (var diagnostic in file.Diagnostics)
@@ -875,10 +916,13 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Sanitizes a string to be a valid C# class name.
+        /// Converts a string, such as a file name, into a valid C# class name.
         /// </summary>
-        /// <param name="name">The name to sanitize.</param>
-        /// <returns>A valid C# class name.</returns>
+        /// <param name="name">The name to convert.</param>
+        /// <returns>
+        /// A PascalCase class name, prefixed with <c>Http</c> when the name would not start with a letter;
+        /// or <c>HttpTests</c> when <paramref name="name"/> is <see langword="null"/> or empty.
+        /// </returns>
         internal static string SanitizeClassName(string name)
         {
             if (string.IsNullOrEmpty(name))
@@ -899,10 +943,13 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Sanitizes a string to be a valid C# method name.
+        /// Converts a string, such as a request name, into a valid C# method name.
         /// </summary>
-        /// <param name="name">The name to sanitize.</param>
-        /// <returns>A valid C# method name.</returns>
+        /// <param name="name">The name to convert.</param>
+        /// <returns>
+        /// A PascalCase method name, prefixed with <c>Test</c> when the name would not start with a letter;
+        /// or <c>Test</c> when <paramref name="name"/> is <see langword="null"/> or empty.
+        /// </returns>
         internal static string SanitizeMethodName(string name)
         {
             if (string.IsNullOrEmpty(name))
@@ -929,18 +976,21 @@ namespace CloudNimble.Breakdance.DotHttp.Generator
         }
 
         /// <summary>
-        /// Converts a string to PascalCase with intelligent handling of different input formats.
+        /// Converts a string to PascalCase.
         /// </summary>
-        /// <param name="input">The input string.</param>
-        /// <returns>The PascalCase string.</returns>
+        /// <param name="input">The string to convert.</param>
+        /// <returns>
+        /// The PascalCase string, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// </returns>
         /// <remarks>
-        /// <para>For delimited input (snake_case, kebab-case): Capitalizes first letter of each word, lowercases the rest.</para>
-        /// <para>For non-delimited input (camelCase): Just capitalizes the first letter, preserving existing case.</para>
-        /// <para>Examples:</para>
-        /// <list type="bullet">
-        /// <item><description>"HELLO_WORLD" → "HelloWorld" (snake_case conversion)</description></item>
-        /// <item><description>"batchAddDocuments" → "BatchAddDocuments" (camelCase preservation)</description></item>
-        /// </list>
+        /// <para>
+        /// Delimited input (snake_case or kebab-case, split on underscores, hyphens, or spaces) has the first letter of each word
+        /// capitalized and the rest lowercased, so <c>HELLO_WORLD</c> becomes <c>HelloWorld</c>.
+        /// </para>
+        /// <para>
+        /// Non-delimited input (camelCase) has only its first letter capitalized and keeps its existing case, so
+        /// <c>batchAddDocuments</c> becomes <c>BatchAddDocuments</c>.
+        /// </para>
         /// </remarks>
         internal static string ToPascalCase(string input)
         {

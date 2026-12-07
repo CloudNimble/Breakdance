@@ -1,5 +1,6 @@
 ---
 title: TypeDefinition
+description: "Represents one type in a Public API report: its declaration, its attributes, and its members."
 icon: file-brackets-curly
 keywords: ['TypeDefinition', 'CloudNimble.Breakdance.Assemblies.TypeDefinition', 'CloudNimble.Breakdance.Assemblies', 'class']
 ---
@@ -16,9 +17,16 @@ keywords: ['TypeDefinition', 'CloudNimble.Breakdance.Assemblies.TypeDefinition',
 CloudNimble.Breakdance.Assemblies.TypeDefinition
 ```
 
+## Summary
+
+Represents one type in a Public API report: its declaration, its attributes, and its members.
+
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Initializes a new instance of the [TypeDefinition](/api-reference/CloudNimble/Breakdance/Assemblies/TypeDefinition) class with the specified declaration, attributes, and
+members.
 
 #### Syntax
 
@@ -30,9 +38,9 @@ public TypeDefinition(string classDefinition, System.Collections.Generic.List<st
 
 | Name | Type | Description |
 |------|------|-------------|
-| `classDefinition` | `string` | - |
-| `attributes` | `System.Collections.Generic.List<string>` | - |
-| `members` | `System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberDefinition>` | - |
+| `classDefinition` | `string` | The C#-like declaration of the type. |
+| `attributes` | `System.Collections.Generic.List<string>` | The declarations of the type's attributes, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
+| `members` | `System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberDefinition>` | The definitions of the type's members, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -48,7 +56,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Attributes
 
-A [List`1](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1) containging the full name of each attribute on the type.
+Gets the attributes applied to the type.
 
 #### Syntax
 
@@ -59,8 +67,12 @@ public System.Collections.Generic.List<string> Attributes { get; private set; }
 #### Property Value
 
 Type: `System.Collections.Generic.List<string>`
+A list that contains the declaration of each attribute, such as `[System.SerializableAttribute]`. The list is
+empty when the type has no reported attributes.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Members
+
+Gets the public and protected members of the type.
 
 #### Syntax
 
@@ -71,10 +83,11 @@ public System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberD
 #### Property Value
 
 Type: `System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberDefinition>`
+A list that contains one definition for each member. The list is empty when the type has no reported members.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TypeName
 
-The full name of the type member in question.
+Gets or sets the declaration of the type.
 
 #### Syntax
 
@@ -85,6 +98,7 @@ public string TypeName { get; set; }
 #### Property Value
 
 Type: `string`
+The C#-like declaration, such as `public sealed class MyLib.Widget : IDisposable`.
 
 ## Methods
 

@@ -1,5 +1,5 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
-
-Describe the purpose and overview of `Microsoft.VisualStudio.TestTools.UnitTesting` here.
-
+<Warning>
+  The `LogAndReturnMessageContentAsync` extension in this namespace comes from the obsolete
+  Breakdance.Extensions.MSTest2 package (`CS0618`). Breakdance generates a method with the same signature in every test
+  project, so your calls compile unchanged once you remove the package with `dotnet breakdance upgrade`.
+</Warning>

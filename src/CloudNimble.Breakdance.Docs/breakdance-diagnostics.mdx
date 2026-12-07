@@ -275,14 +275,19 @@ application throws.
 |---------|-------|----------|
 | [BREAK3000](#break3000) | Invalid BreakdancePublicApi value | Error |
 | [BREAK3001](#break3001) | Public API assembly is not referenced | Warning |
+| [BREAK3002](#break3002) | BreakdancePublicApi filter selects no public type | Warning |
 
 #### BREAK3000
 
-A `BreakdancePublicApi` metadata value or attribute `Filter` is empty, has an empty entry, or has a character that cannot
-appear in a type name. Type names may contain letters, digits, `_`, `.`, `+`, a backtick, and the `*` wildcard. For an
-attribute, the error is reported at the attribute.
+A `BreakdancePublicApi` metadata value or attribute `Filter` has an empty entry or a character that cannot appear in a
+type name, or an attribute `Filter` is set to an empty string. Type names may contain letters, digits, `_`, `.`, `+`, a
+backtick, and the `*` wildcard. For an attribute, the error is reported at the attribute; for metadata, it has no source
+location and names the assembly. An empty metadata value is not an error: it leaves the reference unmarked. No test or
+baseline writer is generated for a reference with an invalid value. A valid value that matches no type is
+[BREAK3002](#break3002).
 
-**Fix:** use `Assembly` for every public type, otherwise comma-separated full type names:
+**Fix:** use `Assembly` for every public type, otherwise full type names separated by `,` or `;`. See
+[Project reference metadata](/guides/baselines#project-reference-metadata) for the rules.
 
 <CodeGroup>
 ```xml Correct
@@ -312,6 +317,25 @@ public class PublicApiTests { }
 ```csharp Incorrect
 [BreakdancePublicApi<PublicApiTests>]
 public class PublicApiTests { }
+```
+</CodeGroup>
+
+#### BREAK3002
+
+A `BreakdancePublicApi` value or attribute `Filter` is valid but selects no public type of its assembly, so the report is
+empty and the generated test can only fail. An empty baseline would pass for any assembly without public types, so the
+test and the baseline writer refuse it and point here. The usual causes are a missing namespace, a nested type written
+with `.` instead of `+`, and a generic type written without its arity (``MyLibrary.Box`1``).
+
+**Fix:** match the full name of at least one public type:
+
+<CodeGroup>
+```xml Correct
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="MyLibrary.Models.*" />
+```
+
+```xml Incorrect
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="Models.*" />
 ```
 </CodeGroup>
 
@@ -563,6 +587,7 @@ public WasmTests()
 |---------|-------|----------|
 | [BREAK7000](#break7000) | `[BreakdanceManifestGenerator]` is obsolete | Warning |
 | [BREAK7001](#break7001) | `BreakdanceMSTestBase` is obsolete | Warning |
+| [BREAK7002](#break7002) | `[BreakdanceTestAssembly]` is obsolete | Error |
 
 #### BREAK7000
 
@@ -613,3 +638,44 @@ public class OrdersTests : BreakdanceMSTestBase
 
 `Breakdance.Extensions.MSTest2`'s `LogAndReturnMessageContentAsync` is obsolete too, reported as `CS0618`. Breakdance
 generates the same method, with the same signature, once the package is removed, so its calls compile unchanged.
+
+#### BREAK7002
+
+The project applies `[BreakdanceTestAssembly]`, which Breakdance no longer reads. Before 10.0, `dotnet breakdance generate`
+ran baseline generators only in assemblies that carried it; the source generator now finds
+[`[BreakdanceBaseline]`](/guides/baselines) methods by their own attribute, so the marker does nothing. It is an error,
+not a warning, so a project that still carries it finds out on its first 10.0 build. The error has the same id on .NET
+Framework and modern .NET.
+
+Where you see it depends on where the attribute comes from:
+
+- **A C# file**, such as `AssemblyInfo.cs`: on the `[assembly: ...]` line.
+- **The project file**, through an `<AssemblyAttribute>` item: the compiler reports it in the assembly info file MSBuild
+  generates under `obj`. The IDE also reports it on your first source file, where the code fix can be applied. A
+  command-line build shows only the `obj` one, because the compiler runs no analyzers once a build has errors.
+
+**Fix:** remove the attribute; nothing replaces it. The code fix **Remove [BreakdanceTestAssembly]** removes it from a C#
+file, along with any `using` only it needed. **Remove [BreakdanceTestAssembly] from the project file** removes the item from
+the project file. `dotnet breakdance upgrade` removes the items from every project file, `Directory.Build.props` and
+`Directory.Build.targets` in the solution. Items with `_Parameter1` elements, the `Attribute` suffix, and legacy project files
+that declare the MSBuild namespace are all covered.
+
+<CodeGroup>
+```xml Correct
+<ItemGroup>
+    <PackageReference Include="Breakdance.Assemblies" Version="10.*" />
+</ItemGroup>
+```
+
+```xml Incorrect (project file)
+<ItemGroup>
+    <AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+</ItemGroup>
+```
+
+```csharp Incorrect (AssemblyInfo.cs)
+using CloudNimble.Breakdance.Assemblies;
+
+[assembly: BreakdanceTestAssembly]
+```
+</CodeGroup>

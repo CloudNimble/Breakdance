@@ -1,6 +1,6 @@
 ---
 title: TestRunnerDetector
-description: "Finds out whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does."
+description: "Provides a method that determines whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does. This class cannot ..."
 icon: bolt
 tag: "STATIC"
 keywords: ['TestRunnerDetector', 'CloudNimble.Breakdance.Tools.TestRunnerDetector', 'CloudNimble.Breakdance.Tools', 'class']
@@ -20,19 +20,20 @@ CloudNimble.Breakdance.Tools.TestRunnerDetector
 
 ## Summary
 
-Finds out whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way the .NET SDK does.
+Provides a method that determines whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way
+the .NET SDK does. This class cannot be inherited.
 
 ## Remarks
 
-Mirrors `TestCommandDefinition.Create` in the .NET SDK (https://github.com/dotnet/sdk,
-`src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs`): the nearest `global.json`,
+The logic mirrors `TestCommandDefinition.Create` in the [.NET SDK](https://github.com/dotnet/sdk)
+(`src/Cli/Microsoft.DotNet.Cli.Definitions/Commands/Test/TestCommandDefinition.cs`): the nearest `global.json`,
 searching up from the folder `dotnet test` runs in, decides through its `test.runner` value.
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UsesTestingPlatform
 
-Checks whether `dotnet test` started in a folder runs in Microsoft.Testing.Platform mode.
+Determines whether `dotnet test`, started in the specified folder, runs in Microsoft.Testing.Platform mode.
 
 #### Syntax
 
@@ -49,14 +50,15 @@ public static bool UsesTestingPlatform(string startDirectory)
 #### Returns
 
 Type: `bool`
-[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) when the nearest `global.json` sets `test.runner` to
-[TestRunnerDetector.TestingPlatformRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#testingplatformrunnername); [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) when there is no `global.json`, no runner, or
-[TestRunnerDetector.VSTestRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#vstestrunnername).
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the nearest `global.json` sets `test.runner` to [TestRunnerDetector.TestingPlatformRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#testingplatformrunnername);
+[`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if there is no `global.json`, no runner, or [TestRunnerDetector.VSTestRunnerName](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector#vstestrunnername).
+The runner name is compared without regard to case.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentException` | *startDirectory* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or whitespace. |
 | `InvalidOperationException` | The runner is a value the .NET SDK does not support. |
 
 #### Examples

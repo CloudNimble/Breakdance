@@ -1,6 +1,6 @@
 ---
 title: BrowserState
-description: "A point-in-time snapshot of the driven page: pixels, console, network, and navigation."
+description: "Represents a point-in-time snapshot of the driven page: its pixels, console, network activity, and navigation state. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
 keywords: ['BrowserState', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserState', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class']
@@ -20,7 +20,15 @@ CloudNimble.Breakdance.AspNetCore.Headless.BrowserState
 
 ## Summary
 
-A point-in-time snapshot of the driven page: pixels, console, network, and navigation.
+Represents a point-in-time snapshot of the driven page: its pixels, console, network activity, and navigation state. This class cannot be inherited.
+
+## Examples
+
+```csharp
+var state = await GetCurrentStateAsync();
+state.ShouldHaveNoErrors();
+await state.SaveAsync();
+```
 
 ## Constructors
 
@@ -46,7 +54,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CanGoBack
 
-Whether session history has an entry before the current one.
+Gets or initializes a value that indicates whether session history has an entry before the current one.
 
 #### Syntax
 
@@ -57,10 +65,11 @@ public bool CanGoBack { get; init; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the page can go back; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CanGoForward
 
-Whether session history has an entry after the current one.
+Gets or initializes a value that indicates whether session history has an entry after the current one.
 
 #### Syntax
 
@@ -71,10 +80,11 @@ public bool CanGoForward { get; init; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the page can go forward; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ConsoleLog
 
-Page console lines, newest last, capped by the session.
+Gets or initializes the page's console output.
 
 #### Syntax
 
@@ -85,10 +95,11 @@ public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCor
 #### Property Value
 
 Type: `System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>`
+The console entries, newest last, up to the cap the session keeps. The default is an empty list.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> FrameHeight
 
-Pixel height of the next CPU frame.
+Gets or initializes the height of the next rendered frame.
 
 #### Syntax
 
@@ -99,10 +110,11 @@ public int FrameHeight { get; init; }
 #### Property Value
 
 Type: `int`
+The frame height, in device pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> FrameWidth
 
-Pixel width of the next CPU frame.
+Gets or initializes the width of the next rendered frame.
 
 #### Syntax
 
@@ -113,10 +125,11 @@ public int FrameWidth { get; init; }
 #### Property Value
 
 Type: `int`
+The frame width, in device pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HistoryIndex
 
-Zero-based index of the current session-history entry.
+Gets or initializes the position of the current entry in session history.
 
 #### Syntax
 
@@ -127,10 +140,11 @@ public int HistoryIndex { get; init; }
 #### Property Value
 
 Type: `int`
+The zero-based index of the current entry.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> NetworkLog
 
-Network requests observed by the session.
+Gets or initializes the network requests the session observed.
 
 #### Syntax
 
@@ -141,10 +155,11 @@ public System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCor
 #### Property Value
 
 Type: `System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry>`
+The requests in the order they were made. The default is an empty list.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Screenshot
 
-PNG of the current viewport.
+Gets or initializes the screenshot of the current viewport.
 
 #### Syntax
 
@@ -155,10 +170,11 @@ public byte[] Screenshot { get; init; }
 #### Property Value
 
 Type: `byte[]`
+The PNG-encoded bytes. The default is an empty array. It is not included in the JSON file.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScrollX
 
-Horizontal document scroll offset in CSS pixels.
+Gets or initializes the horizontal scroll offset of the document.
 
 #### Syntax
 
@@ -169,10 +185,11 @@ public double ScrollX { get; init; }
 #### Property Value
 
 Type: `double`
+The offset, in CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ScrollY
 
-Vertical document scroll offset in CSS pixels.
+Gets or initializes the vertical scroll offset of the document.
 
 #### Syntax
 
@@ -183,10 +200,11 @@ public double ScrollY { get; init; }
 #### Property Value
 
 Type: `double`
+The offset, in CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Title
 
-Document title.
+Gets or initializes the title of the document.
 
 #### Syntax
 
@@ -197,10 +215,11 @@ public string Title { get; init; }
 #### Property Value
 
 Type: `string?`
+The document title, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the document has none.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
 
-Current document URL.
+Gets or initializes the URL of the current document.
 
 #### Syntax
 
@@ -211,10 +230,11 @@ public string Url { get; init; }
 #### Property Value
 
 Type: `string?`
+The document URL, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if no document is loaded.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ViewportHeight
 
-Viewport height in CSS pixels.
+Gets or initializes the height of the viewport.
 
 #### Syntax
 
@@ -225,10 +245,11 @@ public int ViewportHeight { get; init; }
 #### Property Value
 
 Type: `int`
+The viewport height, in CSS pixels.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ViewportWidth
 
-Viewport width in CSS pixels.
+Gets or initializes the width of the viewport.
 
 #### Syntax
 
@@ -239,6 +260,7 @@ public int ViewportWidth { get; init; }
 #### Property Value
 
 Type: `int`
+The viewport width, in CSS pixels.
 
 ## Methods
 
@@ -348,8 +370,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveAsync
 
-Writes the screenshot as a PNG and this instance as JSON (screenshot omitted) using
-`{object}_{timestamp}` as the default file stem.
+Asynchronously writes [BrowserState.Screenshot](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#screenshot) as a PNG file and this instance, without the screenshot, as a JSON file.
 
 #### Syntax
 
@@ -361,18 +382,18 @@ public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<stri
 
 | Name | Type | Description |
 |------|------|-------------|
-| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
-| `pattern` | `string?` | File stem pattern. Tokens: `{object}` (Screenshot, BrowserState) and `{timestamp}`. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+| `directory` | `string?` | The folder to write to, created if missing, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a `browser-state` folder under the test host's base directory. |
+| `pattern` | `string?` | The file name stem, which may contain the `{object}` token (`Screenshot` or `BrowserState`) and the `{timestamp}` token, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for `{object}_{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
-Paths of the files that were written.
+A task object that, when awaited, produces the paths of the two files written.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveConsoleLogAsync
 
-Writes [BrowserState.ConsoleLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#consolelog) as JSON.
+Asynchronously writes [BrowserState.ConsoleLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#consolelog) as a JSON file.
 
 #### Syntax
 
@@ -384,18 +405,22 @@ public System.Threading.Tasks.Task<string> SaveConsoleLogAsync(string directory 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
-| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+| `directory` | `string?` | The folder to write to, created if missing, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a `browser-state` folder under the test host's base directory. |
+| `pattern` | `string?` | The file name stem, which may contain the `{object}` and `{timestamp}` tokens, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for `{object}_{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<string>`
-The file that was written.
+A task object that, when awaited, produces the path of the file written.
+
+#### Remarks
+
+When *pattern* has no `{object}` token, the file ends in `.console.json` so it does not collide with the network log.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveNetworkLogAsync
 
-Writes [BrowserState.NetworkLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#networklog) as JSON.
+Asynchronously writes [BrowserState.NetworkLog](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#networklog) as a JSON file.
 
 #### Syntax
 
@@ -407,18 +432,22 @@ public System.Threading.Tasks.Task<string> SaveNetworkLogAsync(string directory 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
-| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+| `directory` | `string?` | The folder to write to, created if missing, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a `browser-state` folder under the test host's base directory. |
+| `pattern` | `string?` | The file name stem, which may contain the `{object}` and `{timestamp}` tokens, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for `{object}_{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<string>`
-The file that was written.
+A task object that, when awaited, produces the path of the file written.
+
+#### Remarks
+
+When *pattern* has no `{object}` token, the file ends in `.network.json` so it does not collide with the console log.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SaveScreenshotAsync
 
-Writes [BrowserState.Screenshot](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#screenshot) as a PNG.
+Asynchronously writes [BrowserState.Screenshot](/api-reference/CloudNimble/Breakdance/AspNetCore/Headless/BrowserState#screenshot) as a PNG file.
 
 #### Syntax
 
@@ -430,18 +459,18 @@ public System.Threading.Tasks.Task<string> SaveScreenshotAsync(string directory 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `directory` | `string?` | Destination folder. Created when missing. Defaults to `browser-state` under the test host. |
-| `pattern` | `string?` | File stem pattern. Tokens: `{object}`, `{timestamp}`. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Cancellation token. |
+| `directory` | `string?` | The folder to write to, created if missing, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a `browser-state` folder under the test host's base directory. |
+| `pattern` | `string?` | The file name stem, which may contain the `{object}` and `{timestamp}` tokens, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for `{object}_{timestamp}`. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<string>`
-The file that was written.
+A task object that, when awaited, produces the path of the file written.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ShouldHaveNoErrors
 
-Asserts that the console has no error-level lines and the network log has no failed requests.
+Asserts that the console log has no `Error` or `Critical` entries and the network log has no failed requests.
 
 #### Syntax
 
@@ -452,7 +481,13 @@ public CloudNimble.Breakdance.AspNetCore.Headless.BrowserState ShouldHaveNoError
 #### Returns
 
 Type: `CloudNimble.Breakdance.AspNetCore.Headless.BrowserState`
-This instance.
+This instance, so further assertions can be chained.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The console log has an error entry, or a request failed or returned a status code of 400 or higher. |
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 

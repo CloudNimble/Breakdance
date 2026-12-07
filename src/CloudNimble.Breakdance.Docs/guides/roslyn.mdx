@@ -1,0 +1,159 @@
+---
+title: Testing analyzers and source generators
+sidebarTitle: Roslyn
+description: "Test Roslyn analyzers, code fixes, and source generators with BreakdanceRoslynTestBase: no downloads, real output, and caching checks."
+icon: code
+keywords: ["Roslyn", "analyzer", "source generator", "code fix", "Microsoft.CodeAnalysis.Testing", "incremental generator"]
+---
+
+*Breakdance.Roslyn* makes Microsoft.CodeAnalysis.Testing easy to use. `BreakdanceRoslynTestBase` derives from
+`BreakdanceTestBase`, so your Roslyn tests get the same lifecycle, services, and `CurrentTestContext` as every other
+Breakdance test, and it returns Microsoft's own test types already configured, so every feature of the testing library
+still works.
+
+It fixes the most-requested problems in the testing library:
+
+| Problem | What Breakdance does |
+|---|---|
+| Every setting needs a derived test class | `GetReferences()`, `LanguageVersion`, and `ConfigureTest` are virtual members of one base class, and the factories apply them |
+| Reference assemblies are downloaded with your NuGet configuration and lag new .NET releases | `RuntimeReferences` is the shared framework the tests run on. Nothing is downloaded |
+| No documented way to give a generator MSBuild properties | `AddBuildProperty` and the `buildProperties` parameters, read the way the compiler reads them |
+| A generator that throws reports "Expected source file list to match" | `RunGenerator` throws with the generator's exception as the inner exception |
+| Generated output must be written into the test in advance | `RunGenerator` returns the output, and `GeneratorBaselineHelpers` keeps it as baselines |
+| No way to test that a generator caches | `VerifyGeneratorCaching` |
+
+## Install the package
+
+Add the package to your test project:
+
+```bash
+dotnet add package Breakdance.Roslyn
+```
+
+Breakdance.Roslyn targets .NET 10 and .NET 11 and supports C# only. It references no test framework, so it works the
+same in MSTest, NUnit, xUnit v3, and TUnit: failures are thrown as exceptions.
+
+## Test an analyzer
+
+Derive your test class from `BreakdanceRoslynTestBase` and create a test with `CreateAnalyzerTest<TAnalyzer>`. Mark the
+expected location in the source with `{|#0:...|}`:
+
+```csharp
+[TestClass]
+public class LanguageVersionAnalyzerTests : BreakdanceRoslynTestBase
+{
+    [TestMethod]
+    public async Task OlderLanguageVersion_ReportsBreak0400()
+    {
+        var test = CreateAnalyzerTest<BreakdanceLanguageVersionAnalyzer>(
+            "{|#0:namespace|} App { class C { } }",
+            new DiagnosticResult("BREAK0400", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("12.0", 14));
+        test.SetLanguageVersion(LanguageVersion.CSharp12);
+
+        await test.RunAsync(CurrentTestContext.CancellationToken);
+    }
+}
+```
+
+`CreateCodeFixTest<TAnalyzer, TCodeFix>` and `CreateGeneratorTest<TGenerator>` work the same way. Each call returns a new
+test object, and the base class keeps no per-test state, so tests can run in parallel, including NUnit's default of one
+fixture instance for every test.
+
+## Add references and set the language version
+
+Override `GetReferences()` once per class to give every compilation the assemblies the code under test needs, and
+override `LanguageVersion` to change the C# version for the class. The default is `LanguageVersion.Latest`:
+
+```csharp
+public override IEnumerable<MetadataReference> GetReferences() =>
+    base.GetReferences().Append(MetadataReference.CreateFromFile(typeof(MyLibraryType).Assembly.Location));
+
+public override LanguageVersion LanguageVersion => LanguageVersion.CSharp13;
+```
+
+To change the version for one test only, call `test.SetLanguageVersion(...)` on the test object. To give a generator an
+MSBuild property, as `CompilerVisibleProperty` does, call `test.TestState.AddBuildProperty("RootNamespace", "MyApp")`.
+
+## Run a generator and read its output
+
+`RunGenerator` runs one generator and returns its sources, diagnostics, and tracked steps. Assert on the output any way
+you like:
+
+```csharp
+[TestMethod]
+public void Generator_ReadsTheRootNamespace()
+{
+    var result = RunGenerator(new MyGenerator(), "partial class A { }",
+        new Dictionary<string, string> { ["RootNamespace"] = "MyApp" });
+
+    var source = result.Results.Single().GeneratedSources.Single(generated => generated.HintName == "A.g.cs").SourceText.ToString();
+    source.Should().Contain("namespace MyApp");
+}
+```
+
+`RunGenerator` also accepts no source at all, and an `additionalFiles` dictionary of paths and text for generators that
+read `AdditionalFiles`.
+
+## Keep generator output as baselines
+
+`GeneratorBaselineHelpers` writes each generated file to `Baselines/Generators/<name>/<generator type>/<hint name>.txt`
+and compares later runs against it. Write the baseline from a `[BreakdanceBaseline]` method, so
+`dotnet breakdance generate` writes it, and verify it in a test:
+
+```csharp
+[BreakdanceBaseline]
+public void WriteClassNamesBaseline(string projectPath)
+{
+    GeneratorBaselineHelpers.WriteBaseline(projectPath, "TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+
+[TestMethod]
+public void VerifyBaseline_MatchesTheBaselineThisProjectKeeps()
+{
+    GeneratorBaselineHelpers.VerifyBaseline("TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+```
+
+A failed comparison lists missing, new, and changed files, with the first changed line of each. Writing replaces the
+generator's folder, so a file the generator no longer produces doesn't linger. The `.txt` extension keeps the build from
+compiling the baselines. See [Baselines](/guides/baselines) for how generation runs.
+
+<Note>
+  Generator baselines aren't kept per target framework. When a generator's output depends on the framework, put the
+  framework in the baseline name.
+</Note>
+
+## Verify that a generator caches
+
+An incremental generator should do no work when an edit doesn't change its inputs. `VerifyGeneratorCaching` runs the
+generator, applies an edit, runs it again, and fails when a named step or any output is recomputed:
+
+```csharp
+[TestMethod]
+public void Generator_Caches() =>
+    VerifyGeneratorCaching(new MyGenerator(),
+        "class A { void M() { } }",
+        "class A { void M() { int x = 1; } }",
+        ["Names"]);
+```
+
+A step that carries a `Compilation`, a symbol, or a syntax node is recomputed on every edit, and fails. To edit only
+additional files, pass the same code twice and give `additionalFiles` and `editedAdditionalFiles`.
+
+## Check what the compiler requires
+
+| Method | Fails when |
+|---|---|
+| `VerifyAnalyzerRunsWithoutWorkspacesAsync<TAnalyzer>` | The analyzer loads a `Microsoft.CodeAnalysis.*` assembly the command-line compiler doesn't ship, such as Workspaces (`RS1038`), so it would fail in `dotnet build` |
+| `VerifyGeneratorRunsWithoutWorkspaces<TGenerator>` | The same, for a generator |
+| `VerifyExportAttributes` | A concrete analyzer, suppressor, code fix, refactoring, or generator has no export attribute for the language, or its document extensions are invalid |
+| `VerifyGeneratedCodeIsMarked` | A generated file isn't marked as generated by Roslyn's rules: a `.g.cs`-style hint name or an `<auto-generated>` comment |
+| `VerifyGeneratorStopsWhenCancelled` | A generator keeps running after it is cancelled for longer than the allowed time (100 ms by default) |
+
+<Warning>
+  `VerifyGeneratorStopsWhenCancelled` measures time, so a busy machine can make it fail. Run those tests without
+  parallelism and give `allowed` room.
+</Warning>
+
+The Workspaces checks cover only the code paths the source reaches, so choose source that exercises every path you
+want checked.

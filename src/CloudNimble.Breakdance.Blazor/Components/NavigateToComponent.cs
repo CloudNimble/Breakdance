@@ -4,14 +4,14 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that calls <see cref="NavigationManager.NavigateTo(string, NavigationOptions)"/> during initialize
-    /// so a vendor can assert enhanced navigation versus a full-page load.
+    /// Represents a probe component that calls <see cref="NavigationManager.NavigateTo(string, NavigationOptions)"/> during initialization,
+    /// so component vendors can verify enhanced navigation against a full-page load.
     /// </summary>
     /// <example>
     /// <code>
     /// TestSetup();
     /// Render&lt;NavigateToComponent&gt;(p =&gt; p.Add(c =&gt; c.ForceLoad, true));
-    /// LastNavigation.Options.ForceLoad;
+    /// LastNavigation.Options.ForceLoad.Should().BeTrue();
     /// </code>
     /// </example>
     public class NavigateToComponent : ComponentBase
@@ -20,7 +20,7 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Fields
 
         /// <summary>
-        /// The URI this probe navigates to when <see cref="Uri"/> is not set.
+        /// Represents the URI the probe navigates to when <see cref="Uri"/> is not set.
         /// </summary>
         public const string DefaultUri = "/target";
 
@@ -29,32 +29,47 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Properties
 
         /// <summary>
-        /// When <see langword="true"/>, bypasses enhanced navigation and forces a full-page load.
+        /// Gets or sets a value that indicates whether the navigation bypasses enhanced navigation and forces a full-page load.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> to force a full-page load; otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+        /// </value>
         [Parameter]
         public bool ForceLoad { get; set; }
 
         /// <summary>
-        /// State stored on the history entry for this navigation.
+        /// Gets or sets the state stored on the history entry for the navigation.
         /// </summary>
+        /// <value>
+        /// The history entry state, or <see langword="null"/> for none. The default is <see langword="null"/>.
+        /// </value>
         [Parameter]
         public string? HistoryEntryState { get; set; }
 
         /// <summary>
-        /// The navigation manager used to navigate.
+        /// Gets or sets the navigation manager used to navigate.
         /// </summary>
+        /// <value>
+        /// The injected <see cref="NavigationManager"/>.
+        /// </value>
         [Inject]
         public NavigationManager Navigation { get; set; } = null!;
 
         /// <summary>
-        /// When <see langword="true"/>, replaces the current history entry instead of pushing a new one.
+        /// Gets or sets a value that indicates whether the navigation replaces the current history entry instead of adding one.
         /// </summary>
+        /// <value>
+        /// <see langword="true"/> to replace the current entry; otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+        /// </value>
         [Parameter]
         public bool ReplaceHistoryEntry { get; set; }
 
         /// <summary>
-        /// The destination URI.
+        /// Gets or sets the destination URI.
         /// </summary>
+        /// <value>
+        /// The URI to navigate to. The default is <see cref="DefaultUri"/>.
+        /// </value>
         [Parameter]
         public string Uri { get; set; } = DefaultUri;
 

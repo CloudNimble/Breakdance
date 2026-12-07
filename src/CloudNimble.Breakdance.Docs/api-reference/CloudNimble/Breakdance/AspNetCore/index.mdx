@@ -6,15 +6,29 @@ mode: wide
 keywords: ['CloudNimble.Breakdance.AspNetCore', 'namespace', 'AspNetCoreBreakdanceTestBase', 'AspNetCoreTestHelpers', 'HttpClientHelpers', 'WebApiConstants']
 ---
 
+## Summary
+
+`CloudNimble.Breakdance.AspNetCore` tests ASP.NET Core apps on an in-memory TestServer, with no deployment and no open
+port. `AspNetCoreBreakdanceTestBase` builds the server from Breakdance's `IHost`, so your tests register real services,
+call real endpoints with `GetHttpClient`, and resolve the same services the app uses. `AspNetCoreTestHelpers` builds a
+standalone TestServer when you don't need a base class. See [ASP.NET Core REST](/guides/web/aspnet-core-rest).
+
+To drive a running app in a headless browser, use `CloudNimble.Breakdance.AspNetCore.Headless` instead.
+
+&lt;Warning&gt;
+  The synchronous `AspNetCoreTestHelpers.GetTestableHttpServer` overloads are obsolete. Use
+  `GetTestableHttpServerAsync` instead.
+&lt;/Warning&gt;
+
 ## Types
 
 ### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
 
 | Name | Summary |
 | ---- | ------- |
-| [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) | A base class for building unit tests for AspNetCore APIs that automatically maintains a [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) with configuration and a Dependency Injection containers for you. |
-| [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) | A base class for building unit tests for AspNetCore APIs that automatically maintains a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with configuration and a Dependency Injection containers for you. |
-| [AspNetCoreTestHelpers](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers) | Helper methods for creating testable resources for AspNetCore. |
-| [HttpClientHelpers](/api-reference/CloudNimble/Breakdance/AspNetCore/HttpClientHelpers) | Helper methods for dealing with [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage). |
-| [WebApiConstants](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants) | A set of constants used by BreakDance.WebApi to simplify the configuration of test runs. |
+| [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) | Provides a base for ASP.NET Core API tests that maintains an in-memory [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) with its own configuration and dependency injection container. |
+| [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) | Provides a base for ASP.NET Core API tests that maintains an in-memory [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) configured by an application startup class. |
+| [AspNetCoreTestHelpers](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers) | Provides methods that create in-memory ASP.NET Core servers for tests. This class cannot be inherited. |
+| [HttpClientHelpers](/api-reference/CloudNimble/Breakdance/AspNetCore/HttpClientHelpers) | Provides methods that build [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) instances for tests. This class cannot be inherited. |
+| [WebApiConstants](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants) | Provides the constants Breakdance.WebApi uses to simplify the configuration of test runs. This class cannot be inherited. |
 

@@ -6,8 +6,8 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A probe component that restores and persists a string through <see cref="PersistentComponentState"/> so a vendor
-    /// can assert prerendered-state helpers.
+    /// Represents a probe component that restores and persists a string through <see cref="PersistentComponentState"/>, so component vendors
+    /// can verify the prerendered-state helpers.
     /// </summary>
     /// <example>
     /// <code>
@@ -15,7 +15,7 @@ namespace CloudNimble.Breakdance.Blazor.Components
     /// var state = AddPersistentComponentState();
     /// state.Persist(PersistentMessageComponent.PersistenceKey, "from-prerender");
     /// var cut = Render&lt;PersistentMessageComponent&gt;();
-    /// cut.Instance.Message == "from-prerender";
+    /// cut.Instance.Message.Should().Be("from-prerender");
     /// </code>
     /// </example>
     public class PersistentMessageComponent : ComponentBase
@@ -24,7 +24,7 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Fields
 
         /// <summary>
-        /// The persistence key this probe reads and writes.
+        /// Represents the persistence key the probe reads and writes.
         /// </summary>
         public const string PersistenceKey = "msg";
 
@@ -33,13 +33,19 @@ namespace CloudNimble.Breakdance.Blazor.Components
         #region Properties
 
         /// <summary>
-        /// The message restored from persistent state, or <c>fresh</c> when nothing was stored.
+        /// Gets the message restored from persistent state.
         /// </summary>
+        /// <value>
+        /// The restored message, or <c>fresh</c> when nothing was stored.
+        /// </value>
         public string Message { get; private set; } = "fresh";
 
         /// <summary>
-        /// The persistent component state store.
+        /// Gets or sets the persistent component state store.
         /// </summary>
+        /// <value>
+        /// The injected <see cref="PersistentComponentState"/>.
+        /// </value>
         [Inject]
         public PersistentComponentState State { get; set; } = null!;
 

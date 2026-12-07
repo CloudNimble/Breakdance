@@ -239,6 +239,21 @@ namespace CloudNimble.Breakdance.Analyzers
             isEnabledByDefault: true);
 
         /// <summary>
+        /// BREAK3002: a valid BreakdancePublicApi filter selects no public type of its assembly, so the report is empty.
+        /// </summary>
+        /// <remarks>
+        /// The generated test would only fail at run time, so the build says why. The assembly's baseline writer is still
+        /// generated, and also throws, because an empty baseline would pass for any assembly with no public types.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor PublicApiFilterSelectsNoType = new(
+            "BREAK3002",
+            "BreakdancePublicApi filter selects no public type",
+            "The BreakdancePublicApi value '{0}' selects no public type of {1}, so its Public API test can only fail. Change the value to match the full name of at least one public type.",
+            PublicApiCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// BREAK3100: the generic BreakdancePublicApi attribute is used in a project that targets .NET Framework.
         /// </summary>
         public static readonly DiagnosticDescriptor PublicApiGenericAttributeOnNetFramework = new(
@@ -298,6 +313,23 @@ namespace CloudNimble.Breakdance.Analyzers
         /// The category of the project setup band, <c>BREAK0100</c> to <c>BREAK0999</c>.
         /// </summary>
         public const string SetupCategory = "Breakdance.Setup";
+
+        /// <summary>
+        /// BREAK7002: the project file adds the obsolete <c>[BreakdanceTestAssembly]</c> through an <c>&lt;AssemblyAttribute&gt;</c> item.
+        /// </summary>
+        /// <remarks>
+        /// The attribute's own <c>[Obsolete(DiagnosticId = "BREAK7002")]</c> already fails the build, but the compiler reports
+        /// that in the assembly info file MSBuild generates under <c>obj</c>, where no fix can be applied. This descriptor reports
+        /// the same id once on a source file the developer can edit, where the code fix removes the item from the project file.
+        /// It appears in the IDE only: the command-line compiler runs no analyzers on a compilation that already has errors.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor TestAssemblyAttributeInProjectFile = new(
+            "BREAK7002",
+            "The project file adds [BreakdanceTestAssembly]",
+            "The project file adds [BreakdanceTestAssembly] with an AssemblyAttribute item, and Breakdance no longer reads that attribute. Remove the AssemblyAttribute item from the project file.",
+            LifecycleCategory,
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
 
         /// <summary>
         /// BREAK1000: a baseline generator method has parameters Breakdance cannot supply, so it is never called.

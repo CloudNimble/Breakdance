@@ -1,5 +1,18 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.Assemblies` is the core of Breakdance, and every other Breakdance package depends on it. It
+holds:
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Assemblies` here.
+- `BreakdanceTestBase`, the base class that keeps an `IHost` with configuration, logging, and a dependency injection
+  container, for any test framework.
+- The baseline attributes: `[BreakdanceBaseline]` marks a method that writes baseline files, and
+  `[BreakdancePublicApi<T>]` or `[BreakdancePublicApi(typeof(T))]` asks for a generated Public API baseline and test.
+- `PublicApiBaselineHelpers` and `PublicApiHelpers`, which read, write, and build Public API reports.
+- `PrivateObject` and `PrivateType`, for reaching non-public members when a test must.
 
+The *Breakdance.Assemblies* package also ships Breakdance's analyzers and source generators, its
+Microsoft.Testing.Platform extension, and the MSBuild integration in `buildTransitive`. Projects that reference any
+Breakdance package get them, which is what generates `CurrentTestContext`, the baseline runner, and the Public API tests.
+
+<Warning>
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/breakdance-diagnostics#break7000)). Use
+  `[BreakdanceBaseline]` instead.
+</Warning>

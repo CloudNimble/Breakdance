@@ -45,7 +45,13 @@ public static void AddBreakdance(Microsoft.Testing.Platform.Builder.ITestApplica
 | Name | Type | Description |
 |------|------|-------------|
 | `builder` | `Microsoft.Testing.Platform.Builder.ITestApplicationBuilder` | The test application builder. |
-| `generateBaselines` | `System.Func<System.Threading.Tasks.Task<int>>` | Runs every baseline generator and returns 0 when all of them succeeded. |
+| `generateBaselines` | `System.Func<System.Threading.Tasks.Task<int>>` | The delegate that runs every baseline generator and returns 0 when all of them succeeded. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* or *generateBaselines* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 #### Examples
 

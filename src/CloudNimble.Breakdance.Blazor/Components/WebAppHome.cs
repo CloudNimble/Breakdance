@@ -5,14 +5,14 @@ namespace CloudNimble.Breakdance.Blazor.Components
 {
 
     /// <summary>
-    /// A minimal Razor Component with a <c>/</c> route so a Blazor Web App TestServer can serve a page without a vendor root.
+    /// Represents a minimal Razor component routed at <c>/</c>, so a Blazor Web App test server can serve a page without a root component of its own.
     /// </summary>
     /// <example>
     /// <code>
     /// public class HomeTests : BlazorWebAppBreakdanceTestBase&lt;WebAppHome&gt;
     /// {
     ///     [TestInitialize]
-    ///     public void Setup() => TestSetup();
+    ///     public void Setup() =&gt; TestSetup();
     ///
     ///     [TestMethod]
     ///     public async Task Home_ReturnsHtml()
@@ -24,6 +24,9 @@ namespace CloudNimble.Breakdance.Blazor.Components
     /// }
     /// </code>
     /// </example>
+    /// <remarks>
+    /// The component renders <c>&lt;p data-webapp="home"&gt;Breakdance Web App&lt;/p&gt;</c>.
+    /// </remarks>
     [Route("/")]
     public class WebAppHome : ComponentBase
     {

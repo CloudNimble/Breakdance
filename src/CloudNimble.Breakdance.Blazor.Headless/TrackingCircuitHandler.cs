@@ -7,7 +7,7 @@ namespace CloudNimble.Breakdance.Blazor.Headless
 {
 
     /// <summary>
-    /// Records circuit lifetime and inbound activity on a <see cref="CircuitProbe"/>.
+    /// Provides a circuit handler that records circuit openings, closings, and inbound activity on a <see cref="CircuitProbe"/>. This class cannot be inherited.
     /// </summary>
     internal sealed class TrackingCircuitHandler : CircuitHandler
     {
@@ -21,9 +21,9 @@ namespace CloudNimble.Breakdance.Blazor.Headless
         #region Constructors
 
         /// <summary>
-        /// Creates a handler that writes to <paramref name="probe"/>.
+        /// Initializes a new instance of the <see cref="TrackingCircuitHandler"/> class that records on the specified probe.
         /// </summary>
-        /// <param name="probe">The shared circuit probe.</param>
+        /// <param name="probe">The circuit probe shared with the test.</param>
         public TrackingCircuitHandler(CircuitProbe probe)
         {
             this.probe = probe;

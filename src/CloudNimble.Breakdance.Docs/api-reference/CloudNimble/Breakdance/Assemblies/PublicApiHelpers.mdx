@@ -1,5 +1,6 @@
 ---
 title: PublicApiHelpers
+description: "Provides methods that write the public API surface of assemblies as readable reports, found through reflection."
 icon: file-brackets-curly
 keywords: ['PublicApiHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiHelpers', 'CloudNimble.Breakdance.Assemblies', 'class']
 ---
@@ -16,13 +17,27 @@ keywords: ['PublicApiHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiHelpe
 CloudNimble.Breakdance.Assemblies.PublicApiHelpers
 ```
 
+## Summary
+
+Provides methods that write the public API surface of assemblies as readable reports, found through reflection.
+
 ## Remarks
 
-This type originally lived in Microsoft.VisualStudio.TestTools.UnitTesting but was removed from V2.
+The report lists each public type, with its attributes, and its public and protected members. Use
+[PublicApiBaselineHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers) for baselines that are portable between machines. This type is adapted from code
+that originally shipped in `Microsoft.VisualStudio.TestTools.UnitTesting` and was removed from MSTest V2.
+
+## Examples
+
+```csharp
+var report = PublicApiHelpers.GetPublicApiSurfaceReport(Path.Combine(AppContext.BaseDirectory, "MyLib.dll"));
+```
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Initializes a new instance of the [PublicApiHelpers](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers) class.
 
 #### Syntax
 
@@ -99,6 +114,8 @@ Type: `int`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetPublicApiSurfaceReport
 
+Gets the public API surface reports of several assemblies, built in parallel.
+
 #### Syntax
 
 ```csharp
@@ -109,13 +126,17 @@ public static System.Collections.Generic.Dictionary<string, string> GetPublicApi
 
 | Name | Type | Description |
 |------|------|-------------|
-| `assemblyList` | `string[]` | - |
+| `assemblyList` | `string[]` | An array that contains the paths or names of the assemblies. |
 
 #### Returns
 
 Type: `System.Collections.Generic.Dictionary<string, string>`
+A dictionary that maps each entry of *assemblyList* to its report. A report is an empty string when
+the assembly cannot be loaded or has no public types.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetPublicApiSurfaceReport
+
+Gets the public API surface report of an assembly.
 
 #### Syntax
 
@@ -127,11 +148,13 @@ public static string GetPublicApiSurfaceReport(string assemblyName)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `assemblyName` | `string` | - |
+| `assemblyName` | `string` | The path of the assembly file, or the name of an assembly to load. |
 
 #### Returns
 
 Type: `string`
+The report, headed by *assemblyName*, or an empty string when the assembly cannot be loaded or has no
+public types. The reason a load fails is written to the console.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
 
