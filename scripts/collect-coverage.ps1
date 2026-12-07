@@ -4,8 +4,13 @@
     Runs each test project per target framework with SDK-level coverage into a named Cobertura file.
 
 .DESCRIPTION
-    Every project under src named CloudNimble.Breakdance.Tests.* runs once per target framework, read from the project
+    Every test project under src named CloudNimble.Breakdance.Tests.* runs once per target framework, read from the project
     itself. .NET Framework targets run only on Windows; a project with no other target is skipped elsewhere.
+
+    -Frameworks narrows the .NET (not .NET Framework) targets to the ones listed. CI gives each OS one: Windows and macOS run
+    .NET 11, Linux runs .NET 10, so both .NET versions run on a Unix OS and each job tests half as much. A project that
+    targets none of the listed frameworks runs on its newest one instead, so every project still runs on every OS.
+    .NET Framework targets are not narrowed: Windows is the only place they can run.
 
     A project's own coverage.settings.xml is used when it has one; otherwise src/coverage.settings.xml, which measures only
     Breakdance's own assemblies.
@@ -18,11 +23,21 @@
     pwsh scripts/collect-coverage.ps1
 .EXAMPLE
     pwsh scripts/collect-coverage.ps1 -Configuration Debug -NoBuild
+.EXAMPLE
+    pwsh scripts/collect-coverage.ps1 -NoBuild -Frameworks net10.0
+.EXAMPLE
+    pwsh scripts/collect-coverage.ps1 -NoBuild -Frameworks net10.0 -List
 #>
 [CmdletBinding()]
 param(
     [string] $Configuration = 'Release',
-    [switch] $NoBuild
+    [switch] $NoBuild,
+
+    # The .NET target frameworks to run, separated by commas or semicolons. Empty runs every target framework.
+    [string] $Frameworks = '',
+
+    # Prints the project and target framework of each run, then stops without testing.
+    [switch] $List
 )
 
 Set-StrictMode -Version Latest
@@ -33,11 +48,14 @@ $src = Join-Path $repoRoot 'src'
 $coverageDirectory = Join-Path $repoRoot 'artifacts/coverage'
 $solution = Join-Path $src 'CloudNimble.Breakdance.slnx'
 
-if (Test-Path -LiteralPath $coverageDirectory)
+if (-not $List)
 {
-    Remove-Item -LiteralPath $coverageDirectory -Recurse -Force
+    if (Test-Path -LiteralPath $coverageDirectory)
+    {
+        Remove-Item -LiteralPath $coverageDirectory -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $coverageDirectory | Out-Null
 }
-New-Item -ItemType Directory -Force -Path $coverageDirectory | Out-Null
 
 Push-Location $src
 try
@@ -51,34 +69,63 @@ try
         }
     }
 
+    $requested = @($Frameworks -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+
     $projects = Get-ChildItem -Path $src -Directory -Filter 'CloudNimble.Breakdance.Tests.*' |
         ForEach-Object { Get-ChildItem -Path $_.FullName -Filter '*.csproj' -File } |
         Sort-Object Name
 
     $runs = foreach ($project in $projects)
     {
-        $frameworks = (dotnet msbuild $project.FullName -getProperty:TargetFrameworks -getProperty:TargetFramework -getProperty:IsTestProject | ConvertFrom-Json).Properties
+        # Not $frameworks: PowerShell names are case-insensitive, so that would overwrite the -Frameworks parameter.
+        $properties = (dotnet msbuild $project.FullName -getProperty:TargetFrameworks -getProperty:TargetFramework -getProperty:IsTestProject | ConvertFrom-Json).Properties
 
         # Some projects under the Tests.* names are apps the tests serve, such as the Blazor WebAssembly clients; dotnet test
         # fails on them with "No test projects were found".
-        if ($frameworks.IsTestProject -ne 'true')
+        # MSBuild leaves a property out of its JSON when the project never sets it, which strict mode would not allow reading.
+        $isTestProject = $properties.PSObject.Properties['IsTestProject']
+        if ($null -eq $isTestProject -or $isTestProject.Value -ne 'true')
         {
             Write-Host "Skipping $($project.BaseName) (not a test project)"
             continue
         }
 
-        $list = if (-not [string]::IsNullOrWhiteSpace($frameworks.TargetFrameworks)) { $frameworks.TargetFrameworks } else { $frameworks.TargetFramework }
-        foreach ($framework in ($list -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }))
+        $declared = if (-not [string]::IsNullOrWhiteSpace($properties.TargetFrameworks)) { $properties.TargetFrameworks } else { $properties.TargetFramework }
+        $targets = @($declared -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+
+        # .NET Framework test applications need Windows; Linux and macOS have no runtime for them.
+        $netFramework = @($targets | Where-Object { $_ -match '^net\d{2,3}$' })
+        if (-not $IsWindows)
         {
-            # .NET Framework test applications need Windows; Linux and macOS have no runtime for them.
-            if (-not $IsWindows -and $framework -match '^net\d{2,3}$')
+            $netFramework | ForEach-Object { Write-Host "Skipping $($project.BaseName) $_ (.NET Framework runs on Windows only)" }
+            $netFramework = @()
+        }
+
+        $net = @($targets | Where-Object { $_ -notmatch '^net\d{2,3}$' })
+        if ($requested.Count -gt 0 -and $net.Count -gt 0)
+        {
+            $chosen = @($net | Where-Object { $requested -contains $_ })
+            if ($chosen.Count -eq 0)
             {
-                Write-Host "Skipping $($project.BaseName) $framework (.NET Framework runs on Windows only)"
-                continue
+                # The project targets none of this OS's frameworks, such as a net11.0-only project on Linux: its newest one runs.
+                $chosen = @($net | Sort-Object { [version]($_ -replace '^net(\d+\.\d+).*$', '$1') } | Select-Object -Last 1)
+                Write-Host "Running $($project.BaseName) on $($chosen[0]), its newest target, because it targets none of: $($requested -join ', ')"
             }
 
+            $net | Where-Object { $chosen -notcontains $_ } | ForEach-Object { Write-Host "Skipping $($project.BaseName) $_ (another OS runs it)" }
+            $net = $chosen
+        }
+
+        foreach ($framework in @($net) + @($netFramework))
+        {
             [pscustomobject]@{ Project = $project; Framework = $framework }
         }
+    }
+
+    if ($List)
+    {
+        $runs | ForEach-Object { Write-Host "$($_.Project.BaseName) $($_.Framework)" }
+        exit 0
     }
 
     # Every run happens even when one fails, so a single failure doesn't hide the results of the projects after it.

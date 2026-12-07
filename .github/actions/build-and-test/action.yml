@@ -14,6 +14,10 @@ inputs:
     description: Build configuration.
     required: false
     default: 'Release'
+  frameworks:
+    description: The .NET target frameworks to test, separated by commas. Empty tests every target framework. .NET Framework targets always run on Windows.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -57,7 +61,7 @@ runs:
 
     - name: Test with named coverage
       shell: pwsh
-      run: pwsh -File '${{ github.workspace }}/scripts/collect-coverage.ps1' -Configuration '${{ inputs.configuration }}' -NoBuild
+      run: pwsh -File '${{ github.workspace }}/scripts/collect-coverage.ps1' -Configuration '${{ inputs.configuration }}' -NoBuild -Frameworks '${{ inputs.frameworks }}'
 
     - name: Coverage check
       shell: pwsh
