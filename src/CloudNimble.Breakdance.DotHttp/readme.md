@@ -73,7 +73,7 @@ public class UsersTests : DotHttpTestBase
 ## Links
 
 - [Guide: testing with .http files](https://easyaf.nimbleapps.cloud/breakdance/guides/web/snapshots/requests)
-- [Breakdance diagnostics](https://easyaf.nimbleapps.cloud/breakdance/breakdance-diagnostics)
+- [Breakdance diagnostics](https://easyaf.nimbleapps.cloud/breakdance/guides/analyzers)
 - [API reference: DotHttp](https://easyaf.nimbleapps.cloud/breakdance/api-reference/CloudNimble/Breakdance/DotHttp)
 - [Breakdance on GitHub](https://github.com/CloudNimble/Breakdance): every package, the quickstart, and the contribution guidelines
 - [Changelog](https://github.com/CloudNimble/Breakdance/blob/main/CHANGELOG.md)

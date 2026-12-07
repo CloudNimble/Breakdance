@@ -27,7 +27,6 @@
 								index;
 								why-breakdance;
 								quickstart;
-								breakdance-diagnostics;
 								changelog
 							</Pages>
                         </Group>
@@ -36,7 +35,8 @@
 								guides/index;
 								guides/baselines;
 								guides/test-context;
-								guides/roslyn
+								guides/roslyn;
+								guides/analyzers
 							</Pages>
                             <Groups>
                                 <Group Name="Cloud" Icon="cloud">

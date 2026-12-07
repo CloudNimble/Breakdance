@@ -18,11 +18,11 @@ nothing to report there. The same notes are in
 
   | Retired id | Reports | New id |
   |---|---|---|
-  | `DOTHTTP001` | Request line error in a `.http` file | [`BREAK4000`](/breakdance-diagnostics#break4000) |
-  | `DOTHTTP002` | Header error | [`BREAK4100`](/breakdance-diagnostics#break4100) |
-  | `DOTHTTP003` | Variable error | [`BREAK4200`](/breakdance-diagnostics#break4200) |
-  | `DOTHTTP004` | Body warning | [`BREAK4101`](/breakdance-diagnostics#break4101) |
-  | `DOTHTTP005` | Unknown HTTP method | [`BREAK4001`](/breakdance-diagnostics#break4001) |
+  | `DOTHTTP001` | Request line error in a `.http` file | [`BREAK4000`](/guides/analyzers#break4000) |
+  | `DOTHTTP002` | Header error | [`BREAK4100`](/guides/analyzers#break4100) |
+  | `DOTHTTP003` | Variable error | [`BREAK4200`](/guides/analyzers#break4200) |
+  | `DOTHTTP004` | Body warning | [`BREAK4101`](/guides/analyzers#break4101) |
+  | `DOTHTTP005` | Unknown HTTP method | [`BREAK4001`](/guides/analyzers#break4001) |
 
 - **Public API baselines must be regenerated once.** The generated Public API tests now compare against a report the
   compiler writes, which shows C# as declared (`const`, `static class`, `init`, `ref`/`in`, nullable annotations,
@@ -36,20 +36,20 @@ nothing to report there. The same notes are in
   builds as an executable whose `StartupObject` is `CloudNimble.Breakdance.Assemblies.BreakdanceEntryPoint`. It forwards
   to your own `Main` when you have one. Set `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>` to opt out.
 - **Microsoft.Testing.Platform 1.x is rejected.** A Microsoft.Testing.Platform test project that references a
-  `Microsoft.Testing.*` assembly older than 2.0 fails to build with [`BREAK0100`](/breakdance-diagnostics#break0100).
+  `Microsoft.Testing.*` assembly older than 2.0 fails to build with [`BREAK0100`](/guides/analyzers#break0100).
   Update the adapter, for example to NUnit3TestAdapter 6.x or MSTest 4.x. VSTest projects are not affected.
 - **C# 14 is the minimum language version.** Projects that compile with an older `LangVersion` get
-  [`BREAK0400`](/breakdance-diagnostics#break0400), whose code fix sets it.
+  [`BREAK0400`](/guides/analyzers#break0400), whose code fix sets it.
 - **`BlazorBreakdanceTestBase.BUnitTestContext` is read-only.** The setter is private and the property is `null` until
   `TestSetup` or `TestSetupAsync` runs.
 - **`[BreakdanceTestAssembly]` fails the build.** Breakdance no longer reads it, so it is obsolete as an error
-  ([`BREAK7002`](/breakdance-diagnostics#break7002)). Remove it from the project file's `<AssemblyAttribute>` items or from
+  ([`BREAK7002`](/guides/analyzers#break7002)). Remove it from the project file's `<AssemblyAttribute>` items or from
   `AssemblyInfo.cs`; nothing replaces it. A code fix removes either form, and `dotnet breakdance upgrade` removes the
   project file items from a whole solution.
 - **Deprecated APIs.** These still work and report a warning that names the replacement:
-  - `[BreakdanceManifestGenerator]` ([`BREAK7000`](/breakdance-diagnostics#break7000)): use `[BreakdanceBaseline]`. A
+  - `[BreakdanceManifestGenerator]` ([`BREAK7000`](/guides/analyzers#break7000)): use `[BreakdanceBaseline]`. A
     code fix replaces the attribute.
-  - `BreakdanceMSTestBase` in Breakdance.Extensions.MSTest2 ([`BREAK7001`](/breakdance-diagnostics#break7001)): derive
+  - `BreakdanceMSTestBase` in Breakdance.Extensions.MSTest2 ([`BREAK7001`](/guides/analyzers#break7001)): derive
     from `BreakdanceTestBase` and use the generated `CurrentTestContext`. `dotnet breakdance upgrade` applies the code
     fix to the whole solution and swaps the package for Breakdance.Assemblies.
   - `TestContextExtensions.LogAndReturnMessageContentAsync` in Breakdance.Extensions.MSTest2 (`CS0618`): Breakdance now
@@ -77,14 +77,14 @@ nothing to report there. The same notes are in
   generators (`BREAK1000`–`BREAK1101`), entry points (`BREAK2001`–`BREAK2100`), Public API baselines
   (`BREAK3000`–`BREAK3101`), `.http` files (`BREAK4000`–`BREAK4200`), Headless usage (`BREAK5100`–`BREAK5105`), and API
   lifecycle (`BREAK7000`–`BREAK7002`). One `.editorconfig` line sets the severity of a whole band. See
-  [Breakdance diagnostics](/breakdance-diagnostics).
+  [Breakdance diagnostics](/guides/analyzers).
 - **`CurrentTestContext`.** Every test project gets a `CurrentTestContext` property typed to its framework (MSTest 3.10
   and later, NUnit, xUnit v3, TUnit), readable by name from any class, plus a generated `LogAndReturnMessageContentAsync`
   extension. See [Test context](/guides/test-context).
 - **`dotnet breakdance upgrade`.** Removes the obsolete `[BreakdanceTestAssembly]` items, moves every class off `BreakdanceMSTestBase`, and replaces Breakdance.Extensions.MSTest2
   with Breakdance.Assemblies at the same version.
 - **`BreakdanceForMtp.AddExtensions`.** A Microsoft.Testing.Platform project with a hand-written `Main` calls it to
-  register Breakdance; [`BREAK2100`](/breakdance-diagnostics#break2100) reports a `Main` that registers nothing.
+  register Breakdance; [`BREAK2100`](/guides/analyzers#break2100) reports a `Main` that registers nothing.
 - **Breakdance.Roslyn.** `BreakdanceRoslynTestBase` wraps Microsoft.CodeAnalysis.Testing for analyzer, code fix, and
   source generator tests: references from the running runtime with nothing downloaded, per-class references and
   language version, `RunGenerator` that returns the output and surfaces generator exceptions, `VerifyGeneratorCaching`,

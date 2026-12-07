@@ -80,10 +80,10 @@ Generate the baselines with `dotnet test -p:BreakdanceGenerate=true`.
 ## Considerations
 
 - A method Breakdance can't call fails the build instead of being skipped: a non-`string` parameter or two `tfm`
-  parameters is [BREAK1000](/breakdance-diagnostics#break1000); a `private` or `protected` method or containing type is
-  [BREAK1100](/breakdance-diagnostics#break1100); a generic method, or an instance method on an abstract type or one
-  without a parameterless constructor, is [BREAK1101](/breakdance-diagnostics#break1101). `internal` is enough.
-- A method that returns a value still runs, with a warning ([BREAK1001](/breakdance-diagnostics#break1001)).
+  parameters is [BREAK1000](/guides/analyzers#break1000); a `private` or `protected` method or containing type is
+  [BREAK1100](/guides/analyzers#break1100); a generic method, or an instance method on an abstract type or one
+  without a parameterless constructor, is [BREAK1101](/guides/analyzers#break1101). `internal` is enough.
+- A method that returns a value still runs, with a warning ([BREAK1001](/guides/analyzers#break1001)).
 - The default target framework is the one that matches the SDK `global.json` selects. Set
   `BreakdanceDefaultTargetFramework` in the project to choose another.
 - Baselines are generated only by a developer, never in CI. Commit the files the methods write.

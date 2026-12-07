@@ -189,4 +189,4 @@ If tests that read baselines fail right after regenerating, the generator is wro
 | Tests cannot find a baseline | Read it from `AppContext.BaseDirectory`, and make sure the file is under `Baselines/` |
 | Baselines change without code changes | The output is not deterministic (see Best Practices) |
 
-The full diagnostic list is `src/CloudNimble.Breakdance.Docs/breakdance-diagnostics.mdx`.
+The full diagnostic list is `src/CloudNimble.Breakdance.Docs/guides/analyzers.mdx`.

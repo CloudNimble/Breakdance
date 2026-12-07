@@ -1,5 +1,5 @@
 <Warning>
-  `BreakdanceMSTestBase` is obsolete ([BREAK7001](/breakdance-diagnostics#break7001)). Derive from
+  `BreakdanceMSTestBase` is obsolete ([BREAK7001](/guides/analyzers#break7001)). Derive from
   `BreakdanceTestBase` and use the generated `CurrentTestContext` instead.
 </Warning>
 

@@ -14,7 +14,6 @@
           "index",
           "why-breakdance",
           "quickstart",
-          "breakdance-diagnostics",
           "changelog"
         ]
       },
@@ -26,6 +25,7 @@
           "guides/baselines",
           "guides/test-context",
           "guides/roslyn",
+          "guides/analyzers",
           {
             "group": "Cloud",
             "icon": "cloud",

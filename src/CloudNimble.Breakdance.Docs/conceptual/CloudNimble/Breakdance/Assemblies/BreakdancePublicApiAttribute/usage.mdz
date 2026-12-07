@@ -16,8 +16,8 @@ matches any characters.
 
 | Project targets | Use |
 |---|---|
-| No .NET Framework target | `[BreakdancePublicApi<T>]` ([BREAK3101](/breakdance-diagnostics#break3101) reports the other form) |
-| Any .NET Framework target | `[BreakdancePublicApi(typeof(T))]`, because a generic attribute on an MSTest test class hides every test in the assembly on .NET Framework ([BREAK3100](/breakdance-diagnostics#break3100)) |
+| No .NET Framework target | `[BreakdancePublicApi<T>]` ([BREAK3101](/guides/analyzers#break3101) reports the other form) |
+| Any .NET Framework target | `[BreakdancePublicApi(typeof(T))]`, because a generic attribute on an MSTest test class hides every test in the assembly on .NET Framework ([BREAK3100](/guides/analyzers#break3100)) |
 
 You can also mark the `ProjectReference` with `BreakdancePublicApi="Assembly"` instead of using an attribute. See
 [Public API baselines](/guides/baselines#public-api-baselines). When an assembly is marked both ways, the

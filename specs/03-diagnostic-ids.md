@@ -68,7 +68,7 @@ A sub-band groups the rules about one thing inside a band. It starts at a multip
 5. **An id that was never in a release may be renumbered or reused** until the release that first carries it.
 6. **A full sub-band continues in an unassigned hundred of the same band**, and the sub-band table gains a row naming it as the continuation.
 7. **A descriptor's category is its band's.**
-8. **The documentation follows the bands.** `breakdance-diagnostics.mdx` has a `##` heading per band and a `###` heading per sub-band that has a rule, each with its own table in id order; a new rule is a new last row.
+8. **The documentation follows the bands.** `guides/analyzers.mdx` has a `##` heading per band and a `###` heading per sub-band that has a rule, each with its own table in id order; a new rule is a new last row.
 9. **The register changes in the commit that adds, retires or renames a diagnostic**, together with `AnalyzerReleases.Unshipped.md`.
 
 ## Messages

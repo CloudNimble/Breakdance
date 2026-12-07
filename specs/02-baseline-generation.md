@@ -449,7 +449,7 @@ A `Directory.Solution.targets` hook with `BeforeTargets="_MTPBuild"` runs in the
 
 ## 13. Analyzers
 
-Ids, bands, categories and the message rule are in [03-diagnostic-ids.md](03-diagnostic-ids.md), whose register is the list of every id; `BreakdanceDiagnosticsTests` holds the descriptors to it. The user documentation is `CloudNimble.Breakdance.Docs/breakdance-diagnostics.mdx`.
+Ids, bands, categories and the message rule are in [03-diagnostic-ids.md](03-diagnostic-ids.md), whose register is the list of every id; `BreakdanceDiagnosticsTests` holds the descriptors to it. The user documentation is `CloudNimble.Breakdance.Docs/guides/analyzers.mdx`.
 
 | ID | Severity | Condition | Status |
 |---|---|---|---|
@@ -509,7 +509,7 @@ Behavior that depends on the test framework is tested in the framework test proj
 |---|---|---|
 | `specs/baseline-testing.md` | New attribute, `PerTfm`, triggers, Public API opt-ins, framework matrix | Done |
 | `CloudNimble.Breakdance.Docs/guides/baselines.mdx` | The same, for users: writing generators, generating, Public API baselines, frameworks, migrating from `[BreakdanceManifestGenerator]` | Done |
-| `CloudNimble.Breakdance.Docs/breakdance-diagnostics.mdx` | Every built BREAK diagnostic, by band and sub-band (03-diagnostic-ids.md rule 8), including the HTTP files band that replaced the DotHttp page `analyzer-diagnostics.mdx` | Done |
+| `CloudNimble.Breakdance.Docs/guides/analyzers.mdx` | Every built BREAK diagnostic, by band and sub-band (03-diagnostic-ids.md rule 8), including the HTTP files band that replaced the DotHttp page `analyzer-diagnostics.mdx` | Done |
 | API reference | Generated from XML docs by the DotNetDocs SDK when the docs project builds | Regenerated |
 
 ## 16. Open Decisions

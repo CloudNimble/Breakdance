@@ -11,5 +11,5 @@ Stock .NET 10 and 11 WebAssembly fails fast in Starling; a client rebuilt with `
 <Note>
   Breakdance's analyzers check Headless test classes: `BREAK5100` through `BREAK5105` report a missing
   `[DoNotParallelize]`, synchronous setup, a missing `TestSetupAsync`, and render-mode settings in the wrong place. See
-  [Usage diagnostics](/breakdance-diagnostics#usage).
+  [Usage diagnostics](/guides/analyzers#usage).
 </Note>

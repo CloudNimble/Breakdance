@@ -1,5 +1,5 @@
 <Warning>
-  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/breakdance-diagnostics#break7000)). Use
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/guides/analyzers#break7000)). Use
   `[BreakdanceBaseline]` instead.
 </Warning>
 
