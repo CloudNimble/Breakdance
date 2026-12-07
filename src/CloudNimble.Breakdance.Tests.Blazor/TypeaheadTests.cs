@@ -49,14 +49,17 @@ namespace CloudNimble.Breakdance.Tests.Blazor
             var cut = RenderTypeahead(value => selected = value);
 
             cut.Find("input").Input(new ChangeEventArgs { Value = "ap" });
-            cut.WaitForState(() => cut.Instance.Matches.Count > 0);
 
-            cut.Find("[data-option='Apple']").Click();
+            // Wait for the rendered option, not only the state: the click needs the element the debounced render adds.
+            cut.WaitForElement("[data-option='Apple']").Click();
 
-            cut.Instance.Selected.Should().Be("Apple");
-            selected.Should().Be("Apple");
-            cut.Find("[data-selected]").TextContent.Should().Be("Apple");
-            cut.FindAll("[role='listbox']").Should().BeEmpty();
+            cut.WaitForAssertion(() =>
+            {
+                cut.Instance.Selected.Should().Be("Apple");
+                selected.Should().Be("Apple");
+                cut.Find("[data-selected]").TextContent.Should().Be("Apple");
+                cut.FindAll("[role='listbox']").Should().BeEmpty();
+            });
         }
 
         /// <summary>

@@ -81,6 +81,7 @@ ensure_node() {
 
 	# A distro's npm installs global packages under /usr/lib, which only root can write; the build installs Azurite globally.
 	export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+	mkdir -p "$NPM_CONFIG_PREFIX"
 	export PATH="$NPM_CONFIG_PREFIX/bin:$PATH"
 }
 

@@ -22,7 +22,9 @@ runs:
       if: runner.os != 'Windows'
       shell: bash
       run: |
-        # The Azurite tests' build installs Azurite globally with npm, which must not need root.
+        # The Azurite tests' build installs Azurite globally with npm, which must not need root. npm fails with ENOENT
+        # when the prefix folder doesn't exist yet.
+        mkdir -p "$HOME/.npm-global"
         echo "NPM_CONFIG_PREFIX=$HOME/.npm-global" >> "$GITHUB_ENV"
         echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
 

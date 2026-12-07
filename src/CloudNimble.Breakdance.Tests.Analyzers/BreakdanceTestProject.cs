@@ -128,6 +128,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 startInfo.Environment.Remove(key);
             }
 
+            // On GitHub Actions, a test framework that sees GITHUB_STEP_SUMMARY writes its results to the job summary. Some
+            // temporary test projects fail on purpose, and their results must not appear there as the job's own.
+            startInfo.Environment.Remove("GITHUB_STEP_SUMMARY");
+
             startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
             startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
             startInfo.Environment["UseSharedCompilation"] = "false";

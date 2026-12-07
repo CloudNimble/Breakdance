@@ -114,7 +114,9 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Components
             IsOpen = true;
             try
             {
-                await Task.Delay(Debounce, token).ConfigureAwait(false);
+                // No ConfigureAwait(false): the continuation must run on the renderer's dispatcher, or Matches and IsLoading
+                // change on a thread pool thread while the renderer may be rendering or handling the next event.
+                await Task.Delay(Debounce, token);
                 Matches = [.. Options.Where(option => option.Contains(Query, StringComparison.OrdinalIgnoreCase))];
                 IsLoading = false;
             }
@@ -134,7 +136,7 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Components
             Matches = [];
             IsLoading = false;
             IsOpen = false;
-            await SelectedChanged.InvokeAsync(option).ConfigureAwait(false);
+            await SelectedChanged.InvokeAsync(option);
         }
 
         #endregion

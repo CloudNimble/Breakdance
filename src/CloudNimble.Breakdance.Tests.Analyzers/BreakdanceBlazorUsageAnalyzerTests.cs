@@ -70,6 +70,23 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// </summary>
         private const string TestUsings = "using Microsoft.VisualStudio.TestTools.UnitTesting;\n";
 
+        /// <summary>
+        /// The shared runtime, MSTest and Breakdance.Assemblies, read once for every test.
+        /// </summary>
+        /// <remarks>
+        /// A <see cref="MetadataReference"/> is immutable and Roslyn caches the symbols it reads per reference, so sharing one
+        /// set saves each test from reading about 200 assemblies again.
+        /// </remarks>
+        private static readonly Lazy<MetadataReference[]> References = new(() =>
+        {
+            var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+            Type[] libraries = [typeof(TestClassAttribute), typeof(BreakdanceTestBase)];
+            return [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
+                .Where(path => Path.GetDirectoryName(path) == runtime)
+                .Concat(libraries.Select(type => type.Assembly.Location))
+                .Select(path => MetadataReference.CreateFromFile(path))];
+        });
+
         #endregion
 
         #region Public Methods
@@ -796,13 +813,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// </summary>
         private static Project CreateProject(params (string Name, string Source)[] files)
         {
-            var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-            Type[] libraries = [typeof(TestClassAttribute), typeof(BreakdanceTestBase)];
-            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
-                .Where(path => Path.GetDirectoryName(path) == runtime)
-                .Concat(libraries.Select(type => type.Assembly.Location))
-                .Select(path => MetadataReference.CreateFromFile(path));
-
             var project = new AdhocWorkspace().AddProject(ProjectInfo.Create(
                 ProjectId.CreateNewId(),
                 VersionStamp.Create(),
@@ -811,7 +821,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 LanguageNames.CSharp,
                 compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                 parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
-                metadataReferences: references));
+                metadataReferences: References.Value));
 
             var solution = project.Solution;
             foreach (var (name, source) in files)

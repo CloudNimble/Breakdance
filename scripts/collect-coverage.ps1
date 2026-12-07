@@ -57,7 +57,16 @@ try
 
     $runs = foreach ($project in $projects)
     {
-        $frameworks = (dotnet msbuild $project.FullName -getProperty:TargetFrameworks -getProperty:TargetFramework | ConvertFrom-Json).Properties
+        $frameworks = (dotnet msbuild $project.FullName -getProperty:TargetFrameworks -getProperty:TargetFramework -getProperty:IsTestProject | ConvertFrom-Json).Properties
+
+        # Some projects under the Tests.* names are apps the tests serve, such as the Blazor WebAssembly clients; dotnet test
+        # fails on them with "No test projects were found".
+        if ($frameworks.IsTestProject -ne 'true')
+        {
+            Write-Host "Skipping $($project.BaseName) (not a test project)"
+            continue
+        }
+
         $list = if (-not [string]::IsNullOrWhiteSpace($frameworks.TargetFrameworks)) { $frameworks.TargetFrameworks } else { $frameworks.TargetFramework }
         foreach ($framework in ($list -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }))
         {
@@ -72,6 +81,8 @@ try
         }
     }
 
+    # Every run happens even when one fails, so a single failure doesn't hide the results of the projects after it.
+    $failed = @()
     foreach ($run in $runs)
     {
         $name = Split-Path $run.Project.DirectoryName -Leaf
@@ -102,12 +113,20 @@ try
         & dotnet @testArgs
         if ($LASTEXITCODE -ne 0)
         {
-            exit $LASTEXITCODE
+            $failed += "$name $($run.Framework) (exit code $LASTEXITCODE)"
         }
-        if (-not (Test-Path -LiteralPath $output))
+        elseif (-not (Test-Path -LiteralPath $output))
         {
-            throw "Cobertura file was not written: $output"
+            $failed += "$name $($run.Framework) (no Cobertura file at $output)"
         }
+    }
+
+    if ($failed.Count -gt 0)
+    {
+        Write-Host ''
+        Write-Host "Failed test runs:"
+        $failed | ForEach-Object { Write-Host "  $_" }
+        exit 1
     }
 }
 finally
