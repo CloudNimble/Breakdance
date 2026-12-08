@@ -43,8 +43,8 @@ namespace Microsoft.Extensions.DependencyInjection
 
             else if (provider.GetType().Name == "ServiceProviderEngineScope")
             {
-                var engine = provider.GetPropertyValue("Engine");
-                return GetServicesFromServiceProviderEngine(engine);
+                // A scope holds no registrations of its own, so they are read from the container that created it.
+                return ((IServiceProvider)provider.GetPropertyValue("RootProvider")).GetAllServiceDescriptors();
             }
 
             throw new NotSupportedException($"Type '{provider.GetType()}' is not supported!");

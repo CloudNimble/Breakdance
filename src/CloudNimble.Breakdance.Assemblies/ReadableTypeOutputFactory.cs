@@ -128,7 +128,7 @@ namespace CloudNimble.Breakdance.Assemblies
                 return string.Empty;
             }
 
-            var visibility = info.IsPublic ? AssemblyConstants.Public : AssemblyConstants.Protected;
+            var visibility = GetVisibilityString(info.IsPublic, info.IsFamilyOrAssembly, info.IsFamilyAndAssembly);
             var parameters = GetParameterInfoString(info.GetParameters(), true, true);
 
             // A constructor is named after its type without the type parameters, as in C#.
@@ -151,17 +151,18 @@ namespace CloudNimble.Breakdance.Assemblies
                 return string.Empty;
             }
 
-            var getter = GetPropertyAccessorString(type, info.GetAddMethod(), AssemblyConstants.Add);
-            var setter = GetPropertyAccessorString(type, info.GetRemoveMethod(), AssemblyConstants.Remove);
+            var accessors = JoinAccessors(
+                GetPropertyAccessorString(type, info.GetAddMethod(true), AssemblyConstants.Add),
+                GetPropertyAccessorString(type, info.GetRemoveMethod(true), AssemblyConstants.Remove));
 
-            if (string.IsNullOrWhiteSpace(getter) && string.IsNullOrWhiteSpace(setter))
+            if (accessors.Length == 0)
             {
                 return string.Empty;
             }
 
             var parameterType = GetParameterTypeString(info.EventHandlerType);
 
-            return $"{parameterType} {info.Name} {AssemblyConstants.BraceOpen} {getter} {setter} {AssemblyConstants.BraceClose}";
+            return $"{parameterType} {info.Name} {AssemblyConstants.BraceOpen} {accessors} {AssemblyConstants.BraceClose}";
         }
 
         /// <summary>
@@ -180,124 +181,18 @@ namespace CloudNimble.Breakdance.Assemblies
                 return string.Empty;
             }
 
-            var visibility = string.Empty;
-            var modifier = string.Empty;
-            var parameterType = !type.IsEnum ? AssemblyConstants.Space + GetParameterTypeString(info.FieldType) : String.Empty;
-            var fieldValueString = string.Empty;
-            if (info.IsPublic)
+            var fieldValue = info.IsLiteral || info.IsStatic ? GetFieldValueString(info) : string.Empty;
+            var assignment = fieldValue.Length > 0 ? $" = {fieldValue}" : string.Empty;
+
+            // An enum member is written as its name and value alone.
+            if (type.IsEnum)
             {
-                visibility = !type.IsEnum ? AssemblyConstants.Public : String.Empty;
-            }
-            else
-            {
-                visibility = !type.IsEnum ? AssemblyConstants.Protected : String.Empty;
+                return $"{info.Name}{assignment};";
             }
 
-            if (!type.IsEnum)
-            {
-                if (info.IsStatic)
-                {
-                    modifier = AssemblyConstants.Space + AssemblyConstants.Static;
-                }
-                else if (info.IsInitOnly)
-                {
-                    modifier = AssemblyConstants.Space + AssemblyConstants.Const;
-                }
-                if (info.IsInitOnly)
-                {
-                    modifier = AssemblyConstants.Space + AssemblyConstants.ReadOnly;
-                }
-            }
+            var visibility = GetVisibilityString(info.IsPublic, info.IsFamilyOrAssembly, info.IsFamilyAndAssembly);
 
-            if (info.IsLiteral || info.IsStatic)
-            {
-                object fieldValue = null;
-                try
-                {
-                    fieldValue = info.GetValue(null);
-                }
-#pragma warning disable CA1031 // Do not catch general exception types
-                catch (Exception e)
-#pragma warning restore CA1031 // Do not catch general exception types
-                {
-                    Console.WriteLine(e.ToString());
-                }
-
-                switch (fieldValue)
-                {
-                    case string x:
-                        fieldValueString = $"\"{x}\"";
-                        break;
-                    case long x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case byte x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case bool x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case double x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case short x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case float x:
-                        fieldValueString = x.ToString(CultureInfo.InvariantCulture);
-                        break;
-                    case Guid x:
-                        fieldValueString = x.ToString("B");
-                        break;
-                    case Enum x:
-                        fieldValueString = Convert.ChangeType(x, Enum.GetUnderlyingType(type)).ToString();
-                        break;
-                    case null:
-                        break;
-                    default:
-                        try
-                        {
-                            var toStringMethod = fieldValue.GetType().GetMethod("ToString", ToStringFormatParameter);
-                            fieldValueString = toStringMethod != null ? (string)toStringMethod.Invoke(fieldValue, ToStringFormatValues) : fieldValue.ToString();
-                        }
-#pragma warning disable CA1031 // Do not catch general exception types
-                        catch (Exception ex)
-#pragma warning restore CA1031 // Do not catch general exception types
-                        {
-                            fieldValueString = ex.ToString();
-                            if (type.FullName == "System.Data.OracleClient.OracleNumber")
-                            {
-                                switch (info.Name)
-                                {
-                                    case "E":
-                                        fieldValueString = "2.71828182845904523536028747135266249776";
-                                        break;
-                                    case "MaxValue":
-                                        fieldValueString = "9.9999999999999999999999999999999999999E+125";
-                                        break;
-                                    case "MinusOne":
-                                        fieldValueString = "-1";
-                                        break;
-                                    case "MinValue":
-                                        fieldValueString = "-9.9999999999999999999999999999999999999E+125";
-                                        break;
-                                    case "One":
-                                        fieldValueString = "1";
-                                        break;
-                                    case "PI":
-                                        fieldValueString = "3.1415926535897932384626433832795028842";
-                                        break;
-                                    case "Zero":
-                                        fieldValueString = "0";
-                                        break;
-                                }
-
-                            }
-                        }
-                        break;
-                }
-            }
-            return $"{visibility}{modifier}{parameterType} {info.Name} = {fieldValueString};";
+            return $"{visibility}{GetFieldModifierString(info)} {GetParameterTypeString(info.FieldType)} {info.Name}{assignment};";
         }
 
         /// <summary>
@@ -331,8 +226,7 @@ namespace CloudNimble.Breakdance.Assemblies
             }
             else if (info.IsProtected(type))
             {
-                visibility = !type.IsInterface ? AssemblyConstants.Protected : string.Empty;
-
+                visibility = !type.IsInterface ? GetVisibilityString(false, info.IsFamilyOrAssembly, info.IsFamilyAndAssembly) : string.Empty;
             }
             else if (infoName.StartsWith("Reset") && ("Reset" != infoName))
             {
@@ -390,7 +284,11 @@ namespace CloudNimble.Breakdance.Assemblies
             var typeParameters = info.IsGenericMethod ? GetTypeArgumentsString(info.GetGenericArguments()) : string.Empty;
             var parameters = GetParameterInfoString(info.GetParameters(), true, true);
 
-            return $"{visibility}{modifier} {parameterType} {infoName}{typeParameters}{parameters}";
+            // An interface member has no visibility or modifier, so nothing comes before its return type.
+            var prefix = visibility + modifier;
+            var separator = prefix.Length > 0 ? AssemblyConstants.Space : string.Empty;
+
+            return $"{prefix}{separator}{parameterType} {infoName}{typeParameters}{parameters}";
         }
 
         /// <summary>
@@ -409,10 +307,11 @@ namespace CloudNimble.Breakdance.Assemblies
                 return string.Empty;
             }
 
-            var getter = GetPropertyAccessorString(type, info.GetGetMethod(true), AssemblyConstants.Get);
-            var setter = GetPropertyAccessorString(type, info.GetSetMethod(true), AssemblyConstants.Set, true);
+            var accessors = JoinAccessors(
+                GetPropertyAccessorString(type, info.GetGetMethod(true), AssemblyConstants.Get),
+                GetPropertyAccessorString(type, info.GetSetMethod(true), AssemblyConstants.Set));
 
-            if (string.IsNullOrWhiteSpace(getter) && string.IsNullOrWhiteSpace(setter))
+            if (accessors.Length == 0)
             {
                 return string.Empty;
             }
@@ -420,7 +319,7 @@ namespace CloudNimble.Breakdance.Assemblies
             var parameterType = GetParameterTypeString(info.PropertyType);
             var indexParameters = GetParameterInfoString(info.GetIndexParameters(), false, true);
 
-            return $"{parameterType} {info.Name}{indexParameters} {AssemblyConstants.BraceOpen} {getter}{setter} {AssemblyConstants.BraceClose}";
+            return $"{parameterType} {info.Name}{indexParameters} {AssemblyConstants.BraceOpen} {accessors} {AssemblyConstants.BraceClose}";
         }
 
         /// <summary>
@@ -429,22 +328,19 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="type">The type that declares the accessor.</param>
         /// <param name="info">The accessor method, or <see langword="null"/>.</param>
         /// <param name="method">The accessor keyword, such as <c>get</c>, <c>set</c>, <c>add</c>, or <c>remove</c>.</param>
-        /// <param name="spaceBefore"><see langword="true"/> to start the declaration with a space; otherwise, <see langword="false"/>. The default is <see langword="false"/>.</param>
         /// <returns>
         /// The declaration, such as <c>public virtual get;</c>, or an empty string when <paramref name="info"/> is
         /// <see langword="null"/> or is neither public nor protected.
         /// </returns>
-        internal static string GetPropertyAccessorString(Type type, MethodInfo info, string method, bool spaceBefore = false)
+        internal static string GetPropertyAccessorString(Type type, MethodInfo info, string method)
         {
             if (info == null || (!info.IsProtected(type) && !info.IsPublic))
             {
                 return string.Empty;
             }
 
-            var attributes = GetCustomAttributesList(info.GetCustomAttributes(true));
-            var visibility = info.IsPublic ? AssemblyConstants.Public : AssemblyConstants.Protected;
+            var visibility = GetVisibilityString(info.IsPublic, info.IsFamilyOrAssembly, info.IsFamilyAndAssembly);
             var modifier = string.Empty;
-            var space = spaceBefore ? AssemblyConstants.Space : String.Empty;
 
             if (info.IsAbstract)
             {
@@ -459,7 +355,7 @@ namespace CloudNimble.Breakdance.Assemblies
                 modifier = AssemblyConstants.Space + AssemblyConstants.Static;
             }
 
-            return $"{space}{visibility}{modifier} {method};";
+            return $"{visibility}{modifier} {method};";
         }
 
         /// <summary>
@@ -474,7 +370,7 @@ namespace CloudNimble.Breakdance.Assemblies
         /// </returns>
         internal static string GetParameterInfoString(IEnumerable<ParameterInfo> parameters, bool asMethod, bool withNames)
         {
-            if (parameters.Count() == 0)
+            if (!parameters.Any())
             {
                 return asMethod ? AssemblyConstants.ParenthesisOpen + AssemblyConstants.ParenthesisClose : string.Empty;
             }
@@ -594,11 +490,10 @@ namespace CloudNimble.Breakdance.Assemblies
             }
             else if (type.IsNestedFamily | type.IsNestedFamORAssem | type.IsNestedFamANDAssem)
             {
-                visibility = AssemblyConstants.Protected;
+                visibility = GetVisibilityString(false, type.IsNestedFamORAssem, type.IsNestedFamANDAssem);
             }
             else
             {
-                //Debug.Assert(false, "non public or protected type");
                 return string.Empty;
             }
 
@@ -614,8 +509,9 @@ namespace CloudNimble.Breakdance.Assemblies
             {
                 codeType = AssemblyConstants.Struct;
             }
-            else if (type.IsClass)
+            else
             {
+                // A type that is not an interface, an enum, or another value type is a class.
                 codeType = AssemblyConstants.Class;
                 if (type.IsSealed)
                 {
@@ -625,10 +521,6 @@ namespace CloudNimble.Breakdance.Assemblies
                 {
                     modifier = AssemblyConstants.Space + AssemblyConstants.Abstract;
                 }
-            }
-            else
-            {
-                modifier = AssemblyConstants.Unknown;
             }
 
             var baseType = type.BaseType;
@@ -700,6 +592,83 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
+        /// Gets the modifier of a field that is not an enum member.
+        /// </summary>
+        /// <param name="info">The field.</param>
+        /// <returns>
+        /// <c>const</c>, <c>static readonly</c>, <c>static</c>, or <c>readonly</c> with a leading space, or an empty string for
+        /// an instance field that can be assigned.
+        /// </returns>
+        /// <remarks>
+        /// The compiler stores a <see cref="decimal"/> constant as a static read-only field marked with
+        /// <see cref="DecimalConstantAttribute"/>, because metadata cannot hold its value.
+        /// </remarks>
+        private static string GetFieldModifierString(FieldInfo info)
+        {
+            if (info.IsLiteral || info.IsDefined(typeof(DecimalConstantAttribute), false))
+            {
+                return AssemblyConstants.Space + AssemblyConstants.Const;
+            }
+
+            var isStatic = info.IsStatic ? AssemblyConstants.Space + AssemblyConstants.Static : string.Empty;
+            var isReadOnly = info.IsInitOnly ? AssemblyConstants.Space + AssemblyConstants.ReadOnly : string.Empty;
+
+            return isStatic + isReadOnly;
+        }
+
+        /// <summary>
+        /// Gets the value of a constant or static field as a declaration shows it.
+        /// </summary>
+        /// <param name="info">A constant or static field.</param>
+        /// <returns>
+        /// The value, such as <c>3</c>, <c>"text"</c>, or <c>true</c>, or an empty string when the value is
+        /// <see langword="null"/>, cannot be read, or cannot be written as text.
+        /// </returns>
+        /// <remarks>
+        /// An enum value is written as its underlying number. The reason a value cannot be read or written is sent to the
+        /// console and kept out of the report, which has to be the same on every run.
+        /// </remarks>
+        private static string GetFieldValueString(FieldInfo info)
+        {
+            try
+            {
+                var fieldValue = info.GetValue(null);
+
+                return fieldValue switch
+                {
+                    null => string.Empty,
+                    string text => $"\"{text}\"",
+                    bool flag => flag ? "true" : "false",
+                    Guid guid => guid.ToString("B"),
+                    Enum member => Convert.ToString(Convert.ChangeType(member, Enum.GetUnderlyingType(member.GetType()), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
+                    _ => GetInvariantString(fieldValue),
+                };
+            }
+#pragma warning disable CA1031 // Do not catch general exception types
+            catch (Exception e)
+#pragma warning restore CA1031 // Do not catch general exception types
+            {
+                Console.WriteLine(e.ToString());
+                return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Gets the text of a value in the invariant culture.
+        /// </summary>
+        /// <param name="value">The value to write.</param>
+        /// <returns>
+        /// The result of the value's <c>ToString(IFormatProvider)</c> method when it has one; otherwise, of
+        /// <see cref="object.ToString"/>.
+        /// </returns>
+        private static string GetInvariantString(object value)
+        {
+            var toStringMethod = value.GetType().GetMethod(nameof(ToString), ToStringFormatParameter);
+
+            return toStringMethod is not null ? (string)toStringMethod.Invoke(value, ToStringFormatValues) : value.ToString();
+        }
+
+        /// <summary>
         /// Formats a list of type arguments or type parameters.
         /// </summary>
         /// <param name="arguments">The type arguments or type parameters.</param>
@@ -709,6 +678,43 @@ namespace CloudNimble.Breakdance.Assemblies
         private static string GetTypeArgumentsString(Type[] arguments)
         {
             return $"<{string.Join(", ", arguments.Select(GetParameterTypeString))}>";
+        }
+
+        /// <summary>
+        /// Gets the C# keywords for the visibility of a public or protected type or member.
+        /// </summary>
+        /// <param name="isPublic"><see langword="true"/> if it is <c>public</c>; otherwise, <see langword="false"/>.</param>
+        /// <param name="isFamilyOrAssembly"><see langword="true"/> if it is <c>protected internal</c>; otherwise, <see langword="false"/>.</param>
+        /// <param name="isFamilyAndAssembly"><see langword="true"/> if it is <c>private protected</c>; otherwise, <see langword="false"/>.</param>
+        /// <returns>
+        /// <c>public</c>, <c>protected internal</c>, <c>private protected</c>, or <c>protected</c>.
+        /// </returns>
+        private static string GetVisibilityString(bool isPublic, bool isFamilyOrAssembly, bool isFamilyAndAssembly)
+        {
+            if (isPublic)
+            {
+                return AssemblyConstants.Public;
+            }
+
+            if (isFamilyOrAssembly)
+            {
+                return AssemblyConstants.Protected + AssemblyConstants.Space + AssemblyConstants.Internal;
+            }
+
+            return isFamilyAndAssembly ? AssemblyConstants.Private + AssemblyConstants.Space + AssemblyConstants.Protected : AssemblyConstants.Protected;
+        }
+
+        /// <summary>
+        /// Joins the declarations of the two accessors of a property or an event, leaving out an accessor that is not reported.
+        /// </summary>
+        /// <param name="first">The declaration of the <c>get</c> or <c>add</c> accessor, or an empty string.</param>
+        /// <param name="second">The declaration of the <c>set</c> or <c>remove</c> accessor, or an empty string.</param>
+        /// <returns>
+        /// The declarations separated by a space, or an empty string when neither accessor is reported.
+        /// </returns>
+        private static string JoinAccessors(string first, string second)
+        {
+            return string.Join(AssemblyConstants.Space, new[] { first, second }.Where(accessor => accessor.Length > 0));
         }
 
         /// <summary>

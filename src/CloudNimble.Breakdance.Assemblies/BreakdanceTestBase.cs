@@ -485,8 +485,7 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Releases the resources used by the current instance of the <see cref="BreakdanceTestBase"/> class and removes its
-        /// references to them.
+        /// Disposes <see cref="DefaultScope"/> and <see cref="TestHost"/>, and releases the references the instance holds.
         /// </summary>
         /// <param name="disposing"><see langword="true"/> to release both managed and unmanaged resources; <see langword="false"/> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
@@ -495,11 +494,13 @@ namespace CloudNimble.Breakdance.Assemblies
             {
                 if (disposing)
                 {
+                    DefaultScope?.Dispose();
                     TestHost?.Dispose();
                 }
 
                 TestHostBuilder = null;
                 TestHost = null;
+                DefaultScope = null;
                 disposedValue = true;
             }
         }

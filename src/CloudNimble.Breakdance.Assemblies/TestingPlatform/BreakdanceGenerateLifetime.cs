@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Testing.Platform.CommandLine;
@@ -74,14 +75,24 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <returns>
         /// A task that never completes normally, because the process exits.
         /// </returns>
-        public async Task BeforeRunAsync(CancellationToken cancellationToken)
-        {
-            var exitCode = await _generateBaselines().ConfigureAwait(false);
-            Environment.Exit(exitCode);
-        }
+        public async Task BeforeRunAsync(CancellationToken cancellationToken) => Exit(await _generateBaselines().ConfigureAwait(false));
 
         /// <inheritdoc />
         public Task<bool> IsEnabledAsync() => Task.FromResult(_options.IsOptionSet(BreakdanceExtensionInfo.GenerateOptionName));
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Ends the process with the specified exit code.
+        /// </summary>
+        /// <param name="exitCode">The exit code of the process: 0 when every baseline generator succeeded.</param>
+        /// <remarks>
+        /// Excluded from code coverage because a test that reaches it ends the test run.
+        /// </remarks>
+        [ExcludeFromCodeCoverage]
+        private static void Exit(int exitCode) => Environment.Exit(exitCode);
 
         #endregion
 

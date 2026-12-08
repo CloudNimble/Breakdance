@@ -46,6 +46,37 @@ nothing to report there. The same notes are in
   ([`BREAK7002`](/guides/analyzers#break7002)). Remove it from the project file's `<AssemblyAttribute>` items or from
   `AssemblyInfo.cs`; nothing replaces it. A code fix removes either form, and `dotnet breakdance upgrade` removes the
   project file items from a whole solution.
+- **`PrivateObject` and `PrivateType` behave differently in two cases.** Both were inherited from MSTest.
+  - Setting an indexer without parameter types, such as `SetProperty("Item", value, index)`, used the value as the index
+    and the index as the value. The arguments are now used as documented, so a call that passed them swapped to make
+    it work must be swapped back.
+  - A constructor, getter, or setter that throws now always throws its own exception. Constructing by arguments, and
+    reading or writing a property by parameter types, used to throw a `TargetInvocationException` that wrapped it.
+- **The reflection Public API report writes some declarations differently.** Text from
+  `PublicApiHelpers.GetPublicApiSurfaceReport` or `PublicApiBaselineHelpers.GetReport` that you compare with a stored copy
+  must be stored again, and so must a baseline written by `PublicApiBaselineHelpers.WriteBaseline`. The generated Public
+  API tests do not use this report.
+  - A constant is `const` (was `static`, or `readonly` for a `decimal`), and a static read-only field is
+    `static readonly` (was `readonly`).
+  - A field with no value to show ends after its name, as in `public int Count;` (was `public int Count = ;`). That is
+    an instance field, a static field that is `null`, or a static field whose value cannot be read or written as text
+    (was the text and stack trace of the exception).
+  - `bool` values are `true` and `false` (were `True` and `False`).
+  - `protected internal` and `private protected` types and members are written with those keywords (were `protected`).
+  - Protected events are listed (were left out).
+  - Interface methods and enum members no longer start with a space.
+  - A property or event with one hidden accessor has one space after the opening brace, as in `{ public set; }` (was
+    two).
+- **`BreakdanceTestBase.Dispose()` disposes `DefaultScope`.** It left the scope and its scoped services undisposed,
+  unlike `DisposeAsync()`. `DefaultScope` is `null` afterwards.
+- **Three exceptions changed.**
+  - `GetFieldValue`, `SetFieldValue`, `GetPropertyValue`, and `SetPropertyValue` on `object` report a missing member
+    with `fieldName` or `propertyName` as the `ParamName` of the `ArgumentOutOfRangeException` (was the name of the
+    missing member).
+  - `GetAllServiceDescriptors` and `GetContainerContentsLog` on a host builder whose host has not been built throw
+    `InvalidOperationException` (was `ArgumentNullException` for a `provider` parameter the caller never passed).
+  - The `ArgumentException` a response snapshot handler throws for a request URI without path segments has `request`
+    as its `ParamName` and the explanation as its message (they were swapped).
 - **Deprecated APIs.** These still work and report a warning that names the replacement:
   - `[BreakdanceManifestGenerator]` ([`BREAK7000`](/guides/analyzers#break7000)): use `[BreakdanceBaseline]`. A
     code fix replaces the attribute.
@@ -109,6 +140,18 @@ nothing to report there. The same notes are in
 - A baseline generator that threw still reported success. Failures now print `[Breakdance] FAIL` and exit non-zero.
 - The reflection Public API report wrote optional parameters as `params`, dropped `params` from arrays, dropped generic
   method type parameters, wrote ``List`1<T>``, and left out the colon before a base list.
+- `PrivateType.SetStaticProperty(name, value, parameterTypes, args)` never found the property, and
+  `GetStaticProperty` with parameter types found it only when the caller passed visibility flags.
+- `PrivateType.InvokeStatic` did not find a generic method whose parameter is one of its type parameters.
+- `PrivateObject` kept the generic methods of the first object's type after `Target` was set to an object of another type.
+- `PrivateObject.GetArrayElement` and `SetArrayElement` did not find an array held in a property.
+- `new PrivateObject(obj, memberToAccess)` threw `NullReferenceException` for a null path; it now throws
+  `ArgumentNullException`.
+- `GetAllServiceDescriptors` and `GetContainerContentsLog` threw `ArgumentOutOfRangeException` for a service scope on
+  .NET 10 and .NET 11.
+- The reflection Public API report threw `ArgumentException` for a class with an enum-typed constant or static field.
+- A response snapshot path that was too long by exactly the length of its file name threw
+  `ArgumentOutOfRangeException` instead of the `InvalidOperationException` that explains it.
 - Response snapshot paths were one file name with backslashes on Linux and macOS.
 - Stopping Azurite leaked the process and its ports; reading its output could starve the
   thread pool before .NET 11; `azurite-table` reported the wrong port.

@@ -29,7 +29,7 @@ namespace Microsoft.Extensions.DependencyInjection
             }
 
             var serviceTypeLength = list.Select(c => c.ServiceType.ToString().Length).OrderByDescending(c => c).First();
-            var implementationTypeLength = list.Select(c => c.ImplementationType?.ToString()?.Length ?? 0).OrderByDescending(c => c).First();
+            var implementationTypeLength = list.Select(c => c.ImplementationType?.ToString().Length ?? 0).OrderByDescending(c => c).First();
 
             var sb = new StringBuilder();
 

@@ -39,6 +39,52 @@ var total = (int)widget.Invoke("CalculateTotal");
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
+Initializes a new instance of the [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) class that wraps the specified object.
+
+#### Syntax
+
+```csharp
+public PrivateObject(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object` | The object to wrap. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *obj* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Initializes a new instance of the [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) class that wraps the specified object and reaches its
+members through the specified type.
+
+#### Syntax
+
+```csharp
+public PrivateObject(object obj, CloudNimble.Breakdance.Assemblies.PrivateType type)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object` | The object to wrap. |
+| `type` | `CloudNimble.Breakdance.Assemblies.PrivateType` | The type whose members are reached, such as a base type that declares private members. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *type* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
 Initializes a new instance of the [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) class that wraps the object reached by following a path
 of fields and properties from the specified object.
 
@@ -59,6 +105,7 @@ public PrivateObject(object obj, string memberToAccess)
 
 | Exception | Description |
 |-----------|-------------|
+| `ArgumentNullException` | *memberToAccess* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 | `ArgumentException` | *memberToAccess* is empty, or one of its names is empty or contains white space. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
@@ -149,52 +196,6 @@ public PrivateObject(System.Type type, System.Type[] parameterTypes, object[] ar
 |-----------|-------------|
 | `ArgumentNullException` | *type* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 | `ArgumentException` | No constructor of *type* has the parameter types in *parameterTypes*. |
-
-### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
-
-Initializes a new instance of the [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) class that wraps the specified object.
-
-#### Syntax
-
-```csharp
-public PrivateObject(object obj)
-```
-
-#### Parameters
-
-| Name | Type | Description |
-|------|------|-------------|
-| `obj` | `object` | The object to wrap. |
-
-#### Exceptions
-
-| Exception | Description |
-|-----------|-------------|
-| `ArgumentNullException` | *obj* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
-
-### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
-
-Initializes a new instance of the [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) class that wraps the specified object and reaches its
-members through the specified type.
-
-#### Syntax
-
-```csharp
-public PrivateObject(object obj, CloudNimble.Breakdance.Assemblies.PrivateType type)
-```
-
-#### Parameters
-
-| Name | Type | Description |
-|------|------|-------------|
-| `obj` | `object` | The object to wrap. |
-| `type` | `CloudNimble.Breakdance.Assemblies.PrivateType` | The type whose members are reached, such as a base type that declares private members. |
-
-#### Exceptions
-
-| Exception | Description |
-|-----------|-------------|
-| `ArgumentNullException` | *type* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -311,7 +312,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetArrayElement
 
-Gets an element of an array held in a field of the wrapped object.
+Gets an element of an array held in a field or property of the wrapped object.
 
 #### Syntax
 
@@ -333,7 +334,8 @@ The element at the specified indices.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetArrayElement
 
-Gets an element of an array held in a field of the wrapped object, searched for with the specified binding flags.
+Gets an element of an array held in a field or property of the wrapped object, searched for with the specified binding
+flags.
 
 #### Syntax
 
@@ -859,7 +861,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetArrayElement
 
-Sets an element of an array held in a field of the wrapped object.
+Sets an element of an array held in a field or property of the wrapped object.
 
 #### Syntax
 
@@ -877,7 +879,8 @@ public void SetArrayElement(string name, object value, params int[] indices)
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetArrayElement
 
-Sets an element of an array held in a field of the wrapped object, searched for with the specified binding flags.
+Sets an element of an array held in a field or property of the wrapped object, searched for with the specified binding
+flags.
 
 #### Syntax
 

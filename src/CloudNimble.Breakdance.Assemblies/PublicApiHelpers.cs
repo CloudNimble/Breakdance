@@ -4,8 +4,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -32,8 +30,6 @@ namespace CloudNimble.Breakdance.Assemblies
 
         #region Private Static Members
 
-        private static readonly ParameterModifier[] EmptyParameterModifiers;
-        private static readonly Type[] EmptyTypes;
         internal static readonly BindingFlags VisibleMembers;
         const string Separator = "------------------------------------------------------------";
 
@@ -48,12 +44,10 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Constructors
 
         /// <summary>
-        /// Initializes the binding flags and empty arrays the reports use.
+        /// Initializes the binding flags the reports use.
         /// </summary>
         static PublicApiHelpers()
         {
-            EmptyParameterModifiers = new ParameterModifier[0];
-            EmptyTypes = new Type[0];
             VisibleMembers = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         }
 
@@ -169,41 +163,6 @@ namespace CloudNimble.Breakdance.Assemblies
 
             foreach (Type type in typesList.Where(c => !c.IsSpecialName && !c.FullName.StartsWith("<PrivateImplementationDetails>", StringComparison.Ordinal) && (typeFilter is null || typeFilter(c))).OrderBy(c => c.FullName))
             {
-                /*
-                if(0 <= Array.BinarySearch(_ignoreTypes,typeFullName)) {
-                    continue;
-                }
-                */
-
-                Type declaringType = type;
-                while (declaringType != null)
-                {
-                    switch (TypeAttributes.VisibilityMask & declaringType.Attributes)
-                    {
-                        case TypeAttributes.Public:
-                        case TypeAttributes.NestedPublic:
-                        case TypeAttributes.NestedFamily:
-                        case TypeAttributes.NestedFamANDAssem:
-                        case TypeAttributes.NestedFamORAssem:
-                            declaringType = declaringType.DeclaringType;
-                            continue;
-                        case TypeAttributes.NotPublic:
-                        case TypeAttributes.NestedPrivate:
-                        case TypeAttributes.NestedAssembly:
-                            Debug.Assert(null != declaringType, "null declaringType");
-                            break;
-                        default:
-                            Debug.Assert(false, "unknown type");
-                            throw new InvalidOperationException(declaringType.Attributes.ToString());
-                    }
-                    break;
-                }
-
-                if (typeof(TypeConverter).IsAssignableFrom(type))
-                {
-                    ConstructorInfo ctor = type.GetConstructor(BindingFlags.Public | BindingFlags.CreateInstance | BindingFlags.Instance, null, EmptyTypes, EmptyParameterModifiers);
-                }
-
                 var declarationString = ReadableTypeOutputFactory.GetTypeDeclarationString(type);
                 if (string.IsNullOrWhiteSpace(declarationString)) continue;
 
@@ -231,31 +190,16 @@ namespace CloudNimble.Breakdance.Assemblies
 
             foreach (var info in members)
             {
-                var infoString = string.Empty;
-                switch (info.MemberType)
+                // A nested type is the only other kind of member a type declares, and it is reported as a type of its own.
+                var infoString = info switch
                 {
-                    case MemberTypes.Constructor:
-                        infoString = ReadableTypeOutputFactory.GetConstructorInfoString(type, info as ConstructorInfo);
-                        break;
-                    case MemberTypes.Event:
-                        infoString = ReadableTypeOutputFactory.GetEventInfoString(type, info as EventInfo);
-                        break;
-                    case MemberTypes.Field:
-                        infoString = ReadableTypeOutputFactory.GetFieldInfoString(type, info as FieldInfo);
-                        break;
-                    case MemberTypes.Method:
-                        infoString = ReadableTypeOutputFactory.GetMethodInfoString(type, info as MethodInfo);
-                        break;
-                    case MemberTypes.Property:
-                        infoString = ReadableTypeOutputFactory.GetPropertyInfoString(type, info as PropertyInfo);
-                        break;
-                    case MemberTypes.NestedType:
-                        //DumpClassAPI(builder, info as Type);
-                        break;
-                    default:
-                        infoString = $" {info.Name} ";
-                        break;
-                }
+                    ConstructorInfo constructor => ReadableTypeOutputFactory.GetConstructorInfoString(type, constructor),
+                    EventInfo eventInfo => ReadableTypeOutputFactory.GetEventInfoString(type, eventInfo),
+                    FieldInfo field => ReadableTypeOutputFactory.GetFieldInfoString(type, field),
+                    MethodInfo method => ReadableTypeOutputFactory.GetMethodInfoString(type, method),
+                    PropertyInfo property => ReadableTypeOutputFactory.GetPropertyInfoString(type, property),
+                    _ => string.Empty,
+                };
 
                 if (!string.IsNullOrWhiteSpace(infoString))
                 {

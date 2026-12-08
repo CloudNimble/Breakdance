@@ -87,6 +87,7 @@ A dictionary that maps each service type to the last [ServiceDescriptor](https:/
 | Exception | Description |
 |-----------|-------------|
 | `ArgumentNullException` | *builder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The host of *builder* has not been built. |
 | `NotSupportedException` | *builder* is not a [HostBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.hostbuilder). |
 
 #### Remarks
@@ -123,6 +124,7 @@ none is registered.
 | Exception | Description |
 |-----------|-------------|
 | `ArgumentNullException` | *hostBuilder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The host of *hostBuilder* has not been built. |
 | `NotSupportedException` | *hostBuilder* is not a [HostBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.hostbuilder). |
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UseStartup <Badge color="green">Extension</Badge>

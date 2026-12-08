@@ -30,10 +30,9 @@ namespace CloudNimble.Breakdance.Assemblies
         internal const string Uid = "Breakdance";
 
         /// <summary>
-        /// Represents the extension version: the version of the Breakdance.Assemblies assembly, or <c>0.0.0.0</c> when it has
-        /// none.
+        /// Represents the extension version: the version of the Breakdance.Assemblies assembly.
         /// </summary>
-        internal static readonly string Version = typeof(BreakdanceExtensionInfo).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
+        internal static readonly string Version = typeof(BreakdanceExtensionInfo).Assembly.GetName().Version.ToString();
 
         #endregion
 

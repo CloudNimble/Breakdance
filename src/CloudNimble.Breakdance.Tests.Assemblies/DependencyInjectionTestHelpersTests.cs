@@ -1,4 +1,5 @@
 ﻿using CloudNimble.Breakdance.Assemblies;
+using CloudNimble.Breakdance.Tests.Assemblies.Fixtures;
 using CloudNimble.Breakdance.Tests.Assemblies.SampleApis;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +7,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -44,6 +47,193 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "HostBuilder.txt"));
             // The logging registrations depend on the platform; the baseline is written on Windows.
             WithoutPlatformLogging(result).Should().Be(WithoutPlatformLogging(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_HostBuilder_GetAllServiceDescriptors_NotAHostBuilder_Throws()
+        {
+            var builder = new DelegatingHostBuilder();
+            using var host = builder.Build();
+
+            Action act = () => builder.GetAllServiceDescriptors();
+
+            act.Should().Throw<NotSupportedException>().WithMessage($"Type '{typeof(DelegatingHostBuilder).FullName}' is not supported!");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_HostBuilder_GetAllServiceDescriptors_NullBuilder_Throws()
+        {
+            Action act = () => ((IHostBuilder)null).GetAllServiceDescriptors();
+
+            act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("builder");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_HostBuilder_GetAllServiceDescriptors_HostNotBuilt_Throws()
+        {
+            var builder = new HostBuilder();
+
+            Action act = () => builder.GetAllServiceDescriptors();
+
+            act.Should().Throw<InvalidOperationException>().WithMessage("The host has not been built*");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_HostBuilder_GetContainerContentsLog_NotAHostBuilder_Throws()
+        {
+            var builder = new DelegatingHostBuilder();
+            using var host = builder.Build();
+
+            Action act = () => builder.GetContainerContentsLog();
+
+            act.Should().Throw<NotSupportedException>().WithMessage($"Type '{typeof(DelegatingHostBuilder).FullName}' is not supported!");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_HostBuilder_GetContainerContentsLog_NullBuilder_Throws()
+        {
+            Action act = () => ((IHostBuilder)null).GetContainerContentsLog();
+
+            act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("hostBuilder");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetAllServiceDescriptors_ReturnsLastDescriptorPerServiceType()
+        {
+            var collection = new ServiceCollection();
+            collection.AddSingleton<MemberAccessBase>();
+            collection.AddScoped<MemberAccessBase, MemberAccessDerived>();
+            collection.AddTransient<DisposalTrackingService>();
+            using var provider = collection.BuildServiceProvider();
+
+            var descriptors = provider.GetAllServiceDescriptors();
+
+            descriptors.Keys.Should().BeEquivalentTo(new[] { typeof(MemberAccessBase), typeof(DisposalTrackingService) });
+            descriptors[typeof(MemberAccessBase)].Should().BeSameAs(collection[1]);
+            descriptors[typeof(MemberAccessBase)].Lifetime.Should().Be(ServiceLifetime.Scoped);
+            descriptors[typeof(MemberAccessBase)].ImplementationType.Should().Be(typeof(MemberAccessDerived));
+            descriptors[typeof(DisposalTrackingService)].Should().BeSameAs(collection[2]);
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetAllServiceDescriptors_NoRegistrations_ReturnsEmpty()
+        {
+            using var provider = new ServiceCollection().BuildServiceProvider();
+
+            provider.GetAllServiceDescriptors().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetAllServiceDescriptors_Scope_ReturnsTheDescriptorsOfItsContainer()
+        {
+            var collection = new ServiceCollection();
+            collection.AddScoped<DisposalTrackingService>();
+            using var provider = collection.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+
+            var descriptors = scope.ServiceProvider.GetAllServiceDescriptors();
+
+            descriptors.Should().BeEquivalentTo(provider.GetAllServiceDescriptors());
+            descriptors[typeof(DisposalTrackingService)].Should().BeSameAs(collection[0]);
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetContainerContentsLog_Scope_MatchesItsContainer()
+        {
+            var collection = new ServiceCollection();
+            collection.AddScoped<DisposalTrackingService>();
+            using var provider = collection.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+
+            scope.ServiceProvider.GetContainerContentsLog().Should().Be(provider.GetContainerContentsLog()).And.Contain(nameof(DisposalTrackingService));
+        }
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetAllServiceDescriptors_UnsupportedProvider_Throws()
+        {
+            using var provider = new ServiceContainer();
+
+            Action act = () => provider.GetAllServiceDescriptors();
+
+            act.Should().Throw<NotSupportedException>().WithMessage("Type 'System.ComponentModel.Design.ServiceContainer' is not supported!");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetAllServiceDescriptors_NullProvider_Throws()
+        {
+            Action act = () => ((IServiceProvider)null).GetAllServiceDescriptors();
+
+            act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("provider");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetContainerContentsLog_WritesOneLinePerService()
+        {
+            var collection = new ServiceCollection();
+            collection.AddSingleton<DisposalTrackingService>();
+            using var provider = collection.BuildServiceProvider();
+            var typeName = typeof(DisposalTrackingService).FullName;
+
+            var result = provider.GetContainerContentsLog();
+
+            result.Should().Be($"Lifetime: Singleton  |  ServiceType: {typeName}  |  ImplementationType: {typeName}  |  ImplementationFactory: None\n");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetContainerContentsLog_NoRegistrations_ReturnsEmptyString()
+        {
+            using var provider = new ServiceCollection().BuildServiceProvider();
+
+            provider.GetContainerContentsLog().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetContainerContentsLog_UnsupportedProvider_Throws()
+        {
+            using var provider = new ServiceContainer();
+
+            Action act = () => provider.GetContainerContentsLog();
+
+            act.Should().Throw<NotSupportedException>().WithMessage("Type 'System.ComponentModel.Design.ServiceContainer' is not supported!");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceProvider_GetContainerContentsLog_NullProvider_Throws()
+        {
+            Action act = () => ((IServiceProvider)null).GetContainerContentsLog();
+
+            act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("provider");
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceDescriptors_ToDetailedString_NullList_ReturnsEmptyString()
+        {
+            ((List<ServiceDescriptor>)null).ToDetailedString().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceDescriptors_ToDetailedString_EmptyList_ReturnsEmptyString()
+        {
+            new List<ServiceDescriptor>().ToDetailedString().Should().BeEmpty();
+        }
+
+        [TestMethod]
+        public void DependencyInjection_ServiceDescriptors_ToDetailedString_PadsColumnsToTheLongestValue()
+        {
+            var list = new List<ServiceDescriptor>
+            {
+                ServiceDescriptor.Scoped<IDisposable, DisposalTrackingService>(),
+                ServiceDescriptor.Transient<MemberAccessBase>(_ => new MemberAccessDerived()),
+            };
+            var longestService = typeof(MemberAccessBase).FullName;
+            var longestImplementation = typeof(DisposalTrackingService).FullName;
+
+            var lines = list.ToDetailedString().Split('\n');
+
+            lines.Should().HaveCount(3);
+            lines[0].Should().Be($"Lifetime: Scoped     |  ServiceType: {"System.IDisposable".PadRight(longestService.Length)}  |  ImplementationType: {longestImplementation}  |  ImplementationFactory: None");
+            lines[1].Should().StartWith($"Lifetime: Transient  |  ServiceType: {longestService}  |  ImplementationType: {"None".PadRight(longestImplementation.Length)}  |  ImplementationFactory: ");
+            lines[1].Should().NotEndWith("ImplementationFactory: None");
+            lines[2].Should().BeEmpty();
         }
 
         [BreakdanceBaseline]

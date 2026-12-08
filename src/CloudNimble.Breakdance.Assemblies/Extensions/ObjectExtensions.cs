@@ -30,7 +30,7 @@ namespace System
             var fieldInfo = GetFieldInfo(objType, fieldName);
             if (fieldInfo == null && throwIfNull)
             {
-                throw new ArgumentOutOfRangeException(fieldName, $"Couldn't find field {fieldName} in type {objType.FullName}");
+                throw new ArgumentOutOfRangeException(nameof(fieldName), $"Couldn't find field {fieldName} in type {objType.FullName}");
             }
             return fieldInfo?.GetValue(obj);
         }
@@ -49,7 +49,7 @@ namespace System
             var fieldInfo = GetFieldInfo(objType, fieldName);
             if (fieldInfo == null)
             {
-                throw new ArgumentOutOfRangeException(fieldName, $"Couldn't find field {fieldName} in type {objType.FullName}");
+                throw new ArgumentOutOfRangeException(nameof(fieldName), $"Couldn't find field {fieldName} in type {objType.FullName}");
             }
             fieldInfo.SetValue(obj, val);
         }
@@ -69,7 +69,7 @@ namespace System
             var propertyInfo = GetPropertyInfo(objType, propertyName);
             if (propertyInfo == null && throwIfNull)
             {
-                throw new ArgumentOutOfRangeException(propertyName, $"Couldn't find property {propertyName} in type {objType.FullName}");
+                throw new ArgumentOutOfRangeException(nameof(propertyName), $"Couldn't find property {propertyName} in type {objType.FullName}");
             }
             return propertyInfo?.GetValue(obj, null);
         }
@@ -88,7 +88,7 @@ namespace System
             var propertyInfo = GetPropertyInfo(objType, propertyName);
             if (propertyInfo == null)
             {
-                throw new ArgumentOutOfRangeException(propertyName, $"Couldn't find property {propertyName} in type {objType.FullName}");
+                throw new ArgumentOutOfRangeException(nameof(propertyName), $"Couldn't find property {propertyName} in type {objType.FullName}");
             }
             propertyInfo.SetValue(obj, val, null);
         }

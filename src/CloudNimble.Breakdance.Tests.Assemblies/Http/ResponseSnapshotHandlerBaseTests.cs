@@ -1,6 +1,7 @@
 using CloudNimble.Breakdance.Assemblies.Http;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
@@ -22,6 +23,11 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         /// Root directory for storing response snapshot files.
         /// </summary>
         internal static string ResponseSnapshotsPath = Path.Combine("..", "..", "..", "..", "CloudNimble.Breakdance.Tests.Assemblies", "ResponseFiles");
+
+        /// <summary>
+        /// A short root directory for the path-length tests. Nothing is written to it.
+        /// </summary>
+        private static readonly string LongPathRoot = Path.Combine(Path.GetTempPath(), "breakdance-snapshots");
 
         /// <summary>
         /// Provides a set of URIs for testing functionality of the <see cref="ResponseSnapshotHandlerBase"/>.
@@ -94,6 +100,146 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
             // The test data writes paths with Windows separators; GetPathInfo uses this platform's.
             DirectoryPath.Should().Be(directoryPath.Replace('\\', Path.DirectorySeparatorChar));
             FilePath.Should().Be($"{fileName}{ResponseSnapshotHandlerBase.GetFileExtensionString(request)}");
+        }
+
+        /// <summary>
+        /// Tests that a URI without path segments is rejected.
+        /// </summary>
+        [TestMethod]
+        public void GetPathInfo_UriWithoutSegments_Throws()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "mailto:someone@example.com");
+            request.RequestUri.Segments.Should().BeEmpty();
+
+            Action act = () => ResponseSnapshotHandlerBase.GetPathInfo(request, LongPathRoot);
+
+            act.Should().Throw<ArgumentException>()
+                .WithMessage("The specified HttpRequestMessage has an invalid RequestUri.*")
+                .Which.ParamName.Should().Be("request");
+        }
+
+        /// <summary>
+        /// Tests that a file name that makes the full path longer than 260 characters is shortened to fit.
+        /// </summary>
+        [TestMethod]
+        public void GetPathInfo_PathTooLong_LongFileName_TrimsFileName()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"https://services.odata.org/People?$filter={new string('a', 300)}");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            var (DirectoryPath, FilePath) = ResponseSnapshotHandlerBase.GetPathInfo(request, LongPathRoot);
+
+            DirectoryPath.Should().Be(Path.Combine("services.odata.org", "People"));
+            FilePath.Should().StartWith("filter=aaaa").And.EndWith("a.json");
+            FilePath.Length.Should().BeLessThan("filter=".Length + 300 + ".json".Length);
+            Path.Combine(Path.GetFullPath(LongPathRoot), DirectoryPath, FilePath).Length.Should().Be(259);
+        }
+
+        /// <summary>
+        /// Tests that a directory that makes the full path longer than 260 characters cannot be shortened.
+        /// </summary>
+        [TestMethod]
+        public void GetPathInfo_PathTooLong_LongDirectory_Throws()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"https://services.odata.org/{new string('a', 300)}/People");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            var fullPath = Path.Combine(Path.GetFullPath(LongPathRoot), "services.odata.org", new string('a', 300), "People", "root.json");
+
+            Action act = () => ResponseSnapshotHandlerBase.GetPathInfo(request, LongPathRoot);
+
+            act.Should().Throw<InvalidOperationException>()
+                .WithMessage($"Unable to convert the specified URI into a path that can be stored on the file system because the path is too long. Full path = {fullPath}");
+        }
+
+        /// <summary>
+        /// Tests that a directory that leaves room for none of the file name's characters cannot be shortened.
+        /// </summary>
+        [TestMethod]
+        public void GetPathInfo_PathTooLong_ByTheLengthOfTheFileName_Throws()
+        {
+            // The file name is "root", so the path has to be four characters too long: 264.
+            var fixedLength = Path.Combine(Path.GetFullPath(LongPathRoot), "services.odata.org", "a", "People", "root.json").Length;
+            var segment = new string('a', 1 + 264 - fixedLength);
+            var request = new HttpRequestMessage(HttpMethod.Get, $"https://services.odata.org/{segment}/People");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            var fullPath = Path.Combine(Path.GetFullPath(LongPathRoot), "services.odata.org", segment, "People", "root.json");
+            fullPath.Length.Should().Be(264);
+
+            Action act = () => ResponseSnapshotHandlerBase.GetPathInfo(request, LongPathRoot);
+
+            act.Should().Throw<InvalidOperationException>()
+                .WithMessage($"Unable to convert the specified URI into a path that can be stored on the file system because the path is too long. Full path = {fullPath}");
+        }
+
+        /// <summary>
+        /// Tests that the first media type in the Accept header selects the file extension.
+        /// </summary>
+        [TestMethod]
+        public void GetFileExtensionString_AcceptHeader_ReturnsExtensionOfFirstMediaType()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "https://services.odata.org");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/xml"));
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            ResponseSnapshotHandlerBase.GetFileExtensionString(request).Should().Be(".xml");
+        }
+
+        /// <summary>
+        /// Tests that a request without an Accept header has no file extension.
+        /// </summary>
+        [TestMethod]
+        public void GetFileExtensionString_NoAcceptHeader_ReturnsEmptyString()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "https://services.odata.org");
+
+            ResponseSnapshotHandlerBase.GetFileExtensionString(request).Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Tests that a media type without a registered extension is rejected.
+        /// </summary>
+        [TestMethod]
+        public void GetFileExtensionString_UnregisteredMediaType_Throws()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "https://services.odata.org");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/x-breakdance-unregistered"));
+
+            Action act = () => ResponseSnapshotHandlerBase.GetFileExtensionString(request);
+
+            act.Should().Throw<ArgumentException>().WithMessage("Requested mime type is not registered: application/x-breakdance-unregistered");
+        }
+
+        /// <summary>
+        /// Tests that a null request is rejected.
+        /// </summary>
+        [TestMethod]
+        public void GetFileExtensionString_NullRequest_Throws()
+        {
+            Action act = () => ResponseSnapshotHandlerBase.GetFileExtensionString(null);
+
+            act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("request");
+        }
+
+        /// <summary>
+        /// Tests that the media type of a snapshot comes from its file extension.
+        /// </summary>
+        [TestMethod]
+        public void GetResponseMediaTypeString_ReturnsMediaTypeOfExtension()
+        {
+            ResponseSnapshotHandlerBase.GetResponseMediaTypeString(Path.Combine("services.odata.org", "metadata.xml")).Should().Be("text/xml");
+            ResponseSnapshotHandlerBase.GetResponseMediaTypeString("root.json").Should().Be("application/json");
+            ResponseSnapshotHandlerBase.GetResponseMediaTypeString("root").Should().Be("application/octet-stream");
+        }
+
+        /// <summary>
+        /// Tests that the constructor keeps the snapshot folder it is given.
+        /// </summary>
+        [TestMethod]
+        public void ResponseSnapshotHandlerBase_Constructor_SetsResponseSnapshotsPath()
+        {
+            using var handler = new ResponseSnapshotHandlerBase(LongPathRoot);
+
+            handler.ResponseSnapshotsPath.Should().Be(LongPathRoot);
         }
 
         #endregion

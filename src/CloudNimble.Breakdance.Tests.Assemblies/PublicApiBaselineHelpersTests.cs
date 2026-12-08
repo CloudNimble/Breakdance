@@ -123,6 +123,29 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
             PublicApiBaselineHelpers.ReadBaseline(_projectPath, "net10.0", "MyLib.dll").Should().Be("line one\nline two\n");
         }
 
+        [TestMethod]
+        [DataRow(null, DisplayName = "null")]
+        [DataRow("", DisplayName = "empty")]
+        [DataRow(" \r\n", DisplayName = "white space")]
+        public void PublicApiBaselineHelpers_WriteReport_WithoutAReport_ThrowsAndWritesNothing(string report)
+        {
+            var act = () => PublicApiBaselineHelpers.WriteReport(_projectPath, "net10.0", "MyLib.dll", report);
+
+            act.Should().Throw<InvalidOperationException>()
+                .WithMessage("No Public API report was written for 'MyLib.dll' at compile time. Either the project does not reference it " +
+                    "(the build warns with BREAK3001) or its filter selects no public type (BREAK3002).");
+            Directory.Exists(_projectPath).Should().BeFalse();
+        }
+
+        [TestMethod]
+        public void PublicApiBaselineHelpers_WriteReport_WritesTheReportWithNormalizedLineEndings()
+        {
+            var baselinePath = PublicApiBaselineHelpers.WriteReport(_projectPath, "net10.0", "MyLib.dll", "line one\r\nline two\r");
+
+            baselinePath.Should().Be(PublicApiBaselineHelpers.GetBaselinePath(_projectPath, "net10.0", "MyLib.dll"));
+            File.ReadAllText(baselinePath).Should().Be("line one\nline two\n");
+        }
+
         #endregion
 
     }

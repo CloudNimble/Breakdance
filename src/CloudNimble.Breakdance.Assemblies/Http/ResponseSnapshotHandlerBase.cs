@@ -100,7 +100,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 
             if (segmentCount == 0)
             {
-                throw new ArgumentException(nameof(request), "The specified HttpRequestMessage has an invalid RequestUri.");
+                throw new ArgumentException("The specified HttpRequestMessage has an invalid RequestUri.", nameof(request));
             }
 
             if (segmentCount == 1)
@@ -154,7 +154,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
             {
                 var correction = fullPath.Length - 260;
 
-                if (fileName.Length >= correction)
+                if (fileName.Length > correction)
                 {
                     fileName = fileName.Substring(0, fileName.Length - correction - 1);
                 }
@@ -183,7 +183,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         {
             var directory = Regex.Replace(string.Join("\\", request.RequestUri.Segments, 1, index).Replace("(", "\\(").Replace("%20", "_"), InvalidCharacterPattern, "");
 
-            return Path.Combine(request.RequestUri.DnsSafeHost, directory ?? "");
+            return Path.Combine(request.RequestUri.DnsSafeHost, directory);
         }
 
         #endregion
@@ -221,7 +221,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var acceptHeaders = request.Headers?.Accept;
+            var acceptHeaders = request.Headers.Accept;
 
             return MimeTypeMap.GetExtension(acceptHeaders.FirstOrDefault()?.MediaType);
         }

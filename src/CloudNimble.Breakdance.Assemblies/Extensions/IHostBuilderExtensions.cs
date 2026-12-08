@@ -21,6 +21,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// A dictionary that maps each service type to the last <see cref="ServiceDescriptor"/> registered for it.
         /// </returns>
         /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">The host of <paramref name="builder"/> has not been built.</exception>
         /// <exception cref="NotSupportedException"><paramref name="builder"/> is not a <see cref="HostBuilder"/>.</exception>
         /// <remarks>
         /// The descriptors are read from the container's private state through reflection. Adapted from
@@ -32,7 +33,9 @@ namespace Microsoft.Extensions.DependencyInjection
 
             if (builder is HostBuilder hostBuilder)
             {
-                var appServices = hostBuilder.GetFieldValue("_appServices") as ServiceProvider;
+                var appServices = hostBuilder.GetFieldValue("_appServices") as IServiceProvider
+                    ?? throw new InvalidOperationException("The host has not been built, so its container does not exist. Call Build() on the host builder first.");
+
                 return appServices.GetAllServiceDescriptors();
             }
 
@@ -48,6 +51,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// none is registered.
         /// </returns>
         /// <exception cref="ArgumentNullException"><paramref name="hostBuilder"/> is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">The host of <paramref name="hostBuilder"/> has not been built.</exception>
         /// <exception cref="NotSupportedException"><paramref name="hostBuilder"/> is not a <see cref="HostBuilder"/>.</exception>
         public static string GetContainerContentsLog(this IHostBuilder hostBuilder)
         {
