@@ -1,0 +1,298 @@
+---
+title: CircuitSnapshot
+description: "Represents a point-in-time view of Interactive Server circuit activity. This class cannot be inherited."
+icon: lock
+tag: "SEALED"
+keywords: ['CircuitSnapshot', 'CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot', 'CloudNimble.Breakdance.Blazor.Headless', 'class', 'System.IEquatable<CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot>']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot
+```
+
+## Summary
+
+Represents a point-in-time view of Interactive Server circuit activity. This class cannot be inherited.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Represents a point-in-time view of Interactive Server circuit activity. This class cannot be inherited.
+
+#### Syntax
+
+```csharp
+public CircuitSnapshot(string[] Opened, string[] Closed, int Inbound)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Opened` | `string[]` | An array that contains the ids of the circuits that have opened. |
+| `Closed` | `string[]` | An array that contains the ids of the circuits that have closed. |
+| `Inbound` | `int` | The number of inbound hub activities observed so far. |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Closed
+
+An array that contains the ids of the circuits that have closed.
+
+#### Syntax
+
+```csharp
+public string[] Closed { get; init; }
+```
+
+#### Property Value
+
+Type: `string[]`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Inbound
+
+The number of inbound hub activities observed so far.
+
+#### Syntax
+
+```csharp
+public int Inbound { get; init; }
+```
+
+#### Property Value
+
+Type: `int`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Opened
+
+An array that contains the ids of the circuits that have opened.
+
+#### Syntax
+
+```csharp
+public string[] Opened { get; init; }
+```
+
+#### Property Value
+
+Type: `string[]`
+
+## Methods
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Deconstruct
+
+#### Syntax
+
+```csharp
+public void Deconstruct(out string[] Opened, out string[] Closed, out int Inbound)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Opened` | `string[]` | - |
+| `Closed` | `string[]` | - |
+| `Inbound` | `int` | - |
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals
+
+#### Syntax
+
+```csharp
+public bool Equals(CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot other)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `other` | `CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override string ToString()
+```
+
+#### Returns
+
+Type: `string`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+
+## Related APIs
+
+- System.IEquatable&lt;CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot&gt;
+

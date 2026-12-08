@@ -1,0 +1,16 @@
+<h1>Typeahead circuit probe</h1>
+<p data-renderer="@RendererInfo.Name" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
+    @RendererInfo.Name @(RendererInfo.IsInteractive ? "interactive" : "static")
+</p>
+<Typeahead Options="Fruit" Debounce="TimeSpan.FromMilliseconds(50)" Placeholder="Search fruit" />
+
+@code {
+    private static readonly IReadOnlyList<string> Fruit =
+    [
+        "Apple",
+        "Apricot",
+        "Banana",
+        "Blueberry",
+        "Cherry"
+    ];
+}

@@ -1,9 +1,9 @@
 ---
 title: DotHttpAssertions
-description: "Provides smart assertion helpers for HTTP responses that go beyond simple status code checking."
+description: "Provides assertions for HTTP responses that check more than the status code. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
-keywords: ['DotHttpAssertions', 'CloudNimble.Breakdance.DotHttp.DotHttpAssertions', 'CloudNimble.Breakdance.DotHttp', 'class', 'System.Object']
+keywords: ['DotHttpAssertions', 'CloudNimble.Breakdance.DotHttp.DotHttpAssertions', 'CloudNimble.Breakdance.DotHttp', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['DotHttpAssertions', 'CloudNimble.Breakdance.DotHttp.DotHttpAssertion
 **Assembly:** CloudNimble.Breakdance.DotHttp.dll
 
 **Namespace:** CloudNimble.Breakdance.DotHttp
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,11 +20,12 @@ CloudNimble.Breakdance.DotHttp.DotHttpAssertions
 
 ## Summary
 
-Provides smart assertion helpers for HTTP responses that go beyond simple status code checking.
+Provides assertions for HTTP responses that check more than the status code. This class cannot be inherited.
 
 ## Remarks
 
-Detects common API error patterns like 200 OK responses that contain error payloads.
+The assertions catch common API failures that a status code hides, such as a `200 OK` response
+whose body carries an error payload. Each failure throws [DotHttpAssertionException](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertionException).
 
 ## Examples
 
@@ -47,7 +46,7 @@ await DotHttpAssertions.AssertValidResponseAsync(response,
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertBodyContainsAsync
 
-Validates that the response body contains the specified text.
+Asynchronously asserts that the response body contains the specified text.
 
 #### Syntax
 
@@ -59,13 +58,20 @@ public static System.Threading.Tasks.Task AssertBodyContainsAsync(System.Net.Htt
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `expectedText` | `string` | The text that should be present in the body. |
-| `maxBodyPreviewLength` | `int` | Maximum length of body content to include in error messages. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. |
+| `expectedText` | `string` | The text that the body must contain. The comparison is ordinal and case-sensitive. |
+| `maxBodyPreviewLength` | `int` | The number of body characters to include in the failure message. The default is [DotHttpAssertions.DefaultMaxBodyPreviewLength](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions#defaultmaxbodypreviewlength). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous assertion.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DotHttpAssertionException` | The body does not contain *expectedText*. This exception is stored into the returned task. |
 
 #### Examples
 
@@ -75,7 +81,7 @@ await DotHttpAssertions.AssertBodyContainsAsync(response, "\"success\":true");
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertContentType
 
-Validates that the response Content-Type matches the expected value.
+Asserts that the media type of the response `Content-Type` header matches the expected value.
 
 #### Syntax
 
@@ -87,8 +93,16 @@ public static void AssertContentType(System.Net.Http.HttpResponseMessage respons
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `expectedContentType` | `string` | The expected Content-Type (e.g., "application/json"). |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. |
+| `expectedContentType` | `string` | The expected media type, such as `application/json`. The comparison ignores case. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DotHttpAssertionException` | The response has no `Content-Type` header.
+-or-
+The media type does not match *expectedContentType*. |
 
 #### Examples
 
@@ -98,7 +112,7 @@ DotHttpAssertions.AssertContentType(response, "application/json");
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertHeader
 
-Validates that the response contains a specific header.
+Asserts that the response has the specified header and, optionally, the specified value.
 
 #### Syntax
 
@@ -110,9 +124,17 @@ public static void AssertHeader(System.Net.Http.HttpResponseMessage response, st
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `headerName` | `string` | The expected header name. |
-| `expectedValue` | `string` | Optional expected header value. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. Both response headers and content headers are searched. |
+| `headerName` | `string` | The name of the header that must be present. |
+| `expectedValue` | `string` | The value the header must have, compared without regard to case; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to check only that the header is present. Multiple values are joined with `", "` before the comparison. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DotHttpAssertionException` | The header is not present.
+-or-
+*expectedValue* is not [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) and does not match the header value. |
 
 #### Examples
 
@@ -123,7 +145,7 @@ DotHttpAssertions.AssertHeader(response, "Cache-Control", "no-store");
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertNoErrorsInBodyAsync
 
-Validates that the response body does not contain error patterns.
+Asynchronously asserts that the response body contains no common error pattern.
 
 #### Syntax
 
@@ -135,12 +157,19 @@ public static System.Threading.Tasks.Task AssertNoErrorsInBodyAsync(System.Net.H
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `maxBodyPreviewLength` | `int` | Maximum length of body content to include in error messages. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. |
+| `maxBodyPreviewLength` | `int` | The number of body characters to include in the failure message. The default is [DotHttpAssertions.DefaultMaxBodyPreviewLength](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions#defaultmaxbodypreviewlength). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous assertion.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DotHttpAssertionException` | The body contains an error pattern, such as an `"error":` field or `"success":false`. This exception is stored into the returned task. |
 
 #### Examples
 
@@ -150,7 +179,7 @@ await DotHttpAssertions.AssertNoErrorsInBodyAsync(response);
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertStatusCodeAsync
 
-Validates that the response status code matches the expected value.
+Asynchronously asserts that the response status code matches the expected value.
 
 #### Syntax
 
@@ -162,13 +191,20 @@ public static System.Threading.Tasks.Task AssertStatusCodeAsync(System.Net.Http.
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response. |
-| `expectedStatusCode` | `int` | The expected status code. |
-| `maxBodyPreviewLength` | `int` | Maximum length of body content to include in error messages. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. |
+| `expectedStatusCode` | `int` | The expected numeric status code, such as 201. |
+| `maxBodyPreviewLength` | `int` | The number of body characters to include in the failure message. The default is [DotHttpAssertions.DefaultMaxBodyPreviewLength](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions#defaultmaxbodypreviewlength). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous assertion.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `DotHttpAssertionException` | The status code does not match *expectedStatusCode*. This exception is stored into the returned task. |
 
 #### Examples
 
@@ -179,7 +215,7 @@ await DotHttpAssertions.AssertStatusCodeAsync(response, 204); // No Content
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssertValidResponseAsync
 
-Validates that the response meets common API contract expectations.
+Asynchronously asserts that the response meets common API contract expectations.
 
 #### Syntax
 
@@ -191,23 +227,23 @@ public static System.Threading.Tasks.Task AssertValidResponseAsync(System.Net.Ht
 
 | Name | Type | Description |
 |------|------|-------------|
-| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to validate. |
-| `checkStatusCode` | `bool` | Whether to check the status code for success. Default is true. |
-| `checkContentType` | `bool` | Whether to verify Content-Type is present when body exists. Default is true. |
-| `checkBodyForErrors` | `bool` | Whether to check for error patterns in the response body. Default is true. |
-| `logResponseOnFailure` | `bool` | Whether to include the response body in failure messages. Default is true. |
-| `maxBodyPreviewLength` | `int` | Maximum length of body content to include in error messages. Default is 500. |
+| `response` | `System.Net.Http.HttpResponseMessage` | The HTTP response to check. |
+| `checkStatusCode` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to require a success status code; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
+| `checkContentType` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to require a `Content-Type` header when the response has content; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
+| `checkBodyForErrors` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to scan the body of a successful response for error patterns; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
+| `logResponseOnFailure` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to include a body preview in failure messages; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
+| `maxBodyPreviewLength` | `int` | The number of body characters to include in the failure message. The default is [DotHttpAssertions.DefaultMaxBodyPreviewLength](/api-reference/CloudNimble/Breakdance/DotHttp/DotHttpAssertions#defaultmaxbodypreviewlength). |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
-A task that completes when validation is done.
+A task that represents the asynchronous assertion.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `DotHttpAssertionException` | Thrown when an assertion fails. |
+| `DotHttpAssertionException` | One of the enabled checks fails. This exception is stored into the returned task. |
 
 #### Examples
 

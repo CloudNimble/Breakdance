@@ -1,0 +1,70 @@
+---
+title: AnalyzerTest
+description: "Extension methods for AnalyzerTest from Microsoft.CodeAnalysis.Analyzer.Testing"
+icon: file-brackets-curly
+keywords: ['AnalyzerTest', 'Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier>', 'Microsoft.CodeAnalysis.Testing', 'error']
+---
+
+## Definition
+
+**Assembly:** Microsoft.CodeAnalysis.Analyzer.Testing.dll
+
+**Namespace:** Microsoft.CodeAnalysis.Testing
+
+## Syntax
+
+```csharp
+Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier> where TVerifier : Microsoft.CodeAnalysis.Testing.IVerifier, new()
+```
+
+## Summary
+
+This type is defined in Microsoft.CodeAnalysis.Analyzer.Testing.
+
+## Remarks
+
+See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.testing.analyzertest-1) for more information about the rest of the API.
+
+## Methods
+
+### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetLanguageVersion <Badge color="green">Extension</Badge>
+
+<Note>Extension method from `Microsoft.CodeAnalysis.Testing.Roslyn_AnalyzerTestExtensions`</Note>
+
+Compiles every C# project in the test with the specified language version.
+
+#### Syntax
+
+```csharp
+public static void SetLanguageVersion<TVerifier>(Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier> test, Microsoft.CodeAnalysis.CSharp.LanguageVersion languageVersion) where TVerifier : Microsoft.CodeAnalysis.Testing.IVerifier, new()
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `test` | `Microsoft.CodeAnalysis.Testing.AnalyzerTest<TVerifier>` | The analyzer, code fix, or generator test to configure. |
+| `languageVersion` | `Microsoft.CodeAnalysis.CSharp.LanguageVersion` | One of the enumeration values that specifies the C# version to compile with. |
+
+#### Type Parameters
+
+- `TVerifier` - The type of the test's verifier.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *test* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Examples
+
+```csharp
+var test = CreateAnalyzerTest<MyAnalyzer>(source, expected);
+test.SetLanguageVersion(LanguageVersion.CSharp12);
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+#### Remarks
+
+The version is applied as a solution transform, after the test has created its projects, so the last call wins.
+

@@ -1,0 +1,57 @@
+---
+title: WebAppHome
+description: "Represents a minimal Razor component routed at `/`, so a Blazor Web App test server can serve a page without a root component of its own."
+icon: file-brackets-curly
+keywords: ['WebAppHome', 'CloudNimble.Breakdance.Blazor.Components.WebAppHome', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.WebAppHome
+```
+
+## Summary
+
+Represents a minimal Razor component routed at `/`, so a Blazor Web App test server can serve a page without a root component of its own.
+
+## Remarks
+
+The component renders `<p data-webapp="home">Breakdance Web App</p>`.
+
+## Examples
+
+```csharp
+public class HomeTests : BlazorWebAppBreakdanceTestBase<WebAppHome>
+{
+    [TestInitialize]
+    public void Setup() => TestSetup();
+
+    [TestMethod]
+    public async Task Home_ReturnsHtml()
+    {
+        using var client = GetPageClient();
+        var html = await client.GetStringAsync("/");
+        html.Contains("Breakdance Web App");
+    }
+}
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public WebAppHome()
+```
+

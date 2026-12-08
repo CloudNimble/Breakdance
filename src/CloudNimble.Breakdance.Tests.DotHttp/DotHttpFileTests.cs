@@ -118,7 +118,7 @@ namespace CloudNimble.Breakdance.Tests.DotHttp
             file.Diagnostics.Add(diagnostic);
 
             file.Diagnostics.Should().HaveCount(1);
-            file.Diagnostics[0].Id.Should().Be("DOTHTTP001");
+            file.Diagnostics[0].Id.Should().Be("BREAK4000");
         }
 
         #endregion

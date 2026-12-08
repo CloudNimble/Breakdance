@@ -1,7 +1,7 @@
 <Project>
 
 	<PropertyGroup>
-		<IsBenchmarkProject Condition="$(MSBuildProjectName.EndsWith('.Performance'))">true</IsBenchmarkProject>
+		<IsBenchmarkProject Condition="$(MSBuildProjectName.EndsWith('.Benchmarks'))">true</IsBenchmarkProject>
 		<IsTestProject Condition="$(MSBuildProjectName.ToLower().Contains('.tests.'))">true</IsTestProject>
 		<IsTestAssetProject Condition="$(RepoRelativeProjectDir.Contains('testassets'))">true</IsTestAssetProject>
 		<IsSampleProject Condition="$(MSBuildProjectName.ToLower().Contains('.samples.'))">true</IsSampleProject>
@@ -25,8 +25,8 @@
 	<PropertyGroup>
         <PackageId>$(MSBuildProjectName.Replace('CloudNimble.', ''))</PackageId>
         <Product>Breakdance</Product>
-		<Version>9.0.0</Version>
-		<PackageVersion>9.0.0-preview.1</PackageVersion>
+		<Version>10.0.0</Version>
+		<PackageVersion>10.0.0-preview.1</PackageVersion>
 		
 		<Authors>CloudNimble</Authors>
 		<Company>CloudNimble, Inc.</Company>
@@ -47,9 +47,9 @@
 		<!-- Contact email address for NuGet packages and Linux installers. -->
 		<MaintainerEmail>opensource@nimbleapps.cloud</MaintainerEmail>
 
-		<PackageProjectUrl>https://easyaf.dev/breakdance</PackageProjectUrl>
+		<PackageProjectUrl>https://easyaf.nimbleapps.cloud/breakdance</PackageProjectUrl>
 		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-		<PackageTags>unit tests;breakdance;nunit;xunit;mstest;fluentassertions</PackageTags>
+		<PackageTags>breakdance;testing;unit-testing;integration-testing;mstest;xunit;nunit;tunit;testhost;cloudnimble;fluentassertions</PackageTags>
 		<Serviceable>true</Serviceable>
 
 		<RepositoryRoot>$(MSBuildThisFileDirectory)</RepositoryRoot>
@@ -85,12 +85,23 @@
 
 	<PropertyGroup Condition=" $(IsPrimaryProject) == 'true' ">
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-		<DocumentationFile>bin\$(Configuration)\$(TargetFramework)</DocumentationFile>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<StandardTestTfms>net11.0;net10.0</StandardTestTfms>
+	</PropertyGroup>
+
+	<!--
+		Named Cobertura paths for scripts/collect-coverage.ps1. Do not add the coverage switch to
+		TestingPlatformCommandLineArguments: the dotnet test handshake fails if the host starts coverage before the CLI connects.
+		Pass coverage on the test command.
+	-->
+	<PropertyGroup Condition=" $(IsTestProject) == 'true' ">
+		<CoverageOutputDirectory>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'artifacts', 'coverage'))</CoverageOutputDirectory>
+		<CoverageOutputFile>$([MSBuild]::NormalizePath('$(CoverageOutputDirectory)', '$(MSBuildProjectName)-$(TargetFramework).cobertura.xml'))</CoverageOutputFile>
+		<CoverageSettingsFile Condition="Exists('$(MSBuildProjectDirectory)\coverage.settings.xml')">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'coverage.settings.xml'))</CoverageSettingsFile>
+		<CoverageSettingsFile Condition=" '$(CoverageSettingsFile)' == '' ">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'coverage.settings.xml'))</CoverageSettingsFile>
 	</PropertyGroup>
 
 	<ItemGroup Condition=" $(IsTestProject) != 'true' and $(IsSampleProject) != 'true' ">
@@ -99,8 +110,9 @@
 	</ItemGroup>
 
 	<ItemGroup Condition=" $(IsTestProject) == 'true' and $(IsSampleProject) != 'true' ">
-		<PackageReference Include="coverlet.collector" Version="*" />
 		<PackageReference Include="FluentAssertions" Version="6.*" PrivateAssets="All" />
+		<!-- Coverage on Microsoft.Testing.Platform (dotnet test with the coverage switch). MSTest brings it too; the other frameworks do not. -->
+		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.*" />
 		<PackageReference Include="FluentAssertions.Analyzers" Version="0.*" PrivateAssets="All" />
 		<PackageReference Include="MSTest" Version="4.*" NoWarn="NU1701" />
 

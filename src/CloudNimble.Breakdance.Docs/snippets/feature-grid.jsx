@@ -57,8 +57,8 @@ export const FeatureGrid = () => {
         </svg>
       ),
       title: 'Public API Analysis',
-      description: 'Generate API surface reports, detect breaking changes before release with TypeDefinition mappings.',
-      href: '/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers',
+      description: 'Mark a reference and Breakdance generates the baseline and a test that fails when its public API changes.',
+      href: '/guides/baselines#public-api-baselines',
       color: '#C5E842'
     },
     {
@@ -68,7 +68,7 @@ export const FeatureGrid = () => {
         </svg>
       ),
       title: 'Identity & Claims',
-      description: 'Test authorization without complex identity setup. SetThreadPrincipal and claims management built-in.',
+      description: 'Test authorization without complex identity setup. SetClaimsPrincipalSelectorToThreadPrincipal and claims management built-in.',
       href: '/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase',
       color: '#3CD0E2'
     },
@@ -92,7 +92,7 @@ export const FeatureGrid = () => {
       ),
       title: 'Azure Storage Testing',
       description: 'Test against real Azurite - actual Azure Storage API, not mocks. Blob, Queue, and Table support.',
-      href: '/guides/testing-azure-storage',
+      href: '/guides/cloud/testing-azure-storage',
       color: '#3CD0E2'
     }
   ];

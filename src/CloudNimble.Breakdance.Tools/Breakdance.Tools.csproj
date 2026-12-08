@@ -6,11 +6,10 @@
 		<PackAsTool>True</PackAsTool>
 		<OutputType>Exe</OutputType>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
-		<DocumentationFile>$(DocumentationFile)\$(AssemblyName).xml</DocumentationFile>
+		<PackageTags>$(PackageTags)dotnet-cli;dotnet-tool;cli;public-api;baseline;</PackageTags>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Ben.Demystifier" Version="0.*" />
 		<PackageReference Include="Microsoft.NETCore.Platforms" Version="5.*" />
 		<PackageReference Include="McMaster.Extensions.CommandLineUtils" Version="5.*-*" />
 	</ItemGroup>
@@ -25,8 +24,10 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.*" />
 	</ItemGroup>
 
+	<!-- The BREAK7002 code fix and the upgrade command edit MSBuild files the same way. -->
 	<ItemGroup>
-		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+		<Compile Include="..\CloudNimble.Breakdance.Analyzers\MSBuildText.cs" Link="MSBuildText.cs" />
+		<Compile Include="..\CloudNimble.Breakdance.Analyzers\TestAssemblyAttributeItems.cs" Link="TestAssemblyAttributeItems.cs" />
 	</ItemGroup>
 
 </Project>

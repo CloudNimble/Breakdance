@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotcov.tool": {
+      "version": "4.7.1",
+      "commands": [
+        "dotcov"
+      ],
+      "rollForward": false
+    }
+  },
+  "workloads": [
+    "wasm-tools",
+    "wasm-tools-net10"
+  ]
+}

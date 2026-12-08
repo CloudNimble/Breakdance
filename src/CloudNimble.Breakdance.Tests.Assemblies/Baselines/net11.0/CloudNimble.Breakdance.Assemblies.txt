@@ -1,0 +1,564 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.Assemblies.dll
+------------------------------------------------------------
+
+public static class CloudNimble.Breakdance.Assemblies.AssemblyConstants
+{
+
+	public const string Abstract = "abstract"
+
+	public const string Add = "add"
+
+	public const string BraceClose = "}"
+
+	public const string BraceOpen = "{"
+
+	public const string BracketClose = "]"
+
+	public const string BracketOpen = "["
+
+	public const string Class = "class"
+
+	public const string Colon = " : "
+
+	public const string Const = "const"
+
+	public const string Enum = "enum"
+
+	public const string Get = "get"
+
+	public const string Interface = "interface"
+
+	public const string Internal = "internal"
+
+	public const string Out = "out"
+
+	public const string Params = "params"
+
+	public const string ParenthesisClose = ")"
+
+	public const string ParenthesisOpen = "("
+
+	public const string Private = "private"
+
+	public const string Protected = "protected"
+
+	public const string Public = "public"
+
+	public const string ReadOnly = "readonly"
+
+	public const string Remove = "remove"
+
+	public const string Sealed = "sealed"
+
+	public const string Set = "set"
+
+	public const string Space = " "
+
+	public const string Static = "static"
+
+	public const string Struct = "struct"
+
+	public const string Unknown = "UNKNOWN"
+
+	public const string Virtual = "virtual"
+
+}
+
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false, AllowMultiple = false)]
+public sealed class CloudNimble.Breakdance.Assemblies.BreakdanceBaselineAttribute : System.Attribute
+{
+
+	public BreakdanceBaselineAttribute()
+
+	public bool PerTfm { get; set; }
+
+}
+
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false, AllowMultiple = false)]
+[System.ObsoleteAttribute("Use [BreakdanceBaseline], which runs the method the same way.", DiagnosticId = "BREAK7000")]
+public sealed class CloudNimble.Breakdance.Assemblies.BreakdanceManifestGeneratorAttribute : System.Attribute
+{
+
+	public BreakdanceManifestGeneratorAttribute()
+
+}
+
+[System.AttributeUsageAttribute(System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class CloudNimble.Breakdance.Assemblies.BreakdancePublicApiAttribute : System.Attribute
+{
+
+	public BreakdancePublicApiAttribute(System.Type type)
+
+	public string Filter { get; set; }
+
+	public System.Type Type { get; }
+
+}
+
+[System.AttributeUsageAttribute(System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class CloudNimble.Breakdance.Assemblies.BreakdancePublicApiAttribute<T> : System.Attribute
+{
+
+	public BreakdancePublicApiAttribute()
+
+	public string Filter { get; set; }
+
+}
+
+[System.AttributeUsageAttribute(System.AttributeTargets.Assembly, Inherited = false, AllowMultiple = false)]
+[System.ObsoleteAttribute("Breakdance no longer reads this attribute. Remove it; when the project file adds it, remove the AssemblyAttribute item.", true, DiagnosticId = "BREAK7002")]
+public sealed class CloudNimble.Breakdance.Assemblies.BreakdanceTestAssemblyAttribute : System.Attribute
+{
+
+	public BreakdanceTestAssemblyAttribute()
+
+}
+
+public abstract class CloudNimble.Breakdance.Assemblies.BreakdanceTestBase : System.IAsyncDisposable, System.IDisposable
+{
+
+	public BreakdanceTestBase()
+
+	public Microsoft.Extensions.DependencyInjection.IServiceScope DefaultScope { get; set; }
+
+	public Microsoft.Extensions.Hosting.IHost TestHost { get; }
+
+	public Microsoft.Extensions.Hosting.IHostBuilder TestHostBuilder { get; }
+
+	public virtual void AssemblySetup()
+
+	public virtual System.Threading.Tasks.Task AssemblySetupAsync()
+
+	public virtual void AssemblyTearDown()
+
+	public virtual System.Threading.Tasks.Task AssemblyTearDownAsync()
+
+	public virtual void ClassSetup()
+
+	public virtual System.Threading.Tasks.Task ClassSetupAsync()
+
+	public virtual void ClassTearDown()
+
+	public virtual System.Threading.Tasks.Task ClassTearDownAsync()
+
+	protected virtual void Dispose(bool disposing)
+
+	public void Dispose()
+
+	public System.Threading.Tasks.ValueTask DisposeAsync()
+
+	protected virtual System.Threading.Tasks.ValueTask DisposeAsyncCore()
+
+	public virtual T GetKeyedService<T>(string key) where T : class
+
+	public virtual System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
+
+	public T GetScopedService<T>() where T : class
+
+	public T GetScopedService<T>(Microsoft.Extensions.DependencyInjection.IServiceScope scope) where T : class
+
+	public System.Collections.Generic.IEnumerable<T> GetScopedServices<T>() where T : class
+
+	public System.Collections.Generic.IEnumerable<T> GetScopedServices<T>(Microsoft.Extensions.DependencyInjection.IServiceScope scope) where T : class
+
+	public virtual T GetService<T>() where T : class
+
+	public virtual System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
+
+	public void ResetTestHostBuilder()
+
+	public static void SetClaimsPrincipalSelectorToThreadPrincipal()
+
+	public static void SetClaimsPrincipalSelectorToThreadPrincipal(System.Collections.Generic.List<System.Security.Claims.Claim> claims, string authenticationType = "BreakdanceTests", string nameType = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier", string roleType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
+
+	public static void SetClaimsPrincipalSelectorToThreadPrincipal(System.Security.Claims.Claim claim, string authenticationType = "BreakdanceTests", string nameType = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier", string roleType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
+
+	public static void SetThreadPrincipal(System.Collections.Generic.List<System.Security.Claims.Claim> claims, string authenticationType = "BreakdanceTests", string nameType = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier", string roleType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
+
+	public static void SetThreadPrincipal(System.Security.Claims.Claim claim, string authenticationType = "BreakdanceTests", string nameType = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier", string roleType = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
+
+	public virtual void TestSetup()
+
+	public virtual System.Threading.Tasks.Task TestSetupAsync()
+
+	public virtual void TestTearDown()
+
+	public virtual System.Threading.Tasks.Task TestTearDownAsync()
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
+{
+
+	public ResponseSnapshotCaptureHandler(string responseSnapshotsPath)
+
+	protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase : System.Net.Http.DelegatingHandler
+{
+
+	public ResponseSnapshotHandlerBase(string responseSnapshotsPath)
+
+	public string ResponseSnapshotsPath { get; }
+
+	public static string GetFileExtensionString(System.Net.Http.HttpRequestMessage request)
+
+	public static string GetResponseMediaTypeString(string filePath)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
+{
+
+	public ResponseSnapshotReplayHandler(string responseSnapshotsPath)
+
+	protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+
+}
+
+[System.ObsoleteAttribute("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.")]
+public class CloudNimble.Breakdance.Assemblies.Http.TestCacheDelegatingHandlerBase : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
+{
+
+	public TestCacheDelegatingHandlerBase(string responseFilesPath)
+
+	[System.ObsoleteAttribute("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.")]
+	public string ResponseFilesPath { get; }
+
+}
+
+[System.ObsoleteAttribute("Use ResponseSnapshotReplayHandler instead. This class will be removed in a future major version.")]
+public class CloudNimble.Breakdance.Assemblies.Http.TestCacheReadDelegatingHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler
+{
+
+	public TestCacheReadDelegatingHandler(string responseFilesPath)
+
+}
+
+[System.ObsoleteAttribute("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.")]
+public class CloudNimble.Breakdance.Assemblies.Http.TestCacheWriteDelegatingHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler
+{
+
+	public TestCacheWriteDelegatingHandler(string responseFilesPath)
+
+}
+
+public sealed class CloudNimble.Breakdance.Assemblies.MemberComparer : System.Collections.Generic.IComparer<object>, System.Collections.IComparer
+{
+
+	public MemberComparer(System.Type type)
+
+	public int Compare(System.Reflection.MemberInfo x, System.Reflection.MemberInfo y)
+
+	public int Compare(object x, object y)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.MemberDefinition
+{
+
+	public MemberDefinition(string member, System.Collections.Generic.List<string> attributes)
+
+	public System.Collections.Generic.List<string> Attributes { get; }
+
+	public string MemberName { get; set; }
+
+}
+
+public sealed class CloudNimble.Breakdance.Assemblies.ObjectTypeComparer : System.Collections.Generic.IComparer<object>, System.Collections.IComparer
+{
+
+	public static readonly CloudNimble.Breakdance.Assemblies.ObjectTypeComparer Default
+
+	public ObjectTypeComparer()
+
+	public int Compare(object x, object y)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.PrivateObject
+{
+
+	public PrivateObject(System.Type type, System.Type[] parameterTypes, object[] args)
+
+	public PrivateObject(System.Type type, params object[] args)
+
+	public PrivateObject(object obj)
+
+	public PrivateObject(object obj, CloudNimble.Breakdance.Assemblies.PrivateType type)
+
+	public PrivateObject(object obj, string memberToAccess)
+
+	public PrivateObject(string assemblyName, string typeName, System.Type[] parameterTypes, object[] args)
+
+	public PrivateObject(string assemblyName, string typeName, params object[] args)
+
+	public System.Type RealType { get; }
+
+	public object Target { get; set; }
+
+	public override bool Equals(object obj)
+
+	public object GetArrayElement(string name, System.Reflection.BindingFlags bindingFlags, params int[] indices)
+
+	public object GetArrayElement(string name, params int[] indices)
+
+	public object GetField(string name)
+
+	public object GetField(string name, System.Reflection.BindingFlags bindingFlags)
+
+	public object GetFieldOrProperty(string name)
+
+	public object GetFieldOrProperty(string name, System.Reflection.BindingFlags bindingFlags)
+
+	public override int GetHashCode()
+
+	public object GetProperty(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args)
+
+	public object GetProperty(string name, System.Reflection.BindingFlags bindingFlags, params object[] args)
+
+	public object GetProperty(string name, System.Type[] parameterTypes, object[] args)
+
+	public object GetProperty(string name, params object[] args)
+
+	public object Invoke(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args)
+
+	public object Invoke(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture)
+
+	public object Invoke(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture, System.Type[] typeArguments)
+
+	public object Invoke(string name, System.Reflection.BindingFlags bindingFlags, object[] args, System.Globalization.CultureInfo culture)
+
+	public object Invoke(string name, System.Reflection.BindingFlags bindingFlags, params object[] args)
+
+	public object Invoke(string name, System.Type[] parameterTypes, object[] args)
+
+	public object Invoke(string name, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture)
+
+	public object Invoke(string name, System.Type[] parameterTypes, object[] args, System.Type[] typeArguments)
+
+	public object Invoke(string name, object[] args, System.Globalization.CultureInfo culture)
+
+	public object Invoke(string name, params object[] args)
+
+	public void SetArrayElement(string name, System.Reflection.BindingFlags bindingFlags, object value, params int[] indices)
+
+	public void SetArrayElement(string name, object value, params int[] indices)
+
+	public void SetField(string name, System.Reflection.BindingFlags bindingFlags, object value)
+
+	public void SetField(string name, object value)
+
+	public void SetFieldOrProperty(string name, System.Reflection.BindingFlags bindingFlags, object value)
+
+	public void SetFieldOrProperty(string name, object value)
+
+	public void SetProperty(string name, System.Reflection.BindingFlags bindingFlags, object value, System.Type[] parameterTypes, object[] args)
+
+	public void SetProperty(string name, System.Reflection.BindingFlags bindingFlags, object value, params object[] args)
+
+	public void SetProperty(string name, System.Type[] parameterTypes, object value, object[] args)
+
+	public void SetProperty(string name, object value, params object[] args)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.PrivateType
+{
+
+	public PrivateType(System.Type type)
+
+	public PrivateType(string assemblyName, string typeName)
+
+	public System.Type ReferencedType { get; }
+
+	public object GetStaticArrayElement(string name, System.Reflection.BindingFlags bindingFlags, params int[] indices)
+
+	public object GetStaticArrayElement(string name, params int[] indices)
+
+	public object GetStaticField(string name)
+
+	public object GetStaticField(string name, System.Reflection.BindingFlags bindingFlags)
+
+	public object GetStaticFieldOrProperty(string name)
+
+	public object GetStaticFieldOrProperty(string name, System.Reflection.BindingFlags bindingFlags)
+
+	public object GetStaticProperty(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args)
+
+	public object GetStaticProperty(string name, System.Reflection.BindingFlags bindingFlags, params object[] args)
+
+	public object GetStaticProperty(string name, params object[] args)
+
+	public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args)
+
+	public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture)
+
+	public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFlags, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture, System.Type[] typeArguments)
+
+	public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFlags, object[] args, System.Globalization.CultureInfo culture)
+
+	public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFlags, params object[] args)
+
+	public object InvokeStatic(string name, System.Type[] parameterTypes, object[] args)
+
+	public object InvokeStatic(string name, System.Type[] parameterTypes, object[] args, System.Globalization.CultureInfo culture)
+
+	public object InvokeStatic(string name, System.Type[] parameterTypes, object[] args, System.Type[] typeArguments)
+
+	public object InvokeStatic(string name, object[] args, System.Globalization.CultureInfo culture)
+
+	public object InvokeStatic(string name, params object[] args)
+
+	public void SetStaticArrayElement(string name, System.Reflection.BindingFlags bindingFlags, object value, params int[] indices)
+
+	public void SetStaticArrayElement(string name, object value, params int[] indices)
+
+	public void SetStaticField(string name, System.Reflection.BindingFlags bindingFlags, object value)
+
+	public void SetStaticField(string name, object value)
+
+	public void SetStaticFieldOrProperty(string name, System.Reflection.BindingFlags bindingFlags, object value)
+
+	public void SetStaticFieldOrProperty(string name, object value)
+
+	public void SetStaticProperty(string name, System.Reflection.BindingFlags bindingFlags, object value, System.Type[] parameterTypes, object[] args)
+
+	public void SetStaticProperty(string name, System.Reflection.BindingFlags bindingFlags, object value, params object[] args)
+
+	public void SetStaticProperty(string name, object value, System.Type[] parameterTypes, object[] args)
+
+	public void SetStaticProperty(string name, object value, params object[] args)
+
+}
+
+public static class CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers
+{
+
+	public const string AllTypesFilter = "Assembly"
+
+	public const string BaselinesFolderName = "Baselines"
+
+	public static string GetBaselinePath(string rootPath, string targetFramework, string assemblyFileName)
+
+	public static string GetReport(string assemblyPath, string filter)
+
+	public static string ReadBaseline(string rootPath, string targetFramework, string assemblyFileName)
+
+	public static string WriteBaseline(string projectPath, string targetFramework, string assemblyFileName, string filter)
+
+	public static string WriteReport(string projectPath, string targetFramework, string assemblyFileName, string report)
+
+}
+
+public class CloudNimble.Breakdance.Assemblies.PublicApiHelpers
+{
+
+	public PublicApiHelpers()
+
+	public static System.Collections.Generic.Dictionary<string, string> GetPublicApiSurfaceReport(string[] assemblyList)
+
+	public static string GetPublicApiSurfaceReport(string assemblyName)
+
+}
+
+public sealed class CloudNimble.Breakdance.Assemblies.TypeComparer : System.Collections.IComparer
+{
+
+	public static readonly CloudNimble.Breakdance.Assemblies.TypeComparer Default
+
+	public TypeComparer()
+
+	public int Compare(object x, object y)
+
+}
+
+[System.Diagnostics.DebuggerDisplayAttribute("{DebuggerDisplay,nq}")]
+public class CloudNimble.Breakdance.Assemblies.TypeDefinition
+{
+
+	public TypeDefinition(string classDefinition, System.Collections.Generic.List<string> attributes, System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberDefinition> members)
+
+	public System.Collections.Generic.List<string> Attributes { get; }
+
+	public System.Collections.Generic.List<CloudNimble.Breakdance.Assemblies.MemberDefinition> Members { get; }
+
+	public string TypeName { get; set; }
+
+}
+
+public static class Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IHostBuilderExtensions
+{
+
+	public static System.Collections.Generic.Dictionary<System.Type, Microsoft.Extensions.DependencyInjection.ServiceDescriptor> GetAllServiceDescriptors(this Microsoft.Extensions.Hosting.IHostBuilder builder)
+
+	public static string GetContainerContentsLog(this Microsoft.Extensions.Hosting.IHostBuilder hostBuilder)
+
+}
+
+public static class Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IServiceProviderExtensions
+{
+
+	public static System.Collections.Generic.Dictionary<System.Type, Microsoft.Extensions.DependencyInjection.ServiceDescriptor> GetAllServiceDescriptors(this System.IServiceProvider provider)
+
+	public static string GetContainerContentsLog(this System.IServiceProvider provider)
+
+}
+
+public static class Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_ServiceCollectionExtensions
+{
+
+	public static string GetContainerContentsLog(this Microsoft.Extensions.DependencyInjection.ServiceCollection collection)
+
+}
+
+public static class Microsoft.Extensions.DependencyInjection.ServiceDescriptorExtensions
+{
+
+}
+
+public static class Microsoft.Testing.Platform.Builder.BreakdanceTestingPlatformExtensions
+{
+
+	public static void AddBreakdance(this Microsoft.Testing.Platform.Builder.ITestApplicationBuilder builder, System.Func<System.Threading.Tasks.Task<int>> generateBaselines)
+
+}
+
+public static class MimeTypes.MimeTypeMap
+{
+
+	public static string GetExtension(string mimeType, bool throwErrorIfNotFound = true)
+
+	public static string GetMimeType(string str)
+
+	public static bool TryGetMimeType(string str, out string mimeType)
+
+}
+
+public static class System.Breakdance_Assemblies_ObjectExtensions
+{
+
+	public static object GetFieldValue(this object obj, string fieldName, bool throwIfNull = true)
+
+	public static object GetPropertyValue(this object obj, string propertyName, bool throwIfNull = true)
+
+	public static void SetFieldValue(this object obj, string fieldName, object val)
+
+	public static void SetPropertyValue(this object obj, string propertyName, object val)
+
+}
+
+public static class System.Reflection.Breakdance_Assemblies_MethodBaseExtensions
+{
+
+	public static bool IsProtected(this System.Reflection.ConstructorInfo info, System.Type type)
+
+	public static bool IsProtected(this System.Reflection.FieldInfo info, System.Type type)
+
+	public static bool IsProtected(this System.Reflection.MethodInfo info, System.Type type)
+
+}
+

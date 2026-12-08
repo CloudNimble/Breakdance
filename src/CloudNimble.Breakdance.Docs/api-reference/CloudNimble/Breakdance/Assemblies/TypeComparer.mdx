@@ -1,9 +1,9 @@
 ---
 title: TypeComparer
-description: "Legacy class used to compare members."
+description: "Compares types so a Public API report lists them in a stable order. This class cannot be inherited."
 icon: lock
 tag: "SEALED"
-keywords: ['TypeComparer', 'CloudNimble.Breakdance.Assemblies.TypeComparer', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Object', 'System.Collections.IComparer']
+keywords: ['TypeComparer', 'CloudNimble.Breakdance.Assemblies.TypeComparer', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Collections.IComparer']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['TypeComparer', 'CloudNimble.Breakdance.Assemblies.TypeComparer', 'Cl
 **Assembly:** CloudNimble.Breakdance.Assemblies.dll
 
 **Namespace:** CloudNimble.Breakdance.Assemblies
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,11 +20,13 @@ CloudNimble.Breakdance.Assemblies.TypeComparer
 
 ## Summary
 
-Legacy class used to compare members.
+Compares types so a Public API report lists them in a stable order. This class cannot be inherited.
 
 ## Remarks
 
-Should be rewritten or eliminated at our earliest possible convenience.
+Types in shallower namespaces sort first. Within a namespace, enums come before other value types, value types before
+reference types, interfaces before classes, abstract classes before concrete ones, and unsealed classes before sealed
+ones; ties are ordered by full name. This is a legacy class that is expected to be rewritten or removed.
 
 ## Constructors
 
@@ -52,6 +52,8 @@ public Object()
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Compare
 
+Compares two types passed as objects.
+
 #### Syntax
 
 ```csharp
@@ -62,12 +64,20 @@ public int Compare(object x, object y)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `x` | `object` | - |
-| `y` | `object` | - |
+| `x` | `object` | The first [Type](https://learn.microsoft.com/dotnet/api/system.type) to compare. |
+| `y` | `object` | The second [Type](https://learn.microsoft.com/dotnet/api/system.type) to compare. |
 
 #### Returns
 
 Type: `int`
+A negative number if *x* sorts before *y*, zero if they sort together, or a positive
+number if *x* sorts after *y*.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *x* or *y* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 

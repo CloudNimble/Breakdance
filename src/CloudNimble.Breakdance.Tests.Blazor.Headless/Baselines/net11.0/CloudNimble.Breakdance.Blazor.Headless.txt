@@ -1,0 +1,137 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.Blazor.Headless.dll
+------------------------------------------------------------
+
+public class CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTestBase : CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase
+{
+
+	public BlazorHeadlessBreakdanceTestBase()
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions Circuit { get; }
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitProbe CircuitProbe { get; }
+
+	public CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessOptions HeadlessOptions { get; }
+
+	public CloudNimble.Breakdance.Blazor.Headless.InteractiveMode Mode { get; set; }
+
+	protected override System.Threading.Tasks.Task AfterPageActionAsync(System.Threading.CancellationToken cancellationToken)
+
+	public override System.Threading.Tasks.Task BackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task ForwardAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task GoToAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected override void OnConfiguringApp(Microsoft.AspNetCore.Builder.WebApplication application)
+
+	protected override void OnConfiguringHost(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder)
+
+	protected override System.Threading.Tasks.Task OnNavigatedAsync(System.Threading.CancellationToken cancellationToken)
+
+	protected override void OnNavigationStarting()
+
+	protected override void OnPageActionStarting()
+
+	public override System.Threading.Tasks.Task ReloadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task TypeAsync(string selector, string text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public void UseClientAssembly<TClient>(CloudNimble.Breakdance.Blazor.Headless.InteractiveMode mode) where TClient : class
+
+	public void UseRootComponent<TRoot>() where TRoot : Microsoft.AspNetCore.Components.IComponent
+
+	public System.Threading.Tasks.Task WaitForWebAssemblyReadyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public System.Threading.Tasks.Task WaitUntilInteractiveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	protected override System.Threading.Tasks.Task WaitUntilReadyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+}
+
+public class CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTestBase<TRoot> : CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTestBase where TRoot : Microsoft.AspNetCore.Components.IComponent
+{
+
+	public BlazorHeadlessBreakdanceTestBase()
+
+}
+
+public sealed class CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessOptions
+{
+
+	public BlazorHeadlessOptions()
+
+	public CloudNimble.Breakdance.Blazor.Headless.InteractiveMode Mode { get; set; }
+
+	public Microsoft.AspNetCore.Components.IComponentRenderMode RootRenderMode { get; }
+
+}
+
+public sealed class CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions
+{
+
+	public CircuitAssertions(CloudNimble.Breakdance.Blazor.Headless.CircuitProbe probe)
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveHandledEvents(int atLeast = 1)
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveHandledEvents(int previousInbound, int atLeast = 1)
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitAssertions ShouldHaveOpened()
+
+}
+
+public sealed class CloudNimble.Breakdance.Blazor.Headless.CircuitProbe
+{
+
+	public CircuitProbe()
+
+	public System.Collections.Concurrent.ConcurrentBag<string> ClosedIds { get; }
+
+	public int InboundActivities { get; }
+
+	public System.Collections.Concurrent.ConcurrentBag<string> OpenedIds { get; }
+
+	public void RecordInbound()
+
+	public CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot Snapshot()
+
+}
+
+public sealed record CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot
+{
+
+	public CircuitSnapshot(string[] Opened, string[] Closed, int Inbound)
+
+	public string[] Closed { get; init; }
+
+	public int Inbound { get; init; }
+
+	public string[] Opened { get; init; }
+
+	public void Deconstruct(out string[] Opened, out string[] Closed, out int Inbound)
+
+	public bool Equals(CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot? other)
+
+	public override bool Equals(object? obj)
+
+	public override int GetHashCode()
+
+	public override string ToString()
+
+	public static bool operator ==(CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot? left, CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot? right)
+
+	public static bool operator !=(CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot? left, CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot? right)
+
+}
+
+public enum CloudNimble.Breakdance.Blazor.Headless.InteractiveMode
+{
+
+	Server = 0
+
+	WebAssembly = 1
+
+	Auto = 2
+
+}
+

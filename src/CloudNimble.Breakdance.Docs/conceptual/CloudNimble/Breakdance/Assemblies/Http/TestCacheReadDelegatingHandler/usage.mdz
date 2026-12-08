@@ -1,5 +1,12 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `TestCacheReadDelegatingHandler` is obsolete and will be removed in a future major version. Use
+  `ResponseSnapshotReplayHandler` instead. It takes the same folder and reads the same files.
+</Warning>
 
-Describe how to use `TestCacheReadDelegatingHandler` here.
+```csharp
+// Before
+var handler = new TestCacheReadDelegatingHandler("ResponseFiles");
 
+// After
+var handler = new ResponseSnapshotReplayHandler("ResponseFiles");
+```

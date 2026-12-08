@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>CloudNimble.Breakdance.Tests.AspNetCore.Headless</AssemblyName>
+		<RootNamespace>CloudNimble.Breakdance.Tests.AspNetCore.Headless</RootNamespace>
+		<TargetFramework>net11.0</TargetFramework>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.AspNetCore.Headless\Breakdance.AspNetCore.Headless.csproj" BreakdancePublicApi="Assembly" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Baselines\" />
+	</ItemGroup>
+
+</Project>

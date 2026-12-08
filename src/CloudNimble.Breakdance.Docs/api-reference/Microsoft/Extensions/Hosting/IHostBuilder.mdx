@@ -1,8 +1,8 @@
 ---
 title: IHostBuilder
 description: "Extension methods for IHostBuilder from Microsoft.Extensions.Hosting.Abstractions"
-icon: file-brackets-curly
-keywords: ['IHostBuilder', 'Microsoft.Extensions.Hosting.IHostBuilder', 'Microsoft.Extensions.Hosting', 'error']
+icon: plug
+keywords: ['IHostBuilder', 'Microsoft.Extensions.Hosting.IHostBuilder', 'Microsoft.Extensions.Hosting', 'interface']
 ---
 
 ## Definition
@@ -31,8 +31,7 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.e
 
 <Note>Extension method from `Microsoft.Extensions.Hosting.BreakdanceHostBuilderExtensions`</Note>
 
-Configures the application request pipeline for the web host.
-            This is a convenience wrapper around ConfigureWebHost for Breakdance test scenarios.
+Configures the request pipeline of the web host by calling `IWebHostBuilder.Configure` inside `ConfigureWebHost`.
 
 #### Syntax
 
@@ -44,19 +43,27 @@ public static Microsoft.Extensions.Hosting.IHostBuilder Configure(Microsoft.Exte
 
 | Name | Type | Description |
 |------|------|-------------|
-| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) to configure. |
-| `configure` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | The delegate to configure the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder). |
+| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The host builder to configure. |
+| `configure` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline on the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder). |
 
 #### Returns
 
 Type: `Microsoft.Extensions.Hosting.IHostBuilder`
-The [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) for chaining.
+The same *builder*, so calls can be chained.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
+-or-
+*configure* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetAllServiceDescriptors <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IHostBuilderExtensions`</Note>
 
-Get all registered [ServiceDescriptor](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.servicedescriptor)ServiceDescriptors&lt;/see&gt; for a given container.
+Gets the service descriptors registered in the container of a built host.
 
 #### Syntax
 
@@ -68,19 +75,31 @@ public static System.Collections.Generic.Dictionary<System.Type, Microsoft.Exten
 
 | Name | Type | Description |
 |------|------|-------------|
-| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | - |
+| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The host builder whose host has been built. |
 
 #### Returns
 
 Type: `System.Collections.Generic.Dictionary<System.Type, Microsoft.Extensions.DependencyInjection.ServiceDescriptor>`
+A dictionary that maps each service type to the last [ServiceDescriptor](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.servicedescriptor) registered for it.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The host of *builder* has not been built. |
+| `NotSupportedException` | *builder* is not a [HostBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.hostbuilder). |
 
 #### Remarks
 
-Taken from https://stackoverflow.com/a/60529530/403765
+The descriptors are read from the container's private state through reflection. Adapted from
+[this Stack Overflow answer](https://stackoverflow.com/a/60529530/403765).
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetContainerContentsLog <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `Microsoft.Extensions.DependencyInjection.Breakdance_Assemblies_IHostBuilderExtensions`</Note>
+
+Gets a log of the services registered in the container of a built host, one line per service.
 
 #### Syntax
 
@@ -92,18 +111,27 @@ public static string GetContainerContentsLog(Microsoft.Extensions.Hosting.IHostB
 
 | Name | Type | Description |
 |------|------|-------------|
-| `hostBuilder` | `Microsoft.Extensions.Hosting.IHostBuilder` | - |
+| `hostBuilder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The host builder whose host has been built. |
 
 #### Returns
 
 Type: `string`
+The lifetime, service type, implementation type, and implementation factory of each service, or an empty string when
+none is registered.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *hostBuilder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `InvalidOperationException` | The host of *hostBuilder* has not been built. |
+| `NotSupportedException` | *hostBuilder* is not a [HostBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.hostbuilder). |
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UseStartup <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `Microsoft.Extensions.Hosting.BreakdanceHostBuilderExtensions`</Note>
 
-Specifies the startup type to be used by the web host.
-            This is a convenience wrapper around ConfigureWebHost for Breakdance test scenarios.
+Registers the startup class of the web host by calling `UseStartup` inside `ConfigureWebHost`.
 
 #### Syntax
 
@@ -115,14 +143,20 @@ public static Microsoft.Extensions.Hosting.IHostBuilder UseStartup<TStartup>(Mic
 
 | Name | Type | Description |
 |------|------|-------------|
-| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) to configure. |
+| `builder` | `Microsoft.Extensions.Hosting.IHostBuilder` | The host builder to configure. |
 
 #### Returns
 
 Type: `Microsoft.Extensions.Hosting.IHostBuilder`
-The [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) for chaining.
+The same *builder*, so calls can be chained.
 
 #### Type Parameters
 
-- `TStartup` - The startup type.
+- `TStartup` - The startup class whose `ConfigureServices` and `Configure` methods configure the web host.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

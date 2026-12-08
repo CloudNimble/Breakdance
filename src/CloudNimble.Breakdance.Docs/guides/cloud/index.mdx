@@ -1,0 +1,21 @@
+---
+title: Cloud
+sidebarTitle: Overview
+description: "Integration tests against real cloud storage emulators. Azure Storage ships today. AWS is coming soon."
+icon: cloud
+---
+
+Run cloud SDKs against local emulators. No mocks, no fakes, no live cloud account in CI.
+
+<CardGroup cols={2}>
+  <Card title="Azure Storage" icon="/images/icons/Microsoft_Azure.svg" href="/guides/cloud/testing-azure-storage">
+    **Best for:** Blob, Queue, and Table tests against Azurite
+
+    `Breakdance.Azurite` starts and stops the emulator around each class
+  </Card>
+  <Card title="AWS" icon="aws">
+    **Coming Soon**
+
+    S3, SQS, and related services against local emulators
+  </Card>
+</CardGroup>

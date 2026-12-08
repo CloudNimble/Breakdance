@@ -1,0 +1,66 @@
+---
+title: ITestApplicationBuilder
+description: "Extension methods for ITestApplicationBuilder from Microsoft.Testing.Platform"
+icon: file-brackets-curly
+keywords: ['ITestApplicationBuilder', 'Microsoft.Testing.Platform.Builder.ITestApplicationBuilder', 'Microsoft.Testing.Platform.Builder', 'error']
+---
+
+## Definition
+
+**Assembly:** Microsoft.Testing.Platform.dll
+
+**Namespace:** Microsoft.Testing.Platform.Builder
+
+## Syntax
+
+```csharp
+Microsoft.Testing.Platform.Builder.ITestApplicationBuilder
+```
+
+## Summary
+
+This type is defined in Microsoft.Testing.Platform.
+
+## Remarks
+
+See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/microsoft.testing.platform.builder.itestapplicationbuilder) for more information about the rest of the API.
+
+## Methods
+
+### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddBreakdance <Badge color="green">Extension</Badge>
+
+<Note>Extension method from `Microsoft.Testing.Platform.Builder.BreakdanceTestingPlatformExtensions`</Note>
+
+Adds the `--breakdance-generate` option. When it is set, the test application runs the baseline generators and
+exits with their result instead of running tests.
+
+#### Syntax
+
+```csharp
+public static void AddBreakdance(Microsoft.Testing.Platform.Builder.ITestApplicationBuilder builder, System.Func<System.Threading.Tasks.Task<int>> generateBaselines)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `builder` | `Microsoft.Testing.Platform.Builder.ITestApplicationBuilder` | The test application builder. |
+| `generateBaselines` | `System.Func<System.Threading.Tasks.Task<int>>` | The delegate that runs every baseline generator and returns 0 when all of them succeeded. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* or *generateBaselines* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Examples
+
+The Breakdance source generator emits the call from the project's `TestingPlatformBuilderHook`:
+```csharp
+builder.AddBreakdance(BreakdanceBaselines.GenerateBaselinesAsync);
+```
+
+#### Remarks
+
+A project with its own Main receives this only if that Main calls `AddSelfRegisteredExtensions`.
+

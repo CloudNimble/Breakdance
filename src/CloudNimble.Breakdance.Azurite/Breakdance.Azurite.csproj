@@ -4,14 +4,13 @@
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
 		<RootNamespace>CloudNimble.Breakdance.Azurite</RootNamespace>
 		<AssemblyName>CloudNimble.Breakdance.Azurite</AssemblyName>
-		<DocumentationFile>$(DocumentationFile)\$(AssemblyName).xml</DocumentationFile>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<Description>Azurite test harness for .NET with in-memory Azure Storage emulation. Integrates with CloudNimble.Breakdance for seamless testing.</Description>
 		<PackageReleaseNotes>Initial release with support for Blob, Queue, and Table services. In-memory persistence by default, dynamic port allocation for parallel test execution.</PackageReleaseNotes>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-		<PackageTags>azurite;azure storage;testing;breakdance;unit testing;integration testing</PackageTags>
+		<PackageTags>$(PackageTags)azurite;azure-storage;azure;blob;queue;table;emulator;azure-blob-storage;</PackageTags>
 		<NoWarn>$(NoWarn);CS1591;CA1052</NoWarn>
 	</PropertyGroup>
 

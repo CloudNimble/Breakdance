@@ -5,7 +5,6 @@
         <AssemblyName>CloudNimble.Breakdance.Assemblies</AssemblyName>
         <TargetFrameworks>net11.0;net10.0;netstandard2.0;net48</TargetFrameworks>
         <StrongNamePublicKey>$(StrongNamePublicKey)</StrongNamePublicKey>
-        <DocumentationFile>$(DocumentationFile)\$(AssemblyName).xml</DocumentationFile>
     </PropertyGroup>
 
     <PropertyGroup>
@@ -24,7 +23,7 @@
             CloudNimble.Breakdance.Assemblies.DependencyInjectionTestHelpers
             CloudNimble.Breakdance.Assemblies.PublicApiHelpers
         </Description>
-        <PackageTags>$(PackageTags)netcore;netstandard;csharp;</PackageTags>
+        <PackageTags>$(PackageTags)public-api;api-baseline;snapshot;dependency-injection;di;netstandard;netframework;csharp;host;</PackageTags>
         <PackageReleaseNotes>
             1.0.0-beta1:
             - Under new management. Namespace changes, usability improvements, more docs.
@@ -37,15 +36,25 @@
         <WarningsNotAsErrors>CS8032</WarningsNotAsErrors>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net46|AnyCPU'">
-        <NoWarn>;NU5125;NU5105;NU5048;NU5014;NU5104;CS0649;CA1200</NoWarn>
+    <!-- Polyfills\ObsoleteAttribute.cs replaces mscorlib's ObsoleteAttribute below .NET 5 (#if !NET5_0_OR_GREATER) so that
+         DiagnosticId reaches .NET Framework and .NET Standard consumers; every [Obsolete] in this assembly then reports CS0436.
+         The condition matches the file's, so any pre-.NET 5 target gets both. -->
+    <PropertyGroup Condition="'$(TargetFramework)' != '' and !$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net5.0'))">
+        <NoWarn>$(NoWarn);CS0436</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="EasyAF.Core" Version="[5.*, 6.0.0)" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[6.0.0, 12.0.0)" />
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="[6.0.0, 12.0.0)" />
+        <!-- The MTP extension is compiled into this assembly. Build assets are excluded so the package's
+             IsTestingPlatformApplication default never reaches consumers: an xUnit v2 VSTest project would otherwise be
+             detected as Microsoft.Testing.Platform. -->
+        <PackageReference Include="Microsoft.Testing.Platform" Version="[2.*, 3.0.0)" PrivateAssets="contentfiles;analyzers;build;buildTransitive" ExcludeAssets="build;buildTransitive;buildMultiTargeting" />
     </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />    </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
         <PackageReference Include="System.Net.Http" Version="[4.*, 12.0.0)" />
@@ -68,7 +77,7 @@
         <PackageReference Include="System.Collections.NonGeneric" Version="[4.*, 12.0.0)" />
         <PackageReference Include="System.Reflection.TypeExtensions" Version="[4.*, 12.0.0)" />
         <PackageReference Include="System.Runtime.Serialization.Formatters" Version="[4.*, 12.0.0)" />
-        <PackageReference Include="System.Text.Json" Version="[8.*, 12.0.0)"/>
+        <PackageReference Include="System.Text.Json" Version="[8.*, 12.0.0)" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
@@ -79,13 +88,33 @@
         <PackageReference Include="System.Reflection.TypeExtensions" Version="[4.*, 12.0.0)" />
         <PackageReference Include="System.Threading.Tasks" Version="[4.*, 12.0.0)" />
         <PackageReference Include="System.Threading.Tasks.Parallel" Version="[4.*, 12.0.0)" />
-        <PackageReference Include="System.Text.Json" Version="[8.*, 12.0.0)"/>
+        <PackageReference Include="System.Text.Json" Version="[8.*, 12.0.0)" />
     </ItemGroup>
 
 
     <ItemGroup>
         <None Include="..\.editorconfig" Link=".editorconfig" />
     </ItemGroup>
+
+    <!-- Baseline generation: the source generator and analyzers, plus the MSBuild integration every consumer receives,
+         including projects that reference this package through another Breakdance package. -->
+    <PropertyGroup>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_AddBreakdanceAnalyzersToPackage</TargetsForTfmSpecificContentInPackage>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive" />
+    </ItemGroup>
+
+    <!-- The analyzer assembly, wherever its project puts it. Runs for one target framework only, so it is packed once. -->
+    <Target Name="_AddBreakdanceAnalyzersToPackage" Condition="'$(TargetFramework)' == 'netstandard2.0'">
+        <MSBuild Projects="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework">
+            <Output TaskParameter="TargetOutputs" ItemName="_BreakdanceAnalyzerAssembly" />
+        </MSBuild>
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="@(_BreakdanceAnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
         <InternalsVisibleTo Include="CloudNimble.Breakdance.AspNetCore, $(StrongNamePublicKey)" />

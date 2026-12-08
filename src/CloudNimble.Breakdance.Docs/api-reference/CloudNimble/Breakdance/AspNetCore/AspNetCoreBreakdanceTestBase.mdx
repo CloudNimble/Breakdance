@@ -1,6 +1,6 @@
 ---
 title: AspNetCoreBreakdanceTestBase
-description: "A base class for building unit tests for AspNetCore APIs that automatically maintains a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetc..."
+description: "Provides a base for ASP.NET Core API tests that maintains an in-memory [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.test..."
 icon: code-branch
 keywords: ['AspNetCoreBreakdanceTestBase', 'CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase<TStartup>', 'CloudNimble.Breakdance.AspNetCore', 'class', 'CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase']
 ---
@@ -21,17 +21,28 @@ CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase<TStartup>
 
 ## Summary
 
-A base class for building unit tests for AspNetCore APIs that automatically maintains a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with configuration and a Dependency Injection containers for you.
+Provides a base for ASP.NET Core API tests that maintains an in-memory [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) configured by an application startup class.
 
 ## Type Parameters
 
-- `TStartup` - 
+- `TStartup` - The startup class whose `ConfigureServices` and `Configure` methods configure the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver).
+
+## Examples
+
+```csharp
+[TestClass]
+public class OrdersApiTests : AspNetCoreBreakdanceTestBase<Startup>
+{
+    [TestInitialize]
+    public void Setup() => TestSetup();
+}
+```
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) instance.
+Initializes a new instance of the `AspNetCoreBreakdanceTestBase`1` class and registers *TStartup* on the host builder.
 
 #### Syntax
 
@@ -41,13 +52,13 @@ public AspNetCoreBreakdanceTestBase()
 
 #### Remarks
 
-The call to .Configure() with no content is required to get a minimal, empty [IWebHost](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhost).
+Registering the startup class gives the host a configured [IWebHost](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhost), so no separate `Configure()` call is needed.
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Creates a new [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) instance.
+Initializes a new instance of the [AspNetCoreBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase) class.
 
 #### Syntax
 
@@ -57,7 +68,7 @@ public AspNetCoreBreakdanceTestBase()
 
 #### Remarks
 
-Uses the modern [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) pattern for web hosting instead of the deprecated WebHostBuilder.
+The host is built with the generic [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) rather than the deprecated `WebHostBuilder`.
 
 ## Properties
 
@@ -65,7 +76,7 @@ Uses the modern [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHost
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Replaces the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder) from the [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) with an [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) implementation configured for web hosting.
+Gets the host builder, configured for web hosting, that produces the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -76,12 +87,13 @@ public Microsoft.Extensions.Hosting.IHostBuilder TestHostBuilder { get; internal
 #### Property Value
 
 Type: `Microsoft.Extensions.Hosting.IHostBuilder`
+An [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) that hides the [BreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhostbuilder) of the base class.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestServer <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-The [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) for handling requests.
+Gets the in-memory server that handles requests for the test.
 
 #### Syntax
 
@@ -92,6 +104,7 @@ public Microsoft.AspNetCore.TestHost.TestServer TestServer { get; internal set; 
 #### Property Value
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer`
+The [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) built from [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) until the test environment is set up.
 
 ## Methods
 
@@ -99,7 +112,7 @@ Type: `Microsoft.AspNetCore.TestHost.TestServer`
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Adds Controller services to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
+Adds the services for API controllers to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
 
 #### Syntax
 
@@ -111,24 +124,24 @@ public void AddApis(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> options =
 
 | Name | Type | Description |
 |------|------|-------------|
-| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | - |
-| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | - |
+| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | A delegate that configures the [MvcOptions](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.mvcoptions), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults. |
+| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use routing and map controllers. |
 
 #### Remarks
 
-Calls AddControllers() on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) which does the following, according to the Microsoft docs:
-                combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-                Microsoft.Extensions.DependencyInjection.MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcCorsMvcCoreBuilderExtensions.AddCors(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                and Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+Calls `AddControllers()` on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection). According to the Microsoft docs, it combines the effects of
+`MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)`,
+`MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(IMvcCoreBuilder)`,
+`MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)`,
+`MvcCorsMvcCoreBuilderExtensions.AddCors(IMvcCoreBuilder)`,
+`MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)`,
+and `MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(IMvcCoreBuilder)`.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddMinimalMvc <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Adds minimal MVC services to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
+Adds the minimum MVC services needed to route requests and invoke controllers to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
 
 #### Syntax
 
@@ -140,23 +153,21 @@ public void AddMinimalMvc(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> opt
 
 | Name | Type | Description |
 |------|------|-------------|
-| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | - |
-| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | - |
+| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | A delegate that configures the [MvcOptions](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.mvcoptions), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults. |
+| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use routing and map controllers. |
 
 #### Remarks
 
-Calls AddMvcCore() on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) which does the following, according to the Microsoft docs:
-               will register the minimum set of services necessary to route requests and invoke
-                controllers. It is not expected that any application will satisfy its requirements
-                with just a call to Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection).
-                Additional configuration using the Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder
-                will be required.
+Calls `MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)` on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection). According to the
+Microsoft docs, it registers the minimum set of services needed to route requests and invoke controllers, and no application is
+expected to meet its requirements with that call alone: more configuration through `IMvcCoreBuilder` is required. Register
+those services on [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder) yourself, or use [AspNetCoreBreakdanceTestBase.AddApis](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#addapis) instead.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddRazorPages <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Adds support for Controllers and Razor views to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
+Adds the services for Razor Pages to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
 
 #### Syntax
 
@@ -168,23 +179,23 @@ public void AddRazorPages(System.Action<Microsoft.AspNetCore.Mvc.RazorPages.Razo
 
 | Name | Type | Description |
 |------|------|-------------|
-| `options` | `System.Action<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions>` | - |
-| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | - |
+| `options` | `System.Action<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions>` | A delegate that configures the [RazorPagesOptions](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.razorpages.razorpagesoptions), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults. |
+| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use routing and map controllers. |
 
 #### Remarks
 
-Calls AddRazorPages() on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) which does the following, according to the Microsoft docs:
-                combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-                Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.TagHelperServicesExtensions.AddCacheTagHelper(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                and Microsoft.Extensions.DependencyInjection.MvcRazorPagesMvcCoreBuilderExtensions.AddRazorPages(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+Calls `AddRazorPages()` on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection). According to the Microsoft docs, it combines the effects of
+`MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)`,
+`MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)`,
+`MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)`,
+`TagHelperServicesExtensions.AddCacheTagHelper(IMvcCoreBuilder)`,
+and `MvcRazorPagesMvcCoreBuilderExtensions.AddRazorPages(IMvcCoreBuilder)`.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddViews <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Adds support for Controllers and Razor views to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
+Adds the services for controllers and Razor views to the [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
 
 #### Syntax
 
@@ -196,27 +207,27 @@ public void AddViews(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> options 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | - |
-| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | - |
+| `options` | `System.Action<Microsoft.AspNetCore.Mvc.MvcOptions>` | A delegate that configures the [MvcOptions](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.mvcoptions), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults. |
+| `app` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use routing and map controllers. |
 
 #### Remarks
 
-Calls AddControllersWithViews() on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) which does the following, according to the Microsoft docs:
-                combines the effects of Microsoft.Extensions.DependencyInjection.MvcCoreServiceCollectionExtensions.AddMvcCore(Microsoft.Extensions.DependencyInjection.IServiceCollection),
-                Microsoft.Extensions.DependencyInjection.MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddAuthorization(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcCorsMvcCoreBuilderExtensions.AddCors(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.TagHelperServicesExtensions.AddCacheTagHelper(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                Microsoft.Extensions.DependencyInjection.MvcViewFeaturesMvcCoreBuilderExtensions.AddViews(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder),
-                and Microsoft.Extensions.DependencyInjection.MvcRazorMvcCoreBuilderExtensions.AddRazorViewEngine(Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder).
+Calls `AddControllersWithViews()` on the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection). According to the Microsoft docs, it combines the effects of
+`MvcCoreServiceCollectionExtensions.AddMvcCore(IServiceCollection)`,
+`MvcApiExplorerMvcCoreBuilderExtensions.AddApiExplorer(IMvcCoreBuilder)`,
+`MvcCoreMvcCoreBuilderExtensions.AddAuthorization(IMvcCoreBuilder)`,
+`MvcCorsMvcCoreBuilderExtensions.AddCors(IMvcCoreBuilder)`,
+`MvcDataAnnotationsMvcCoreBuilderExtensions.AddDataAnnotations(IMvcCoreBuilder)`,
+`MvcCoreMvcCoreBuilderExtensions.AddFormatterMappings(IMvcCoreBuilder)`,
+`TagHelperServicesExtensions.AddCacheTagHelper(IMvcCoreBuilder)`,
+`MvcViewFeaturesMvcCoreBuilderExtensions.AddViews(IMvcCoreBuilder)`,
+and `MvcRazorMvcCoreBuilderExtensions.AddRazorViewEngine(IMvcCoreBuilder)`.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblySetup <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Method used by test assemblies to setup the environment.
+Sets up the environment for a test assembly and starts the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -226,15 +237,14 @@ public override void AssemblySetup()
 
 #### Remarks
 
-With MSTest, use [AssemblyInitialize].
-            With NUnit, use [OneTimeSetup].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from `[AssemblyInitialize]` in MSTest or `[OneTimeSetUp]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblySetupAsync <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Method used by test assemblies to setup the environment asynchronously.
+Asynchronously sets up the environment for a test assembly and starts the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -245,18 +255,18 @@ public override System.Threading.Tasks.Task AssemblySetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous setup.
 
 #### Remarks
 
-With MSTest, use [AssemblyInitialize].
-            With NUnit, use [OneTimeSetUp].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from `[AssemblyInitialize]` in MSTest or `[OneTimeSetUp]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> EnsureTestServer <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Ensures that the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) has been constructed.
+Builds and starts the host and assigns its [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), if that has not happened yet.
 
 #### Syntax
 
@@ -264,15 +274,22 @@ Ensures that the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudN
 internal void EnsureTestServer()
 ```
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder) has no web application configured. |
+
 #### Remarks
 
-Builds the host using [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder), starts it, and retrieves the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) from the host services.
+This API is obsolete. Use [AspNetCoreBreakdanceTestBase.EnsureTestServerAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#ensuretestserverasync) instead.
+It builds the host from the [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder), starts it, and takes the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) from the host's services.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> EnsureTestServerAsync <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Ensures that the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) has been constructed asynchronously.
+Asynchronously builds and starts the host and assigns its [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), if that has not happened yet.
 
 #### Syntax
 
@@ -283,16 +300,25 @@ internal System.Threading.Tasks.Task EnsureTestServerAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous start.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder) has no web application configured. This exception is stored into the returned task. |
 
 #### Remarks
 
-Builds the host using [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder), starts it, and retrieves the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) from the host services.
+It builds the host from the [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder), starts it, and takes the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) from the host's services.
+Configure the host first with [AspNetCoreBreakdanceTestBase.AddMinimalMvc](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#addminimalmvc), [AspNetCoreBreakdanceTestBase.AddApis](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#addapis), [AspNetCoreBreakdanceTestBase.AddViews](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#addviews), [AspNetCoreBreakdanceTestBase.AddRazorPages](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#addrazorpages),
+or directly on [AspNetCoreBreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testhostbuilder).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHttpClient <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Retrieves an [HttpClient](/api-reference/System/Net/Http/HttpClient) instance from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) and properly configures the [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient.baseaddress).
+Creates an [HttpClient](/api-reference/System/Net/Http/HttpClient) from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) with its [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient.baseaddress) set to the route prefix.
 
 #### Syntax
 
@@ -304,18 +330,18 @@ public System.Net.Http.HttpClient GetHttpClient(string routePrefix = "api/tests/
 
 | Name | Type | Description |
 |------|------|-------------|
-| `routePrefix` | `string` | The string to append to the [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient.baseaddress) for all requests. Defaults to [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
+| `routePrefix` | `string` | The path appended to [WebApiConstants.Localhost](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#localhost) to form the base address. The default is [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
 
 #### Returns
 
 Type: `System.Net.Http.HttpClient`
-A properly configured [HttpClient](/api-reference/System/Net/Http/HttpClient)instance from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
+A client that sends its requests to the in-memory [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHttpClient <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Retrieves an [HttpClient](/api-reference/System/Net/Http/HttpClient) instance from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) and properly configures the [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient.baseaddress).
+Creates an [HttpClient](/api-reference/System/Net/Http/HttpClient) from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver) that sends the specified authorization header with every request.
 
 #### Syntax
 
@@ -327,19 +353,25 @@ public System.Net.Http.HttpClient GetHttpClient(System.Net.Http.Headers.Authenti
 
 | Name | Type | Description |
 |------|------|-------------|
-| `authHeader` | `System.Net.Http.Headers.AuthenticationHeaderValue` | - |
-| `routePrefix` | `string` | The string to append to the [BaseAddress](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient.baseaddress) for all requests. Defaults to [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
+| `authHeader` | `System.Net.Http.Headers.AuthenticationHeaderValue` | The authorization header to set on [Authorization](https://learn.microsoft.com/dotnet/api/system.net.http.headers.httprequestheaders.authorization). |
+| `routePrefix` | `string` | The path appended to [WebApiConstants.Localhost](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#localhost) to form the base address. The default is [WebApiConstants.RoutePrefix](/api-reference/CloudNimble/Breakdance/AspNetCore/WebApiConstants#routeprefix). |
 
 #### Returns
 
 Type: `System.Net.Http.HttpClient`
-A properly configured [HttpClient](/api-reference/System/Net/Http/HttpClient)instance from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
+A client that sends its requests, with the authorization header, to the in-memory [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *authHeader* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedService <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Get service of type *T* from the System.IServiceProvider.
+Gets the keyed service of type *T* from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), falling back to the base container.
 
 #### Syntax
 
@@ -351,22 +383,22 @@ public override T GetKeyedService<T>(string key) where T : class
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The key of the service to get. |
+| `key` | `string` | The key the service was registered with. |
 
 #### Returns
 
 Type: `T`
-A service object of type *T*.
+The registered service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if neither container registers one for *key*.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedServices <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Get services of type *T* from the System.IServiceProvider.
+Gets all keyed services of type *T* from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), falling back to the base container.
 
 #### Syntax
 
@@ -378,22 +410,22 @@ public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(st
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The |
+| `key` | `string` | The key the services were registered with. |
 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An [IEnumerable`1](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1) of type *T*.
+The services of type *T* registered for *key*.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetService <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Get service of type *T* from the System.IServiceProvider.
+Gets the service of type *T* from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), falling back to the base container.
 
 #### Syntax
 
@@ -404,17 +436,17 @@ public override T GetService<T>() where T : class
 #### Returns
 
 Type: `T`
-A service object of type *T*.
+The registered service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if neither container registers one.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetServices <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Get an enumeration of services of type *T* from the System.IServiceProvider.
+Gets all services of type *T* from the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver), falling back to the base container.
 
 #### Syntax
 
@@ -425,17 +457,17 @@ public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An enumeration of services of type *T*.
+The registered services of type *T*.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetup <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Method used by test classes to setup the environment.
+Sets up the environment for a test and starts the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -445,15 +477,14 @@ public override void TestSetup()
 
 #### Remarks
 
-With MSTest, use [TestInitialize].
-            With NUnit, use [Setup].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from `[TestInitialize]` in MSTest or `[SetUp]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Method used by test classes to setup the environment asynchronously.
+Asynchronously sets up the environment for a test and starts the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -464,18 +495,18 @@ public override System.Threading.Tasks.Task TestSetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous setup.
 
 #### Remarks
 
-With MSTest, use [TestInitialize].
-            With NUnit, use [SetUp].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from `[TestInitialize]` in MSTest or `[SetUp]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDown <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase`</Note>
 
-Method used by test classes to clean up the environment.
+Cleans up the environment after a test and disposes the [AspNetCoreBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreBreakdanceTestBase#testserver).
 
 #### Syntax
 
@@ -485,7 +516,6 @@ public override void TestTearDown()
 
 #### Remarks
 
-With MSTest, use [TestCleanup].
-            With NUnit, use [TearDown].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from `[TestCleanup]` in MSTest or `[TearDown]` in NUnit. For xUnit, see
+[shared context between tests](https://xunit.net/docs/shared-context).
 

@@ -2,7 +2,7 @@
 title: AzuriteInstance
 description: "Represents a running Azurite instance with process lifecycle management."
 icon: file-brackets-curly
-keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 'CloudNimble.Breakdance.Azurite', 'class', 'System.Object', 'System.IDisposable', 'System.IAsyncDisposable']
+keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 'CloudNimble.Breakdance.Azurite', 'class', 'System.IDisposable', 'System.IAsyncDisposable']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['AzuriteInstance', 'CloudNimble.Breakdance.Azurite.AzuriteInstance', 
 **Assembly:** CloudNimble.Breakdance.Azurite.dll
 
 **Namespace:** CloudNimble.Breakdance.Azurite
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -27,7 +25,7 @@ Represents a running Azurite instance with process lifecycle management.
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) with the specified configuration.
+Initializes a new instance of the [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) class with the specified configuration.
 
 #### Syntax
 
@@ -39,7 +37,7 @@ public AzuriteInstance(CloudNimble.Breakdance.Azurite.AzuriteConfiguration confi
 
 | Name | Type | Description |
 |------|------|-------------|
-| `configuration` | `CloudNimble.Breakdance.Azurite.AzuriteConfiguration` | The configuration options. |
+| `configuration` | `CloudNimble.Breakdance.Azurite.AzuriteConfiguration` | The configuration options, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the defaults. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -55,8 +53,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BlobEndpoint
 
-Gets the HTTP endpoint URL for the Blob service.
-            Returns null if Blob service was not requested or not started.
+Gets the HTTP endpoint URL of the Blob service.
 
 #### Syntax
 
@@ -67,24 +64,26 @@ public string BlobEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The endpoint URL, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the Blob service was not requested or has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BlobPort
 
-Gets the port number for the Blob service, or null if not started.
+Gets the port of the Blob service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> BlobPort { get; private set; }
+public int? BlobPort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsRunning
 
-Gets whether the Azurite instance is currently running.
+Gets a value that indicates whether the Azurite instance is running.
 
 #### Syntax
 
@@ -95,11 +94,11 @@ public bool IsRunning { get; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the instance has started and its process has not exited; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueueEndpoint
 
-Gets the HTTP endpoint URL for the Queue service.
-            Returns null if Queue service was not requested or not started.
+Gets the HTTP endpoint URL of the Queue service.
 
 #### Syntax
 
@@ -110,20 +109,22 @@ public string QueueEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The endpoint URL, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the Queue service was not requested or has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueuePort
 
-Gets the port number for the Queue service, or null if not started.
+Gets the port of the Queue service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> QueuePort { get; private set; }
+public int? QueuePort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StandardError
 
@@ -138,6 +139,7 @@ public string StandardError { get; }
 #### Property Value
 
 Type: `string`
+The captured error output, or an empty string if no process has been started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StandardOutput
 
@@ -152,11 +154,11 @@ public string StandardOutput { get; }
 #### Property Value
 
 Type: `string`
+The captured output, or an empty string if no process has been started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TableEndpoint
 
-Gets the HTTP endpoint URL for the Table service.
-            Returns null if Table service was not requested or not started.
+Gets the HTTP endpoint URL of the Table service.
 
 #### Syntax
 
@@ -167,26 +169,28 @@ public string TableEndpoint { get; }
 #### Property Value
 
 Type: `string`
+The endpoint URL, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the Table service was not requested or has not started.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TablePort
 
-Gets the port number for the Table service, or null if not started.
+Gets the port of the Table service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> TablePort { get; private set; }
+public int? TablePort { get; private set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the service has not started.
 
 ## Methods
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClearAllBlobContainersAsync
 
-Deletes all blob containers in the storage account.
+Asynchronously deletes all blob containers in the storage account.
 
 #### Syntax
 
@@ -199,9 +203,15 @@ public System.Threading.Tasks.Task ClearAllBlobContainersAsync()
 Type: `System.Threading.Tasks.Task`
 A task that completes when all containers are deleted.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Blob service is not running, or a container could not be deleted. This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClearAllQueuesAsync
 
-Deletes all queues in the storage account.
+Asynchronously deletes all queues in the storage account.
 
 #### Syntax
 
@@ -214,9 +224,15 @@ public System.Threading.Tasks.Task ClearAllQueuesAsync()
 Type: `System.Threading.Tasks.Task`
 A task that completes when all queues are deleted.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Queue service is not running, or a queue could not be deleted. This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClearAllTablesAsync
 
-Deletes all tables in the storage account.
+Asynchronously deletes all tables in the storage account.
 
 #### Syntax
 
@@ -229,9 +245,15 @@ public System.Threading.Tasks.Task ClearAllTablesAsync()
 Type: `System.Threading.Tasks.Task`
 A task that completes when all tables are deleted.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Table service is not running, or a table could not be deleted. This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClearQueueMessagesAsync
 
-Clears all messages from a queue. Does nothing if the queue doesn't exist.
+Asynchronously clears all messages from a queue. It does nothing if the queue does not exist.
 
 #### Syntax
 
@@ -250,9 +272,19 @@ public System.Threading.Tasks.Task ClearQueueMessagesAsync(string queueName)
 Type: `System.Threading.Tasks.Task`
 A task that completes when the operation finishes.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *queueName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. This exception is stored into the returned task. |
+| `InvalidOperationException` | The Queue service is not running.
+-or-
+The service rejects the request with a status other than Not Found.
+This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DeleteBlobContainerAsync
 
-Deletes a blob container. Does nothing if the container doesn't exist.
+Asynchronously deletes a blob container. It does nothing if the container does not exist.
 
 #### Syntax
 
@@ -271,9 +303,19 @@ public System.Threading.Tasks.Task DeleteBlobContainerAsync(string containerName
 Type: `System.Threading.Tasks.Task`
 A task that completes when the operation finishes.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *containerName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. This exception is stored into the returned task. |
+| `InvalidOperationException` | The Blob service is not running.
+-or-
+The service rejects the request with a status other than Not Found.
+This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DeleteQueueAsync
 
-Deletes a queue. Does nothing if the queue doesn't exist.
+Asynchronously deletes a queue. It does nothing if the queue does not exist.
 
 #### Syntax
 
@@ -292,9 +334,19 @@ public System.Threading.Tasks.Task DeleteQueueAsync(string queueName)
 Type: `System.Threading.Tasks.Task`
 A task that completes when the operation finishes.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *queueName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. This exception is stored into the returned task. |
+| `InvalidOperationException` | The Queue service is not running.
+-or-
+The service rejects the request with a status other than Not Found.
+This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DeleteTableAsync
 
-Deletes a table. Does nothing if the table doesn't exist.
+Asynchronously deletes a table. It does nothing if the table does not exist.
 
 #### Syntax
 
@@ -313,9 +365,19 @@ public System.Threading.Tasks.Task DeleteTableAsync(string tableName)
 Type: `System.Threading.Tasks.Task`
 A task that completes when the operation finishes.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *tableName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. This exception is stored into the returned task. |
+| `InvalidOperationException` | The Table service is not running.
+-or-
+The service rejects the request with a status other than Not Found.
+This exception is stored into the returned task. |
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose
 
-Disposes the Azurite instance and releases all resources.
+Stops the Azurite instance and releases the resources used by the current instance of the [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) class.
 
 #### Syntax
 
@@ -325,7 +387,7 @@ public void Dispose()
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DisposeAsync
 
-Asynchronously disposes the Azurite instance and releases all resources.
+Asynchronously stops the Azurite instance and releases the resources used by the current instance of the [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) class.
 
 #### Syntax
 
@@ -336,6 +398,7 @@ public System.Threading.Tasks.ValueTask DisposeAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.ValueTask`
+A task that represents the asynchronous dispose.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 
@@ -380,8 +443,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetConnectionString
 
-Gets a connection string for the Development Storage account.
-            Only includes endpoints for services that were requested.
+Gets a connection string for the development storage account that includes endpoints only for the requested services.
 
 #### Syntax
 
@@ -393,13 +455,19 @@ public string GetConnectionString(string accountName = "devstoreaccount1", strin
 
 | Name | Type | Description |
 |------|------|-------------|
-| `accountName` | `string` | The account name. Defaults to "devstoreaccount1". |
-| `accountKey` | `string` | The account key. Defaults to the well-known development key. |
+| `accountName` | `string` | The account name. The default is `devstoreaccount1`. |
+| `accountKey` | `string` | The account key. The default is the well-known development key. |
 
 #### Returns
 
 Type: `string`
-A connection string that can be used with Azure Storage SDKs.
+A connection string that can be used with the Azure Storage SDKs.
+
+#### Examples
+
+```csharp
+var client = new BlobServiceClient(instance.GetConnectionString());
+```
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 
@@ -431,7 +499,7 @@ Type: `System.Type`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ListBlobContainersAsync
 
-Lists all blob containers in the storage account.
+Asynchronously lists all blob containers in the storage account.
 
 #### Syntax
 
@@ -442,11 +510,17 @@ public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> List
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.List<string>>`
-A list of container names.
+A task object that, when awaited, produces the names of the containers.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Blob service is not running. This exception is stored into the returned task. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ListQueuesAsync
 
-Lists all queues in the storage account.
+Asynchronously lists all queues in the storage account.
 
 #### Syntax
 
@@ -457,11 +531,17 @@ public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> List
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.List<string>>`
-A list of queue names.
+A task object that, when awaited, produces the names of the queues.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Queue service is not running. This exception is stored into the returned task. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ListTablesAsync
 
-Lists all tables in the storage account.
+Asynchronously lists all tables in the storage account.
 
 #### Syntax
 
@@ -472,7 +552,13 @@ public System.Threading.Tasks.Task<System.Collections.Generic.List<string>> List
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Collections.Generic.List<string>>`
-A list of table names.
+A task object that, when awaited, produces the names of the tables.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The Table service is not running. This exception is stored into the returned task. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
 
@@ -511,8 +597,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StartAsync
 
-Starts the Azurite instance asynchronously.
-            Includes automatic retry logic for port conflicts when [AzuriteConfiguration.AutoAssignPorts](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#autoassignports) is true.
+Asynchronously starts the Azurite instance, retrying on port conflicts when [AzuriteConfiguration.AutoAssignPorts](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#autoassignports) is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Syntax
 
@@ -525,9 +610,19 @@ public System.Threading.Tasks.Task StartAsync()
 Type: `System.Threading.Tasks.Task`
 A task that completes when Azurite is ready to accept connections.
 
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | Azurite could not be started, including when every port tried was in use or reserved. This exception is stored into the returned task. |
+
+#### Remarks
+
+Calling it on a running instance does nothing. If startup fails, the process is stopped and its captured output is kept for diagnostics.
+
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StopAsync
 
-Stops the Azurite instance asynchronously.
+Asynchronously stops the Azurite instance. It does nothing if the instance is not running.
 
 #### Syntax
 

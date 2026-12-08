@@ -1,5 +1,27 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+Install the package in your test project:
 
-Describe how to use `CloudNimble.Breakdance.Assemblies` here.
+```bash
+dotnet add package Breakdance.Assemblies
+```
 
+Derive test classes from `BreakdanceTestBase`, register services in the constructor, and build the host in setup:
+
+```csharp
+[TestClass]
+public class WidgetTests : BreakdanceTestBase
+{
+    public WidgetTests()
+    {
+        TestHostBuilder.ConfigureServices(services => services.AddSingleton<WidgetService>());
+    }
+
+    [TestInitialize]
+    public void Setup() => TestSetup();
+
+    [TestMethod]
+    public void WidgetService_Resolves() => GetService<WidgetService>().Should().NotBeNull();
+}
+```
+
+Write baselines from `[BreakdanceBaseline]` methods and generate them with `dotnet breakdance generate`. The
+[Quickstart](/quickstart) walks through both, and [Baselines](/guides/baselines) covers generation in depth.

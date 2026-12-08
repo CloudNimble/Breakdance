@@ -1,0 +1,683 @@
+---
+title: "Understanding Breakdance's Analyzers"
+sidebarTitle: Our Roslyn Analyzers
+description: "Reference documentation for every diagnostic Breakdance reports when you build: project setup, baseline generators, entry points, Public API tests, .http files, Headless usage, and obsolete APIs."
+icon: triangle-exclamation
+---
+
+Breakdance checks your project when you build and reports problems as compiler diagnostics. Every message says what is
+wrong and then how to fix it. See [Baselines](/guides/baselines) for how baseline generation works.
+
+## How ids are numbered
+
+An id is `BREAK` and four digits. The thousands digit says what kind of mistake it is, and each band is divided into
+sub-bands of a hundred for the rules about one thing.
+
+| Ids | Band | Category | What you change to fix it |
+|-----|------|----------|---------------------------|
+| `BREAK0100`–`BREAK0999` | [Project setup](#project-setup) | `Breakdance.Setup` | The project file: a package, a property, a symbol |
+| `BREAK1000`–`BREAK1999` | [Baseline generators](#baseline-generators) | `Breakdance.Generators` | A `[BreakdanceBaseline]` method |
+| `BREAK2000`–`BREAK2999` | [Entry points](#entry-points) | `Breakdance.EntryPoint` | `StartupObject`, `Main`, or `BreakdanceEntryPoint` |
+| `BREAK3000`–`BREAK3999` | [Public API baselines](#public-api-baselines) | `Breakdance.PublicApi` | The `BreakdancePublicApi` metadata or attribute |
+| `BREAK4000`–`BREAK4999` | [HTTP files](#http-files) | `Breakdance.Http` | A `.http` file |
+| `BREAK5000`–`BREAK5999` | [Usage](#usage) | `Breakdance.Usage` | A call to a Breakdance test base |
+| `BREAK7000`–`BREAK7999` | [API lifecycle](#api-lifecycle) | `Breakdance.Lifecycle` | A use of an obsolete Breakdance API |
+
+Every rule in a band has the band's category, so one `.editorconfig` line sets the severity of the whole band:
+
+```ini
+[*.cs]
+dotnet_analyzer_diagnostic.category-Breakdance.PublicApi.severity = suggestion
+```
+
+A single rule is set the usual way, with `dotnet_diagnostic.BREAK3101.severity`, `<NoWarn>`, or `#pragma warning disable`.
+
+---
+
+## Project setup
+
+### Test platform
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK0100](#break0100) | Microsoft.Testing.Platform 1.x reference | Error |
+
+#### BREAK0100
+
+A Microsoft.Testing.Platform test project references a `Microsoft.Testing.*` assembly older than 2.0, usually through an
+older test framework adapter such as NUnit3TestAdapter 5.x. Breakdance's test platform extension requires 2.0. VSTest
+projects are not affected.
+
+**Fix:** update the test framework packages to versions built on Microsoft.Testing.Platform 2, for example
+NUnit3TestAdapter 6.x or MSTest 4.x.
+
+### Test frameworks
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK0200](#break0200) | No test framework for Public API tests | Warning |
+| [BREAK0201](#break0201) | More than one test framework for Public API tests | Warning |
+| [BREAK0202](#break0202) | BREAKDANCE_PUBLICAPI_TUNIT is not defined | Warning |
+
+#### BREAK0200
+
+A reference is marked with `BreakdancePublicApi`, but the project references none of the supported test frameworks, so
+no Public API test is generated. The baseline writer is still generated.
+
+**Fix:** reference MSTest, NUnit, TUnit, or xUnit. If the project should not have a Public API test, remove the
+`BreakdancePublicApi` marker instead.
+
+#### BREAK0201
+
+A reference is marked with `BreakdancePublicApi`, and more than one supported test framework is referenced, so Breakdance
+cannot choose which one to write the test for. No Public API test is generated.
+
+**Fix:** reference a single test framework in the project that marks the reference.
+
+#### BREAK0202
+
+A TUnit project marks assemblies only with the `BreakdancePublicApi` attribute. TUnit discovers the generated test only
+when the `BREAKDANCE_PUBLICAPI_TUNIT` symbol is defined, and Breakdance defines it automatically only for references marked
+in the project file. No Public API test is generated.
+
+**Fix:** add the symbol to the project file:
+
+```xml
+<PropertyGroup>
+  <DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants>
+</PropertyGroup>
+```
+
+### Target frameworks
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK0300](#break0300) | Default target framework the project does not build | Warning |
+
+#### BREAK0300
+
+You set `BreakdanceDefaultTargetFramework`, but the project does not build that target framework. Baseline methods that
+are not `PerTfm` still run, on the project's highest target framework, which may not be the one you meant. Without the
+property, the default is the target framework of the .NET SDK doing the build, and falling back from it is not reported.
+The build reports this warning once for each target framework.
+
+**Fix:** set `BreakdanceDefaultTargetFramework` to one of the project's target frameworks, which the message lists.
+Removing the property also works.
+
+### Language version
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK0400](#break0400) | C# version below Breakdance's minimum | Warning |
+
+#### BREAK0400
+
+The project compiles with a C# version older than C# 14, the oldest Breakdance supports. Breakdance's generated code and
+helpers may use any feature up to that version, so an older one fails to compile it. .NET Framework projects are the usual
+case: their default is C# 7.3. The .NET 10 SDK compiles C# 14 for every target framework, including `net48`.
+
+The diagnostic is reported once per project, on the first source file.
+
+**Fix:** use the code fix, **Set LangVersion to 14**, or set it in the project file:
+
+```xml
+<PropertyGroup>
+  <LangVersion>14</LangVersion>
+</PropertyGroup>
+```
+
+---
+
+## Baseline generators
+
+### Signatures
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK1000](#break1000) | Unsupported baseline method parameters | Error |
+| [BREAK1001](#break1001) | Baseline method returns a value | Warning |
+
+#### BREAK1000
+
+A `[BreakdanceBaseline]` (or `[BreakdanceManifestGenerator]`) method has parameters Breakdance cannot supply, so it would
+never be called. Breakdance supplies at most two `string` parameters: one named `tfm` for the target framework, and one
+other for the project folder.
+
+<CodeGroup>
+```csharp Correct
+[BreakdanceBaseline(PerTfm = true)]
+public static void WriteLog(string projectPath, string tfm) { }
+```
+
+```csharp Incorrect
+[BreakdanceBaseline]
+public static void WriteLog(string projectPath, int retries) { } // BREAK1000: retries is not a string
+```
+</CodeGroup>
+
+#### BREAK1001
+
+A baseline method returns a value. Breakdance runs the method and throws the value away, so whatever it returns never
+reaches a baseline. A `Task<T>` or `ValueTask<T>` is still awaited. Any other awaitable type is not awaited, so the method
+may not finish before Breakdance moves on.
+
+**Fix:** return `void`, or `Task` for an asynchronous method, and write what the method produces to the baseline file.
+
+<CodeGroup>
+```csharp Correct
+[BreakdanceBaseline]
+public static async Task WriteLogAsync(string projectPath) =>
+    await File.WriteAllTextAsync(Path.Combine(projectPath, "Baselines", "log.txt"), await ReadLogAsync());
+```
+
+```csharp Incorrect
+[BreakdanceBaseline]
+public static async Task<string> WriteLogAsync(string projectPath) => await ReadLogAsync(); // BREAK1001: the string is lost
+```
+</CodeGroup>
+
+### Declaring types and accessibility
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK1100](#break1100) | Inaccessible baseline method | Error |
+| [BREAK1101](#break1101) | Baseline method Breakdance cannot call | Error |
+
+Breakdance calls baseline methods from code it generates in your test assembly: `YourClass.Method()` for a static method
+and `new YourClass().Method()` for an instance method. A method that code cannot call is left out, and one of these errors
+says why.
+
+#### BREAK1100
+
+The baseline method, or a class it is nested in, is `private`, `protected`, or `private protected`, or the class is
+declared with `file`, so the generated code cannot see it. `internal` is enough, because the generated code is compiled into the same assembly. The message names the
+outermost declaration that has to change.
+
+**Fix:** make the method, or the class the message names, `public`.
+
+#### BREAK1101
+
+Breakdance cannot create the object an instance method needs, or cannot name the method without type arguments. The
+message gives the reason:
+
+- The method is generic.
+- A class it is in is generic.
+- An instance method's class is abstract, is an interface, or has no parameterless constructor that is `public` or
+  `internal`. A constructor whose parameters are all optional counts as parameterless.
+
+**Fix:** make it a non-generic `static` method of a non-generic class. For an instance method, adding a parameterless
+constructor or removing `abstract` also works.
+
+---
+
+## Entry points
+
+### VSTest takeover
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK2001](#break2001) | StartupObject without an entry point | Error |
+| [BREAK2002](#break2002) | Baselines requested without the Breakdance entry point | Warning |
+
+#### BREAK2001
+
+In VSTest test projects, Breakdance replaces `StartupObject` with its own entry point and forwards to the original `Main`.
+The project's `StartupObject` names a type that cannot be found or has no suitable static `Main`. This replaces the
+compiler's own `CS1555` and `CS1558` errors, which the replacement would otherwise hide.
+
+**Fix:** point `StartupObject` at a type with a static `Main`. Removing the property also works. To keep Breakdance from
+replacing the entry point, set `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>`; that project then does not generate
+baselines.
+
+#### BREAK2002
+
+Baselines were requested with `dotnet test -p:BreakdanceGenerate=true` (or `dotnet test -- Breakdance.Generate=true`) in
+a VSTest project that sets `<BreakdanceEntryPoint>false</BreakdanceEntryPoint>`. VSTest projects generate baselines
+through the Breakdance entry point, so this project generates nothing; its tests still run. The build reports this warning
+once for each target framework.
+
+**Fix:** remove the `BreakdanceEntryPoint` property. To keep your own entry point, switch the solution to
+Microsoft.Testing.Platform, which generates baselines without replacing it.
+
+### Microsoft.Testing.Platform entry points
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK2100](#break2100) | Main does not register Breakdance | Warning |
+
+#### BREAK2100
+
+On Microsoft.Testing.Platform, Breakdance registers itself through the test application's extensions instead of
+replacing the entry point. The entry points Microsoft.Testing.Platform and xUnit v3 generate register it by calling
+`AddSelfRegisteredExtensions`. Your project has its own `Main` that calls neither that nor Breakdance, so `--breakdance-generate` is rejected as an unknown option and no baseline is written.
+
+**Fix:** register Breakdance in `Main`, before building the application:
+
+```csharp
+var builder = await TestApplication.CreateBuilderAsync(args);
+builder.AddMSTest(() => new[] { typeof(Program).Assembly });
+BreakdanceForMtp.AddExtensions(builder, args);
+
+using var app = await builder.BuildAsync();
+return await app.RunAsync();
+```
+
+`BreakdanceForMtp` is generated in your test project, in the `CloudNimble.Breakdance.Assemblies` namespace. Calling
+`AddSelfRegisteredExtensions` instead also registers Breakdance, together with every other extension your packages
+provide. Don't call it next to `AddMSTest`: MSTest's own extension registers the framework a second time and the
+application throws.
+
+---
+
+## Public API baselines
+
+### Opt-in values
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK3000](#break3000) | Invalid BreakdancePublicApi value | Error |
+| [BREAK3001](#break3001) | Public API assembly is not referenced | Warning |
+| [BREAK3002](#break3002) | BreakdancePublicApi filter selects no public type | Warning |
+
+#### BREAK3000
+
+A `BreakdancePublicApi` metadata value or attribute `Filter` has an empty entry or a character that cannot appear in a
+type name, or an attribute `Filter` is set to an empty string. Type names may contain letters, digits, `_`, `.`, `+`, a
+backtick, and the `*` wildcard. For an attribute, the error is reported at the attribute; for metadata, it has no source
+location and names the assembly. An empty metadata value is not an error: it leaves the reference unmarked. No test or
+baseline writer is generated for a reference with an invalid value. A valid value that matches no type is
+[BREAK3002](#break3002).
+
+**Fix:** use `Assembly` for every public type, otherwise full type names separated by `,` or `;`. See
+[Project reference metadata](/guides/baselines#project-reference-metadata) for the rules.
+
+<CodeGroup>
+```xml Correct
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="MyLibrary.Models.*,MyLibrary.Widget" />
+```
+
+```xml Incorrect
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="MyLibrary.Models.*,,MyLibrary.Widget" />
+```
+</CodeGroup>
+
+#### BREAK3001
+
+An assembly marked with `BreakdancePublicApi` is not one of the project's references. Breakdance writes the Public API report
+at compile time, from the assemblies the compiler references, so it cannot read this one. This happens when
+`[BreakdancePublicApi<T>]` names a type declared in the test project itself. The generated test and baseline writer fail
+with a message that points here.
+
+**Fix:** mark a type from the assembly you want to track, and reference that assembly:
+
+<CodeGroup>
+```csharp Correct
+[BreakdancePublicApi<MyLibrary.Widget>]
+public class PublicApiTests { }
+```
+
+```csharp Incorrect
+[BreakdancePublicApi<PublicApiTests>]
+public class PublicApiTests { }
+```
+</CodeGroup>
+
+#### BREAK3002
+
+A `BreakdancePublicApi` value or attribute `Filter` is valid but selects no public type of its assembly, so the report is
+empty and the generated test can only fail. An empty baseline would pass for any assembly without public types, so the
+test and the baseline writer refuse it and point here. The usual causes are a missing namespace, a nested type written
+with `.` instead of `+`, and a generic type written without its arity (``MyLibrary.Box`1``).
+
+**Fix:** match the full name of at least one public type:
+
+<CodeGroup>
+```xml Correct
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="MyLibrary.Models.*" />
+```
+
+```xml Incorrect
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="Models.*" />
+```
+</CodeGroup>
+
+### Attribute forms
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK3100](#break3100) | Generic BreakdancePublicApi attribute on .NET Framework | Warning |
+| [BREAK3101](#break3101) | Non-generic BreakdancePublicApi attribute without .NET Framework | Warning |
+
+#### BREAK3100
+
+`[BreakdancePublicApi<T>]` is used in a project with a .NET Framework target framework. With a generic attribute on a test
+class, MSTest discovered no tests at all in the assembly on .NET Framework 4.8. The check covers all of the project's target
+frameworks, so a `net48;net10.0` project gets it in both builds.
+
+<CodeGroup>
+```csharp Correct
+[BreakdancePublicApi(typeof(MyLibrary.Widget))]
+```
+
+```csharp Incorrect
+[BreakdancePublicApi<MyLibrary.Widget>]
+```
+</CodeGroup>
+
+#### BREAK3101
+
+`[BreakdancePublicApi(typeof(T))]` is used in a project that does not target .NET Framework. The non-generic attribute only
+exists for .NET Framework test projects.
+
+<CodeGroup>
+```csharp Correct
+[BreakdancePublicApi<MyLibrary.Widget>]
+```
+
+```csharp Incorrect
+[BreakdancePublicApi(typeof(MyLibrary.Widget))]
+```
+</CodeGroup>
+
+---
+
+## HTTP files
+
+Breakdance.DotHttp reads `.http` files when you build and generates a test for each request. These rules report lines it
+cannot read; the requests it can read still get tests.
+
+### Requests
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK4000](#break4000) | Malformed request line | Error |
+| [BREAK4001](#break4001) | Unknown HTTP method | Warning |
+
+#### BREAK4000
+
+A line starts with an HTTP method but is not a request line: the URL is missing, or the line has more than the method, the
+URL, and an optional `HTTP/1.1`-style version.
+
+<CodeGroup>
+```http Correct
+GET https://api.example.com/users HTTP/1.1
+```
+
+```http Incorrect
+GET
+```
+</CodeGroup>
+
+#### BREAK4001
+
+A request uses a method that is not `OPTIONS`, `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `TRACE`, or `CONNECT`.
+The test is still generated with that method.
+
+**Fix:** use a standard method. If the API really uses a custom method, such as `PURGE`, suppress the warning for that
+project.
+
+### Headers and bodies
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK4100](#break4100) | Malformed header | Error |
+| [BREAK4101](#break4101) | Content after a body file reference | Warning |
+
+#### BREAK4100
+
+A line after the request line is not a `Name: Value` header: it has no colon, or nothing before the colon.
+
+<CodeGroup>
+```http Correct
+GET https://api.example.com/users
+Content-Type: application/json
+```
+
+```http Incorrect
+GET https://api.example.com/users
+Content-Type application/json
+```
+</CodeGroup>
+
+#### BREAK4101
+
+The request body is a file reference (`< ./body.json`), and more lines follow it. The body is read from the file, so those
+lines are ignored.
+
+**Fix:** move the lines into the referenced file.
+
+### Variables
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK4200](#break4200) | Malformed variable definition | Error |
+
+#### BREAK4200
+
+A line that starts with `@` is not a `@name=value` variable definition: there is no `=`, the name is empty, or the name
+contains a space.
+
+<CodeGroup>
+```http Correct
+@baseUrl = https://api.example.com
+
+GET {{baseUrl}}/users
+```
+
+```http Incorrect
+@base url = https://api.example.com
+```
+</CodeGroup>
+
+### Retired DOTHTTP ids
+
+Before Breakdance 10, these rules had their own ids. Replace the old ids in `<NoWarn>`, `.editorconfig`, and
+`#pragma warning` with the new ones; the old ids no longer match anything.
+
+| Retired | Now |
+|---------|-----|
+| `DOTHTTP001` | [BREAK4000](#break4000) |
+| `DOTHTTP002` | [BREAK4100](#break4100) |
+| `DOTHTTP003` | [BREAK4200](#break4200) |
+| `DOTHTTP004` | [BREAK4101](#break4101) |
+| `DOTHTTP005` | [BREAK4001](#break4001) |
+
+---
+
+## Usage
+
+These rules report Headless test classes that skip setup, configure the host too late, or assert a Server circuit on a
+WebAssembly test.
+
+### Blazor
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK5100](#break5100) | Headless test class is missing DoNotParallelize | Warning |
+| [BREAK5101](#break5101) | Headless test calls TestSetup synchronously | Warning |
+| [BREAK5102](#break5102) | Headless test never calls TestSetupAsync | Error |
+| [BREAK5103](#break5103) | Headless mode has no Client assembly | Error |
+| [BREAK5104](#break5104) | Headless host is configured in a test method | Warning |
+| [BREAK5105](#break5105) | Circuit assertions on a WebAssembly test | Warning |
+
+#### BREAK5100
+
+A class derived from `AspNetCoreHeadlessBreakdanceTestBase` or `BlazorHeadlessBreakdanceTestBase` starts Kestrel. Circuit
+pumps share process-wide timing, so MSTest must not run those classes in parallel.
+
+**Fix:** add `[DoNotParallelize]` to the class.
+
+<CodeGroup>
+```csharp Correct
+[TestClass]
+[DoNotParallelize]
+public class HomeTests : BlazorHeadlessBreakdanceTestBase<App> { }
+```
+
+```csharp Incorrect
+[TestClass]
+public class HomeTests : BlazorHeadlessBreakdanceTestBase<App> { }
+```
+</CodeGroup>
+
+#### BREAK5101
+
+`TestSetup()` and `TestTearDown()` block on `TestSetupAsync` / `TestTearDownAsync`. Headless starts Kestrel and Starling
+on that async path.
+
+**Fix:** call `TestSetupAsync` from an async `[TestInitialize]` method.
+
+<CodeGroup>
+```csharp Correct
+[TestInitialize]
+public Task SetupAsync() => TestSetupAsync();
+```
+
+```csharp Incorrect
+[TestInitialize]
+public void Setup() => TestSetup();
+```
+</CodeGroup>
+
+#### BREAK5102
+
+The Headless host never starts, so the first `ClickAsync` or `TypeAsync` throws.
+
+**Fix:** call `TestSetupAsync` from an async `[TestInitialize]` method.
+
+#### BREAK5103
+
+`InteractiveMode.WebAssembly` and `InteractiveMode.Auto` load a Client assembly. Setup throws when it is missing.
+
+**Fix:** call `UseClientAssembly<TClient>(mode)` in the constructor.
+
+<CodeGroup>
+```csharp Correct
+public WasmTests()
+{
+    UseClientAssembly<Client._Imports>(InteractiveMode.WebAssembly);
+}
+```
+
+```csharp Incorrect
+public WasmTests()
+{
+    Mode = InteractiveMode.WebAssembly;
+}
+```
+</CodeGroup>
+
+#### BREAK5104
+
+`UseClientAssembly`, `UseRootComponent`, and `Mode` must run before `TestSetupAsync`. A `[TestMethod]` runs after setup.
+
+**Fix:** move the call to the constructor.
+
+#### BREAK5105
+
+`CircuitProbe` counts Interactive Server circuits. A WebAssembly test has none.
+
+**Fix:** remove the `Circuit` assertions from the WebAssembly test.
+
+---
+
+## API lifecycle
+
+### Obsolete members
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK7000](#break7000) | `[BreakdanceManifestGenerator]` is obsolete | Warning |
+| [BREAK7001](#break7001) | `BreakdanceMSTestBase` is obsolete | Warning |
+| [BREAK7002](#break7002) | `[BreakdanceTestAssembly]` is obsolete | Error |
+
+#### BREAK7000
+
+`[BreakdanceManifestGenerator]` is replaced by `[BreakdanceBaseline]`. A method marked with it still runs, once, on the
+default target framework, exactly like `[BreakdanceBaseline]`. The warning has the same id on .NET Framework and modern .NET.
+
+**Fix:** use the code fix **Use [BreakdanceBaseline]**, or replace the attribute by hand:
+
+<CodeGroup>
+```csharp Correct
+[BreakdanceBaseline]
+public static void WriteLog(string projectPath) { }
+```
+
+```csharp Incorrect
+[BreakdanceManifestGenerator]
+public static void WriteLog(string projectPath) { }
+```
+</CodeGroup>
+
+#### BREAK7001
+
+A class derives from `BreakdanceMSTestBase`, whose only purpose was a `TestContext` property. Breakdance now generates
+[`CurrentTestContext`](/guides/test-context) in every test project, so any class reaches the current test's context
+without a special base class.
+
+**Fix:** use the code fix **Use BreakdanceTestBase and CurrentTestContext**, or run `dotnet breakdance upgrade`, which applies
+it to the whole solution and then replaces the `Breakdance.Extensions.MSTest2` package with `Breakdance.Assemblies`. The fix
+changes the base class and rewrites reads of the inherited property anywhere in the project:
+
+<CodeGroup>
+```csharp Correct
+public class OrdersTests : BreakdanceTestBase
+{
+    [TestMethod]
+    public void GetOrder() => CurrentTestContext.WriteLine(CurrentTestContext.TestName);
+}
+```
+
+```csharp Incorrect
+public class OrdersTests : BreakdanceMSTestBase
+{
+    [TestMethod]
+    public void GetOrder() => TestContext.WriteLine(TestContext.TestName);
+}
+```
+</CodeGroup>
+
+`Breakdance.Extensions.MSTest2`'s `LogAndReturnMessageContentAsync` is obsolete too, reported as `CS0618`. Breakdance
+generates the same method, with the same signature, once the package is removed, so its calls compile unchanged.
+
+#### BREAK7002
+
+The project applies `[BreakdanceTestAssembly]`, which Breakdance no longer reads. Before 10.0, `dotnet breakdance generate`
+ran baseline generators only in assemblies that carried it; the source generator now finds
+[`[BreakdanceBaseline]`](/guides/baselines) methods by their own attribute, so the marker does nothing. It is an error,
+not a warning, so a project that still carries it finds out on its first 10.0 build. The error has the same id on .NET
+Framework and modern .NET.
+
+Where you see it depends on where the attribute comes from:
+
+- **A C# file**, such as `AssemblyInfo.cs`: on the `[assembly: ...]` line.
+- **The project file**, through an `<AssemblyAttribute>` item: the compiler reports it in the assembly info file MSBuild
+  generates under `obj`. The IDE also reports it on your first source file, where the code fix can be applied. A
+  command-line build shows only the `obj` one, because the compiler runs no analyzers once a build has errors.
+
+**Fix:** remove the attribute; nothing replaces it. The code fix **Remove [BreakdanceTestAssembly]** removes it from a C#
+file, along with any `using` only it needed. **Remove [BreakdanceTestAssembly] from the project file** removes the item from
+the project file. `dotnet breakdance upgrade` removes the items from every project file, `Directory.Build.props` and
+`Directory.Build.targets` in the solution. Items with `_Parameter1` elements, the `Attribute` suffix, and legacy project files
+that declare the MSBuild namespace are all covered.
+
+<CodeGroup>
+```xml Correct
+<ItemGroup>
+    <PackageReference Include="Breakdance.Assemblies" Version="10.*" />
+</ItemGroup>
+```
+
+```xml Incorrect (project file)
+<ItemGroup>
+    <AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+</ItemGroup>
+```
+
+```csharp Incorrect (AssemblyInfo.cs)
+using CloudNimble.Breakdance.Assemblies;
+
+[assembly: BreakdanceTestAssembly]
+```
+</CodeGroup>

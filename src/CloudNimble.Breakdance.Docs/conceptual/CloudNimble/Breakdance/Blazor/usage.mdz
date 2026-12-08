@@ -1,5 +1,31 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+Install the package in your test project:
 
-Describe how to use `CloudNimble.Breakdance.Blazor` here.
+```bash
+dotnet add package Breakdance.Blazor
+```
 
+Derive a test class from `BlazorBreakdanceTestBase`, call `TestSetupAsync` in setup and `TestTearDownAsync` in cleanup,
+then render components with `Render<TComponent>`:
+
+```csharp
+[TestClass]
+public class CounterTests : BlazorBreakdanceTestBase
+{
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public void Counter_RendersTheHeading()
+    {
+        var counter = Render<Counter>();
+
+        counter.Find("h1").TextContent.Should().Be("Counter");
+    }
+}
+```
+
+The [Blazor Controls](/guides/web/blazor-controls) guide covers navigation, authorization, persistent state, renderer
+information, and time. The [Blazor Headless](/guides/web/blazor-headless) guide covers live circuits.

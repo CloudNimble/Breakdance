@@ -9,20 +9,9 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// A <see cref="DelegatingHandler"/> that captures HTTP responses and saves them as snapshot files.
+    /// Represents a <see cref="DelegatingHandler"/> that sends requests to the live endpoint and saves each response as a
+    /// snapshot file.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This handler passes requests through to the actual endpoint, then captures the response
-    /// and saves it as a snapshot file. This enables recording real API responses for later
-    /// replay during testing.
-    /// </para>
-    /// <para>
-    /// Use this handler during an initial recording phase to capture responses from third-party
-    /// APIs, then use <see cref="ResponseSnapshotReplayHandler"/> to replay those responses
-    /// during test execution without hitting live endpoints.
-    /// </para>
-    /// </remarks>
     /// <example>
     /// <code>
     /// // Create a handler that captures responses to snapshot files
@@ -37,18 +26,23 @@ namespace CloudNimble.Breakdance.Assemblies.Http
     /// var response = await client.GetAsync("https://api.example.com/users");
     /// </code>
     /// </example>
+    /// <remarks>
+    /// Use this handler to record responses from third-party APIs, then use <see cref="ResponseSnapshotReplayHandler"/> to
+    /// replay them in tests without calling the live endpoints. Set <see cref="DelegatingHandler.InnerHandler"/> to the handler
+    /// that sends requests to the network.
+    /// </remarks>
     public class ResponseSnapshotCaptureHandler : ResponseSnapshotHandlerBase
     {
 
         #region Fields
 
         /// <summary>
-        /// Maximum number of retry attempts when file is locked.
+        /// Specifies the number of times a write is retried when the snapshot file is locked.
         /// </summary>
         private const int MaxRetryAttempts = 5;
 
         /// <summary>
-        /// Initial delay in milliseconds before retrying.
+        /// Specifies the delay, in milliseconds, before the first retry. The delay doubles with each retry.
         /// </summary>
         private const int InitialRetryDelayMs = 50;
 
@@ -57,9 +51,10 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="ResponseSnapshotCaptureHandler"/> that saves response snapshots to the specified path.
+        /// Initializes a new instance of the <see cref="ResponseSnapshotCaptureHandler"/> class that saves snapshots under the
+        /// specified folder.
         /// </summary>
-        /// <param name="responseSnapshotsPath">Root folder path for storing response snapshot files.</param>
+        /// <param name="responseSnapshotsPath">The root folder for response snapshot files, absolute or relative to the current directory.</param>
         public ResponseSnapshotCaptureHandler(string responseSnapshotsPath) : base(responseSnapshotsPath)
         {
         }
@@ -69,10 +64,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Internal Methods
 
         /// <summary>
-        /// Allows test projects to call the otherwise inaccessible <see cref="SendAsync"/> method directly.
+        /// Asynchronously calls the protected <see cref="SendAsync"/> method, so test projects can call it directly.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> to process.</param>
-        /// <returns>The <see cref="HttpResponseMessage"/> from the actual endpoint.</returns>
+        /// <param name="request">The request to send.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the response from the live endpoint.
+        /// </returns>
         internal async Task<HttpResponseMessage> SendAsyncInternal(HttpRequestMessage request)
         {
             return await SendAsync(request, new CancellationToken()).ConfigureAwait(false);
@@ -83,12 +80,19 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Overrides
 
         /// <summary>
-        /// Sends the request to the actual endpoint and captures the response as a snapshot file.
+        /// Asynchronously sends the request to the live endpoint and saves the response content as a snapshot file.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> being intercepted.</param>
-        /// <param name="cancellationToken">Token for cancelling the asynchronous operation.</param>
-        /// <returns>The <see cref="HttpResponseMessage"/> from the actual endpoint.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <param name="request">The request to send.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the response from the live endpoint.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+        /// <remarks>
+        /// The snapshot is written to a path built from the request URI and <c>Accept</c> header under
+        /// <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/>. A locked file is retried with an increasing delay, so
+        /// several test assemblies can capture at once. When the inner handler returns <see langword="null"/>, nothing is saved.
+        /// </remarks>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Ensure.ArgumentNotNull(request, nameof(request));
@@ -123,11 +127,14 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Private Methods
 
         /// <summary>
-        /// Writes content to a file with retry logic to handle concurrent access from multiple test assemblies.
+        /// Asynchronously writes text to a file as UTF-8, retrying with a doubling delay while another process holds the file.
         /// </summary>
-        /// <param name="fullPath">The full path to the file.</param>
-        /// <param name="content">The content to write.</param>
-        /// <param name="cancellationToken">Token for cancelling the operation.</param>
+        /// <param name="fullPath">The full path of the file to write.</param>
+        /// <param name="content">The text to write.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous write operation.
+        /// </returns>
         private static async Task WriteFileWithRetryAsync(string fullPath, string content, CancellationToken cancellationToken)
         {
             var retryCount = 0;
@@ -137,7 +144,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
             {
                 try
                 {
-#if NETCOREAPP3_1_OR_GREATER
+#if NET10_0_OR_GREATER
                     await File.WriteAllTextAsync(fullPath, content, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
 #else
                     File.WriteAllText(fullPath, content, Encoding.UTF8);

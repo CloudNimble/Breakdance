@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>CloudNimble.Breakdance.Tests.MSTest</AssemblyName>
+        <RootNamespace>CloudNimble.Breakdance.Tests.MSTest</RootNamespace>
+        <TargetFrameworks>$(StandardTestTfms);net48</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -1,8 +1,8 @@
 ---
 title: PrivateType
-description: "This class represents a private class for the Private Accessor functionality."
+description: "Provides access to the non-public static fields, properties, and methods of a type, so tests can reach members they could not otherwise call."
 icon: file-brackets-curly
-keywords: ['PrivateType', 'CloudNimble.Breakdance.Assemblies.PrivateType', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Object']
+keywords: ['PrivateType', 'CloudNimble.Breakdance.Assemblies.PrivateType', 'CloudNimble.Breakdance.Assemblies', 'class']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['PrivateType', 'CloudNimble.Breakdance.Assemblies.PrivateType', 'Clou
 **Assembly:** CloudNimble.Breakdance.Assemblies.dll
 
 **Namespace:** CloudNimble.Breakdance.Assemblies
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -21,17 +19,28 @@ CloudNimble.Breakdance.Assemblies.PrivateType
 
 ## Summary
 
-This class represents a private class for the Private Accessor functionality.
+Provides access to the non-public static fields, properties, and methods of a type, so tests can reach members they
+could not otherwise call.
 
 ## Remarks
 
-This type originally lived in Microsoft.VisualStudio.TestTools.UnitTesting but was removed from V2.
+This type originally shipped in `Microsoft.VisualStudio.TestTools.UnitTesting` and was removed from MSTest V2.
+Use [PrivateObject](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateObject) for instance members.
+
+## Examples
+
+```csharp
+var cache = new PrivateType(typeof(WidgetCache));
+cache.SetStaticField("_instance", null);
+var count = (int)cache.InvokeStatic("CountEntries");
+```
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Initializes a new instance of the [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) class that contains the private type.
+Initializes a new instance of the [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) class that wraps the type with the specified name from the
+specified assembly.
 
 #### Syntax
 
@@ -43,13 +52,18 @@ public PrivateType(string assemblyName, string typeName)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `assemblyName` | `string` | Assembly name |
-| `typeName` | `string` | fully qualified name of the |
+| `assemblyName` | `string` | The name of the assembly to load. |
+| `typeName` | `string` | The full name of the type. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `TypeLoadException` | The assembly does not contain a type named *typeName*. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Initializes a new instance of the [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) class that contains
-            the private type from the type object
+Initializes a new instance of the [PrivateType](/api-reference/CloudNimble/Breakdance/Assemblies/PrivateType) class that wraps the specified type.
 
 #### Syntax
 
@@ -61,7 +75,13 @@ public PrivateType(System.Type type)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `type` | `System.Type` | The wrapped Type to create. |
+| `type` | `System.Type` | The type to wrap. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *type* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
@@ -77,7 +97,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferencedType
 
-Gets the referenced type
+Gets the wrapped type.
 
 #### Syntax
 
@@ -88,6 +108,7 @@ public System.Type ReferencedType { get; }
 #### Property Value
 
 Type: `System.Type`
+The type whose static members are reached.
 
 ## Methods
 
@@ -148,7 +169,7 @@ Type: `int`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticArrayElement
 
-Gets the element in static array
+Gets an element of an array held in a static field or property of the wrapped type.
 
 #### Syntax
 
@@ -160,18 +181,18 @@ public object GetStaticArrayElement(string name, params int[] indices)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the array |
-| `indices` | `int[]` | A one-dimensional array of 32-bit integers that represent the indexes specifying
-            the position of the element to get. For instance, to access a[10][11] the indices would be {10,11} |
+| `name` | `string` | The name of the field or property that holds the array. |
+| `indices` | `int[]` | An array that contains the zero-based index of the element in each dimension; for `a[10][11]`, pass `10, 11`. |
 
 #### Returns
 
 Type: `object`
-element at the specified location
+The element at the specified indices.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticArrayElement
 
-Gets the element in satatic array
+Gets an element of an array held in a static field or property of the wrapped type, searched for with the specified
+binding flags.
 
 #### Syntax
 
@@ -183,19 +204,18 @@ public object GetStaticArrayElement(string name, System.Reflection.BindingFlags 
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the array |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional InvokeHelper attributes |
-| `indices` | `int[]` | A one-dimensional array of 32-bit integers that represent the indexes specifying
-            the position of the element to get. For instance, to access a[10][11] the array would be {10,11} |
+| `name` | `string` | The name of the field or property that holds the array. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the member is searched for. |
+| `indices` | `int[]` | An array that contains the zero-based index of the element in each dimension; for `a[10][11]`, pass `10, 11`. |
 
 #### Returns
 
 Type: `object`
-element at the spcified location
+The element at the specified indices.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticField
 
-Gets the static field
+Gets the value of a static field of the wrapped type.
 
 #### Syntax
 
@@ -207,16 +227,16 @@ public object GetStaticField(string name)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field |
+| `name` | `string` | The name of the field. |
 
 #### Returns
 
 Type: `object`
-The static field.
+The value of the field.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticField
 
-Gets the static field using specified InvokeHelper attributes
+Gets the value of a static field of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -228,17 +248,17 @@ public object GetStaticField(string name, System.Reflection.BindingFlags binding
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
+| `name` | `string` | The name of the field. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the field is searched for. |
 
 #### Returns
 
 Type: `object`
-The static field.
+The value of the field.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticFieldOrProperty
 
-Gets the static field or property
+Gets the value of a static field or property of the wrapped type.
 
 #### Syntax
 
@@ -250,16 +270,16 @@ public object GetStaticFieldOrProperty(string name)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field or property |
+| `name` | `string` | The name of the field or property. |
 
 #### Returns
 
 Type: `object`
-The static field or property.
+The value of the field or property.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticFieldOrProperty
 
-Gets the static field or property using specified InvokeHelper attributes
+Gets the value of a static field or property of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -271,17 +291,17 @@ public object GetStaticFieldOrProperty(string name, System.Reflection.BindingFla
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field or property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
+| `name` | `string` | The name of the field or property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the member is searched for. |
 
 #### Returns
 
 Type: `object`
-The static field or property.
+The value of the field or property.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticProperty
 
-Gets the static property
+Gets the value of a static property or indexer of the wrapped type.
 
 #### Syntax
 
@@ -293,17 +313,17 @@ public object GetStaticProperty(string name, params object[] args)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field or property |
-| `args` | `object[]` | Arguements to the invocation |
+| `name` | `string` | The name of the property. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 #### Returns
 
 Type: `object`
-The static property.
+The value of the property.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticProperty
 
-Gets the static property
+Gets the value of a static property or indexer of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -315,18 +335,19 @@ public object GetStaticProperty(string name, System.Reflection.BindingFlags bind
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes. |
-| `args` | `object[]` | Arguments to pass to the member to invoke. |
+| `name` | `string` | The name of the property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the property is searched for. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 #### Returns
 
 Type: `object`
-The static property.
+The value of the property.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetStaticProperty
 
-Gets the static property
+Gets the value of the static property or indexer of the wrapped type that has the specified parameter types, searched
+for with the specified binding flags.
 
 #### Syntax
 
@@ -338,15 +359,21 @@ public object GetStaticProperty(string name, System.Reflection.BindingFlags bind
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes. |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the indexed property. |
-| `args` | `object[]` | Arguments to pass to the member to invoke. |
+| `name` | `string` | The name of the property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the property is searched for. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the indexer's parameters, in order, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to find the property by name. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 #### Returns
 
 Type: `object`
-The static property.
+The value of the property.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | No static property of the wrapped type has the specified name and parameter types. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
 
@@ -364,7 +391,7 @@ Type: `System.Type`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes static member
+Invokes a static method of the wrapped type, selected by name and by the specified arguments.
 
 #### Syntax
 
@@ -376,17 +403,17 @@ public object InvokeStatic(string name, params object[] args)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member to InvokeHelper |
-| `args` | `object[]` | Arguements to the invoction |
+| `name` | `string` | The name of the method. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes static member
+Invokes the static method of the wrapped type that has the specified name and parameter types.
 
 #### Syntax
 
@@ -398,18 +425,19 @@ public object InvokeStatic(string name, System.Type[] parameterTypes, object[] a
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member to InvokeHelper |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invoction |
+| `name` | `string` | The name of the method. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, which selects the overload to call. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes static member
+Invokes the generic static method of the wrapped type that has the specified name and parameter types, constructed
+with the specified type arguments.
 
 #### Syntax
 
@@ -421,19 +449,20 @@ public object InvokeStatic(string name, System.Type[] parameterTypes, object[] a
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member to InvokeHelper |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invoction |
-| `typeArguments` | `System.Type[]` | An array of types corresponding to the types of the generic arguments. |
+| `name` | `string` | The name of the method. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, which selects the overload to call. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `typeArguments` | `System.Type[]` | An array that contains the type arguments of the generic method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes a static method of the wrapped type, selected by name and by the specified arguments, converting the arguments
+with the specified culture.
 
 #### Syntax
 
@@ -445,18 +474,19 @@ public object InvokeStatic(string name, object[] args, System.Globalization.Cult
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `args` | `object[]` | Arguements to the invocation |
-| `culture` | `System.Globalization.CultureInfo` | Culture |
+| `name` | `string` | The name of the method. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `culture` | `System.Globalization.CultureInfo` | The culture used to convert the arguments. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes the static method of the wrapped type that has the specified name and parameter types, converting the
+arguments with the specified culture.
 
 #### Syntax
 
@@ -468,19 +498,20 @@ public object InvokeStatic(string name, System.Type[] parameterTypes, object[] a
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invocation |
-| `culture` | `System.Globalization.CultureInfo` | Culture info |
+| `name` | `string` | The name of the method. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, which selects the overload to call. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `culture` | `System.Globalization.CultureInfo` | The culture used to convert the arguments. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes a static method of the wrapped type, searched for with the specified binding flags and selected by the
+specified arguments.
 
 #### Syntax
 
@@ -492,18 +523,19 @@ public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `args` | `object[]` | Arguements to the invocation |
+| `name` | `string` | The name of the method. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the method is searched for. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes the static method of the wrapped type that has the specified name and parameter types, searched for with the
+specified binding flags.
 
 #### Syntax
 
@@ -515,19 +547,20 @@ public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invocation |
+| `name` | `string` | The name of the method. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the method is searched for. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, which selects the overload to call. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes a static method of the wrapped type, searched for with the specified binding flags and selected by the
+specified arguments, converting the arguments with the specified culture.
 
 #### Syntax
 
@@ -539,19 +572,20 @@ public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `args` | `object[]` | Arguements to the invocation |
-| `culture` | `System.Globalization.CultureInfo` | Culture |
+| `name` | `string` | The name of the method. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the method is searched for. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `culture` | `System.Globalization.CultureInfo` | The culture used to convert the arguments. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes the static method of the wrapped type that has the specified name and parameter types, searched for with the
+specified binding flags, converting the arguments with the specified culture.
 
 #### Syntax
 
@@ -563,20 +597,21 @@ public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invocation |
-| `culture` | `System.Globalization.CultureInfo` | Culture |
+| `name` | `string` | The name of the method. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the method is searched for. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, which selects the overload to call. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `culture` | `System.Globalization.CultureInfo` | The culture used to convert the arguments. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InvokeStatic
 
-Invokes the static method
+Invokes the static method of the wrapped type that has the specified name and parameter types, searched for with the
+specified binding flags and constructed with the specified type arguments when it is generic.
 
 #### Syntax
 
@@ -588,17 +623,23 @@ public object InvokeStatic(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the member |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the method to invoke |
-| `args` | `object[]` | Arguements to the invocation |
-| `culture` | `System.Globalization.CultureInfo` | Culture |
-| `typeArguments` | `System.Type[]` | An array of types corresponding to the types of the generic arguments. |
+| `name` | `string` | The name of the method. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the method is searched for. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the method's parameters, in order, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to select the method by its arguments. |
+| `args` | `object[]` | An array that contains the arguments to pass to the method. |
+| `culture` | `System.Globalization.CultureInfo` | The culture used to convert the arguments. |
+| `typeArguments` | `System.Type[]` | An array that contains the type arguments of a generic method. |
 
 #### Returns
 
 Type: `object`
-Result of invocation
+The value the method returns, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a method that returns [`void`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/void).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | No static method of the wrapped type has the specified name and parameter types. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
 
@@ -637,7 +678,7 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticArrayElement
 
-Sets the memeber of the static array
+Sets an element of an array held in a static field or property of the wrapped type.
 
 #### Syntax
 
@@ -649,14 +690,14 @@ public void SetStaticArrayElement(string name, object value, params int[] indice
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the array |
-| `value` | `object` | value to set |
-| `indices` | `int[]` | A one-dimensional array of 32-bit integers that represent the indexes specifying
-            the position of the element to set. For instance, to access a[10][11] the array would be {10,11} |
+| `name` | `string` | The name of the field or property that holds the array. |
+| `value` | `object` | The value to set. |
+| `indices` | `int[]` | An array that contains the zero-based index of the element in each dimension; for `a[10][11]`, pass `10, 11`. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticArrayElement
 
-Sets the memeber of the static array
+Sets an element of an array held in a static field or property of the wrapped type, searched for with the specified
+binding flags.
 
 #### Syntax
 
@@ -668,15 +709,14 @@ public void SetStaticArrayElement(string name, System.Reflection.BindingFlags bi
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the array |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional InvokeHelper attributes |
-| `value` | `object` | value to set |
-| `indices` | `int[]` | A one-dimensional array of 32-bit integers that represent the indexes specifying
-            the position of the element to set. For instance, to access a[10][11] the array would be {10,11} |
+| `name` | `string` | The name of the field or property that holds the array. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the member is searched for. |
+| `value` | `object` | The value to set. |
+| `indices` | `int[]` | An array that contains the zero-based index of the element in each dimension; for `a[10][11]`, pass `10, 11`. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticField
 
-Sets the static field
+Sets the value of a static field of the wrapped type.
 
 #### Syntax
 
@@ -688,12 +728,12 @@ public void SetStaticField(string name, object value)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field |
-| `value` | `object` | Arguement to the invocation |
+| `name` | `string` | The name of the field. |
+| `value` | `object` | The value to set. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticField
 
-Sets the static field using binding attributes
+Sets the value of a static field of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -705,13 +745,13 @@ public void SetStaticField(string name, System.Reflection.BindingFlags bindingFl
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional InvokeHelper attributes |
-| `value` | `object` | Arguement to the invocation |
+| `name` | `string` | The name of the field. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the field is searched for. |
+| `value` | `object` | The value to set. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticFieldOrProperty
 
-Sets the static field or property
+Sets the value of a static field or property of the wrapped type.
 
 #### Syntax
 
@@ -723,12 +763,12 @@ public void SetStaticFieldOrProperty(string name, object value)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field or property |
-| `value` | `object` | Value to be set to field or property |
+| `name` | `string` | The name of the field or property. |
+| `value` | `object` | The value to set. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticFieldOrProperty
 
-Sets the static field or property using binding attributes
+Sets the value of a static field or property of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -740,13 +780,13 @@ public void SetStaticFieldOrProperty(string name, System.Reflection.BindingFlags
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the field or property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes |
-| `value` | `object` | Value to be set to field or property |
+| `name` | `string` | The name of the field or property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the member is searched for. |
+| `value` | `object` | The value to set. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticProperty
 
-Sets the static property
+Sets the value of a static property or indexer of the wrapped type.
 
 #### Syntax
 
@@ -758,13 +798,13 @@ public void SetStaticProperty(string name, object value, params object[] args)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `value` | `object` | Value to be set to field or property |
-| `args` | `object[]` | Arguments to pass to the member to invoke. |
+| `name` | `string` | The name of the property. |
+| `value` | `object` | The value to set. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticProperty
 
-Sets the static property
+Sets the value of the static property or indexer of the wrapped type that has the specified parameter types.
 
 #### Syntax
 
@@ -776,14 +816,14 @@ public void SetStaticProperty(string name, object value, System.Type[] parameter
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `value` | `object` | Value to be set to field or property |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the indexed property. |
-| `args` | `object[]` | Arguments to pass to the member to invoke. |
+| `name` | `string` | The name of the property. |
+| `value` | `object` | The value to set. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the indexer's parameters, in order, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to find the property by name. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticProperty
 
-Sets the static property
+Sets the value of a static property or indexer of the wrapped type, searched for with the specified binding flags.
 
 #### Syntax
 
@@ -795,14 +835,15 @@ public void SetStaticProperty(string name, System.Reflection.BindingFlags bindin
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes. |
-| `value` | `object` | Value to be set to field or property |
-| `args` | `object[]` | Optional index values for indexed properties. The indexes of indexed properties are zero-based. This value should be null for non-indexed properties. |
+| `name` | `string` | The name of the property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the property is searched for. |
+| `value` | `object` | The value to set. |
+| `args` | `object[]` | An array that contains the zero-based index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetStaticProperty
 
-Sets the static property
+Sets the value of the static property or indexer of the wrapped type that has the specified parameter types, searched
+for with the specified binding flags.
 
 #### Syntax
 
@@ -814,11 +855,17 @@ public void SetStaticProperty(string name, System.Reflection.BindingFlags bindin
 
 | Name | Type | Description |
 |------|------|-------------|
-| `name` | `string` | Name of the property |
-| `bindingFlags` | `System.Reflection.BindingFlags` | Additional invocation attributes. |
-| `value` | `object` | Value to be set to field or property |
-| `parameterTypes` | `System.Type[]` | An array of [Type](https://learn.microsoft.com/dotnet/api/system.type) objects representing the number, order, and type of the parameters for the indexed property. |
-| `args` | `object[]` | Arguments to pass to the member to invoke. |
+| `name` | `string` | The name of the property. |
+| `bindingFlags` | `System.Reflection.BindingFlags` | A bitwise combination of the enumeration values that specifies how the property is searched for. |
+| `value` | `object` | The value to set. |
+| `parameterTypes` | `System.Type[]` | An array that contains the types of the indexer's parameters, in order, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to find the property by name. |
+| `args` | `object[]` | An array that contains the index values of an indexer, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for a property that is not indexed. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | No static property of the wrapped type has the specified name and parameter types. |
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 

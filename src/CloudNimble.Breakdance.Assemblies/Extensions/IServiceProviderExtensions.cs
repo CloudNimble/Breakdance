@@ -8,18 +8,24 @@ namespace Microsoft.Extensions.DependencyInjection
 {
 
     /// <summary>
-    /// 
+    /// Provides methods that inspect the services registered with an <see cref="IServiceProvider"/>. This class cannot be
+    /// inherited.
     /// </summary>
     public static class Breakdance_Assemblies_IServiceProviderExtensions
     {
 
         /// <summary>
-        /// Get all registered <see cref="ServiceDescriptor">ServiceDescriptors</see> for a given container.
+        /// Gets the service descriptors registered in a container.
         /// </summary>
-        /// <param name="provider"></param>
-        /// <returns></returns>
+        /// <param name="provider">The <see cref="ServiceProvider"/> or service scope to inspect.</param>
+        /// <returns>
+        /// A dictionary that maps each service type to the last <see cref="ServiceDescriptor"/> registered for it.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <see langword="null"/>.</exception>
+        /// <exception cref="NotSupportedException"><paramref name="provider"/> is neither a <see cref="ServiceProvider"/> nor one of its scopes.</exception>
         /// <remarks>
-        /// Taken from https://stackoverflow.com/a/60529530/403765
+        /// The descriptors are read from the container's private state through reflection. Adapted from
+        /// <see href="https://stackoverflow.com/a/60529530/403765">this Stack Overflow answer</see>.
         /// </remarks>
         public static Dictionary<Type, ServiceDescriptor> GetAllServiceDescriptors(this IServiceProvider provider)
         {
@@ -27,10 +33,9 @@ namespace Microsoft.Extensions.DependencyInjection
 
             if (provider is ServiceProvider serviceProvider)
             {
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 return GetServicesFromServiceProviderEngine(serviceProvider);
-#endif
-#if NET5_0 || NETCOREAPP3_1 || NETSTANDARD2_0_OR_GREATER || NET472_OR_GREATER
+#else
                 var engine = serviceProvider.GetFieldValue("_engine");
                 return GetServicesFromServiceProviderEngine(engine);
 #endif
@@ -38,18 +43,20 @@ namespace Microsoft.Extensions.DependencyInjection
 
             else if (provider.GetType().Name == "ServiceProviderEngineScope")
             {
-                var engine = provider.GetPropertyValue("Engine");
-                return GetServicesFromServiceProviderEngine(engine);
+                // A scope holds no registrations of its own, so they are read from the container that created it.
+                return ((IServiceProvider)provider.GetPropertyValue("RootProvider")).GetAllServiceDescriptors();
             }
 
             throw new NotSupportedException($"Type '{provider.GetType()}' is not supported!");
         }
 
         /// <summary>
-        /// 
+        /// Reads the service descriptors from the descriptor lookup of a container's call site factory.
         /// </summary>
-        /// <param name="engine"></param>
-        /// <returns></returns>
+        /// <param name="engine">The container, or on older versions its engine, that exposes a <c>CallSiteFactory</c> property.</param>
+        /// <returns>
+        /// A dictionary that maps each service type to the last <see cref="ServiceDescriptor"/> registered for it.
+        /// </returns>
         private static Dictionary<Type, ServiceDescriptor> GetServicesFromServiceProviderEngine(object engine)
         {
             var result = new Dictionary<Type, ServiceDescriptor>();
@@ -59,7 +66,7 @@ namespace Microsoft.Extensions.DependencyInjection
             {
                 foreach (DictionaryEntry entry in dictionary)
                 {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                     result.Add((Type)entry.Key.GetPropertyValue("ServiceType"), (ServiceDescriptor)entry.Value.GetPropertyValue("Last"));
 #else
                     result.Add((Type)entry.Key, (ServiceDescriptor)entry.Value.GetPropertyValue("Last"));
@@ -71,9 +78,15 @@ namespace Microsoft.Extensions.DependencyInjection
         }
 
         /// <summary>
-        /// 
+        /// Gets a log of the services registered in a container, one line per service.
         /// </summary>
-        /// <param name="provider"></param>
+        /// <param name="provider">The <see cref="ServiceProvider"/> or service scope to inspect.</param>
+        /// <returns>
+        /// The lifetime, service type, implementation type, and implementation factory of each service, or an empty string when
+        /// none is registered.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <see langword="null"/>.</exception>
+        /// <exception cref="NotSupportedException"><paramref name="provider"/> is neither a <see cref="ServiceProvider"/> nor one of its scopes.</exception>
         public static string GetContainerContentsLog(this IServiceProvider provider)
         {
             Ensure.ArgumentNotNull(provider, nameof(provider));

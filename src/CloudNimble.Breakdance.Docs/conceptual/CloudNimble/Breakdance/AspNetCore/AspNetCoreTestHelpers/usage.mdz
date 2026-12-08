@@ -1,5 +1,12 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  The synchronous `GetTestableHttpServer` overloads are obsolete. Use `GetTestableHttpServerAsync`, which takes the same
+  arguments, instead.
+</Warning>
 
-Describe how to use `AspNetCoreTestHelpers` here.
+```csharp
+// Before
+var testServer = AspNetCoreTestHelpers.GetTestableHttpServer(services => services.AddControllers());
 
+// After
+var testServer = await AspNetCoreTestHelpers.GetTestableHttpServerAsync(services => services.AddControllers());
+```

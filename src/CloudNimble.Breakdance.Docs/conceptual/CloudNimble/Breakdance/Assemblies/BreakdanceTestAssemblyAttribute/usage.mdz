@@ -1,5 +1,18 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `[BreakdanceTestAssembly]` is obsolete, and using it fails the build with
+  [BREAK7002](/guides/analyzers#break7002). Breakdance no longer reads it: the source generator finds
+  `[BreakdanceBaseline]` methods by their own attribute, and the entry point and Microsoft.Testing.Platform integration
+  work without it. Remove it; nothing replaces it.
+</Warning>
 
-Describe how to use `BreakdanceTestAssemblyAttribute` here.
+Earlier releases told you to add the attribute through the project file:
 
+```xml
+<ItemGroup>
+    <AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+</ItemGroup>
+```
+
+Delete that item, or an `[assembly: BreakdanceTestAssembly]` line in a C# file such as `AssemblyInfo.cs`. In the IDE, the
+BREAK7002 code fix removes either one. From the command line, `dotnet breakdance upgrade` removes the item from every project
+file, `Directory.Build.props` and `Directory.Build.targets` in the solution.

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<RootNamespace>CloudNimble.Breakdance.AspNetCore.Headless</RootNamespace>
+		<AssemblyName>CloudNimble.Breakdance.AspNetCore.Headless</AssemblyName>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<Title>Breakdance for ASP.NET Core Headless</Title>
+		<Summary>
+			Kestrel-hosted ASP.NET Core tests driven by Starling.Engine PageSession. Testers type, click, hover,
+			and capture BrowserState without managing the browser or the event loop.
+		</Summary>
+		<Description>
+			$(Summary)
+
+			Commonly used types:
+			CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase
+			CloudNimble.Breakdance.AspNetCore.Headless.BrowserState
+		</Description>
+		<PackageTags>$(PackageTags)aspnetcore;headless;starling;starlingbrowser;kestrel;playwright;browser-testing;e2e;end-to-end;screenshot;ui-testing;razor-pages;htmx;</PackageTags>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Starling.Engine" Version="[0.6.*, 1.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+	</ItemGroup>
+
+</Project>

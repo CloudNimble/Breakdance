@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>CloudNimble.Breakdance.Benchmarks</RootNamespace>
+        <AssemblyName>CloudNimble.Breakdance.Benchmarks</AssemblyName>
+        <TargetFrameworks>$(StandardTestTfms)</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <!-- EmptyAnalyzer measures the analyzer driver's floor and is never loaded by a compiler, so the rules for shipped
+             analyzers (target framework, extended rules, release tracking) do not apply. -->
+        <NoWarn>$(NoWarn);RS1036;RS1041;RS2008</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BenchmarkDotNet" Version="0.*" />
+        <!-- BenchmarkDotNet needs 4.14; the analyzers are built against 4.8 and load on any later compiler, as in an IDE. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" />
+        <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+        <ProjectReference Include="..\CloudNimble.Breakdance.DotHttp\Breakdance.DotHttp.csproj" />
+    </ItemGroup>
+
+    <!-- The .http files the DotHttp tests use, so both measure the same inputs. -->
+    <ItemGroup>
+        <None Include="..\CloudNimble.Breakdance.Tests.DotHttp\HttpFiles\**\*.http" Link="HttpFiles\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\.editorconfig" Link=".editorconfig" />
+    </ItemGroup>
+
+</Project>

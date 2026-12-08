@@ -1,0 +1,20 @@
+Write the baseline from a `[BreakdanceBaseline]` method, so `dotnet breakdance generate` writes it, and compare in a
+test:
+
+```csharp
+[BreakdanceBaseline]
+public void WriteClassNamesBaseline(string projectPath)
+{
+    GeneratorBaselineHelpers.WriteBaseline(projectPath, "TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+
+[TestMethod]
+public void VerifyBaseline_MatchesTheBaselineThisProjectKeeps()
+{
+    GeneratorBaselineHelpers.VerifyBaseline("TwoClasses", RunGenerator(new ClassNamesGenerator(), Source));
+}
+```
+
+Each generated file is written to `Baselines/Generators/<name>/<generator type>/<hint name>.txt`. Pass `generator` to
+write or compare one generator's output when a run has several. A failed comparison lists missing, new, and changed
+files, with the first changed line of each.

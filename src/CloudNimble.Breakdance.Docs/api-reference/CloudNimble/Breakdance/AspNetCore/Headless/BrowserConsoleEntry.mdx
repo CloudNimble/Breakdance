@@ -1,0 +1,298 @@
+---
+title: BrowserConsoleEntry
+description: "Represents one line of page console output captured from the Starling session. This class cannot be inherited."
+icon: lock
+tag: "SEALED"
+keywords: ['BrowserConsoleEntry', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class', 'System.IEquatable<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.AspNetCore.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.AspNetCore.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry
+```
+
+## Summary
+
+Represents one line of page console output captured from the Starling session. This class cannot be inherited.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Represents one line of page console output captured from the Starling session. This class cannot be inherited.
+
+#### Syntax
+
+```csharp
+public BrowserConsoleEntry(System.DateTimeOffset Timestamp, string Level, string Message)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Timestamp` | `System.DateTimeOffset` | The time the line was recorded. |
+| `Level` | `string` | The log level name, such as `Information`, `Warning`, or `Error`. |
+| `Message` | `string` | The console text. |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Level
+
+The log level name, such as `Information`, `Warning`, or `Error`.
+
+#### Syntax
+
+```csharp
+public string Level { get; init; }
+```
+
+#### Property Value
+
+Type: `string`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Message
+
+The console text.
+
+#### Syntax
+
+```csharp
+public string Message { get; init; }
+```
+
+#### Property Value
+
+Type: `string`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Timestamp
+
+The time the line was recorded.
+
+#### Syntax
+
+```csharp
+public System.DateTimeOffset Timestamp { get; init; }
+```
+
+#### Property Value
+
+Type: `System.DateTimeOffset`
+
+## Methods
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Deconstruct
+
+#### Syntax
+
+```csharp
+public void Deconstruct(out System.DateTimeOffset Timestamp, out string Level, out string Message)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Timestamp` | `System.DateTimeOffset` | - |
+| `Level` | `string` | - |
+| `Message` | `string` | - |
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals
+
+#### Syntax
+
+```csharp
+public bool Equals(CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry other)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `other` | `CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override string ToString()
+```
+
+#### Returns
+
+Type: `string`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+
+## Related APIs
+
+- System.IEquatable&lt;CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry&gt;
+

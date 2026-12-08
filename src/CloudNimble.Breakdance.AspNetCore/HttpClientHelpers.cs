@@ -10,15 +10,17 @@ namespace CloudNimble.Breakdance.AspNetCore
 {
 
     /// <summary>
-    /// Helper methods for dealing with <see cref="HttpRequestMessage"/>.
+    /// Provides methods that build <see cref="HttpRequestMessage"/> instances for tests. This class cannot be inherited.
     /// </summary>
     public static class HttpClientHelpers
     {
 
         /// <summary>
-        /// Sets up serialization options
+        /// Specifies the serializer options used for request payloads when none are supplied, which omit <see langword="null"/> properties.
         /// </summary>
-        /// <remarks>Slightly different implementation between core versions.</remarks>
+        /// <remarks>
+        /// The implementation differs slightly between .NET versions.
+        /// </remarks>
         private static readonly JsonSerializerOptions JsonSerializerDefaults = new()
         {
             // ignore all null-value properties when serializing or deserializing.
@@ -28,20 +30,21 @@ namespace CloudNimble.Breakdance.AspNetCore
         #region Public Methods
 
         /// <summary>
-        /// Gets an <see cref="HttpRequestMessage"/> instance properly configured to be used to make test requests.
+        /// Creates an <see cref="HttpRequestMessage"/> for a test request, with its Accept header and, for POST, PUT, and PATCH, a JSON body.
         /// </summary>
-        /// <param name="httpMethod">The <see cref="HttpMethod"/> to use for the request.</param>
-        /// <param name="host">
-        /// The hostname to use for this request. Defaults to "http://localhost", only change it if that collides with other services running on the local machine.
-        /// </param>
-        /// <param name="routePrefix">
-        /// The routePrefix corresponding to the route already mapped in MapRestierRoute or GetTestableConfiguration. Defaults to "api/test", only change it if absolutely necessary.
-        /// </param>
-        /// <param name="resource">The resource on the API to be requested.</param>
-        /// <param name="acceptHeader">The inbound MIME types to accept. Defaults to "application/json".</param>
-        /// <param name="payload"></param>
-        /// <param name="jsonSerializerSettings"></param>
-        /// <returns>An <see cref="HttpRequestMessage"/> that is ready to be sent through an HttpClient instance configured for the test.</returns>
+        /// <param name="httpMethod">The HTTP method of the request.</param>
+        /// <param name="host">The scheme and host of the request URI. The default is <see cref="WebApiConstants.Localhost"/>; change it only if that collides with another service on the machine.</param>
+        /// <param name="routePrefix">The route prefix already mapped by <c>MapRestierRoute</c> or <c>GetTestableConfiguration</c>. The default is <see cref="WebApiConstants.RoutePrefix"/>; change it only if absolutely necessary.</param>
+        /// <param name="resource">The path of the resource to request, relative to <paramref name="routePrefix"/>. The default is an empty string.</param>
+        /// <param name="acceptHeader">The media type to accept and to send the body as. The default is <see cref="WebApiConstants.DefaultAcceptHeader"/>.</param>
+        /// <param name="payload">The object to serialize as the request body, or <see langword="null"/> for no body. It is used only when the method starts with "P".</param>
+        /// <param name="jsonSerializerSettings">The options used to serialize <paramref name="payload"/>, or <see langword="null"/> to omit <see langword="null"/> properties.</param>
+        /// <returns>
+        /// A request ready to send through an <see cref="HttpClient"/> configured for the test.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="httpMethod"/> is <see langword="null"/>.
+        /// </exception>
         public static HttpRequestMessage GetTestableHttpRequestMessage(HttpMethod httpMethod, string host = WebApiConstants.Localhost, string routePrefix = WebApiConstants.RoutePrefix,
             string resource = "", string acceptHeader = WebApiConstants.DefaultAcceptHeader, object payload = null, JsonSerializerOptions jsonSerializerSettings = null)
         {

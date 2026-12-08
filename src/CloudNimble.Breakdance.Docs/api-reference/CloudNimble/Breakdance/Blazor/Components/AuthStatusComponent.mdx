@@ -1,0 +1,96 @@
+---
+title: AuthStatusComponent
+description: "Represents a probe component that reads the cascading [AuthenticationState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.authorizat..."
+icon: file-brackets-curly
+keywords: ['AuthStatusComponent', 'CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.AuthStatusComponent
+```
+
+## Summary
+
+Represents a probe component that reads the cascading [AuthenticationState](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.authorization.authenticationstate), so component vendors can verify
+the [BlazorBreakdanceTestBase.AddAuthorization](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase#addauthorization) helpers.
+
+## Remarks
+
+The component renders `hello {name}` for an authenticated user and `anonymous` otherwise.
+
+## Examples
+
+```csharp
+TestSetup();
+AddAuthorization([new Claim(ClaimTypes.Name, "ada")]);
+var cut = Render<AuthStatusComponent>();
+cut.Markup.Contains("hello ada");
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public AuthStatusComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AuthenticationStateTask
+
+Gets or sets the cascading authentication state.
+
+#### Syntax
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> AuthenticationStateTask { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>?`
+The task that produces the authentication state, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when authorization has not been added to the test context.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsAuthenticated
+
+Gets a value that indicates whether the cascading user is authenticated.
+
+#### Syntax
+
+```csharp
+public bool IsAuthenticated { get; private set; }
+```
+
+#### Property Value
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the user is authenticated; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UserName
+
+Gets the name of the cascading user.
+
+#### Syntax
+
+```csharp
+public string UserName { get; private set; }
+```
+
+#### Property Value
+
+Type: `string`
+The user's name, or an empty string when the user is anonymous.
+

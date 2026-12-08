@@ -1,10 +1,10 @@
 ---
 title: TestCacheWriteDelegatingHandler
-description: "Handler for capturing HTTP responses and writing them to files."
+description: "Represents a handler that sends requests to the live endpoint and saves each response to a file."
 icon: file-brackets-curly
 sidebarTitle: TestCacheWriteDelegatingHandler
 tag: "OBSOLETE"
-keywords: ['TestCacheWriteDelegatingHandler', 'CloudNimble.Breakdance.Assemblies.Http.TestCacheWriteDelegatingHandler', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler']
+keywords: ['TestCacheWriteDelegatingHandler', 'CloudNimble.Breakdance.Assemblies.Http.TestCacheWriteDelegatingHandler', 'CloudNimble.Breakdance.Assemblies.Http', 'class', 'CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler', 'System.IDisposable']
 ---
 
 ## Definition
@@ -23,17 +23,34 @@ CloudNimble.Breakdance.Assemblies.Http.TestCacheWriteDelegatingHandler
 
 ## Summary
 
-Handler for capturing HTTP responses and writing them to files.
+Represents a handler that sends requests to the live endpoint and saves each response to a file.
+
+## Usage
+
+<Warning>
+  `TestCacheWriteDelegatingHandler` is obsolete and will be removed in a future major version. Use
+  `ResponseSnapshotCaptureHandler` instead. It takes the same folder and writes the same files.
+</Warning>
+
+```csharp
+// Before
+var handler = new TestCacheWriteDelegatingHandler("ResponseFiles");
+
+// After
+var handler = new ResponseSnapshotCaptureHandler("ResponseFiles");
+```
 
 ## Remarks
 
-This class is deprecated. Use [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) instead.
+This API is obsolete. Use [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) instead. This class will be removed in a future
+major version.
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [TestCacheWriteDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler) with the specified root folder path.
+Initializes a new instance of the [TestCacheWriteDelegatingHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler) class that saves response files under
+the specified folder.
 
 #### Syntax
 
@@ -45,17 +62,18 @@ public TestCacheWriteDelegatingHandler(string responseFilesPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseFilesPath` | `string` | Root folder path for storing static response files. |
+| `responseFilesPath` | `string` | The root folder for response files, absolute or relative to the current directory. |
 
 #### Remarks
 
-This constructor is deprecated. Use [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) instead.
+This API is obsolete. Use the [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) constructor instead.
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler`</Note>
 
-Creates a new [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) that saves response snapshots to the specified path.
+Initializes a new instance of the [ResponseSnapshotCaptureHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotCaptureHandler) class that saves snapshots under the
+specified folder.
 
 #### Syntax
 
@@ -67,13 +85,14 @@ public ResponseSnapshotCaptureHandler(string responseSnapshotsPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseSnapshotsPath` | `string` | Root folder path for storing response snapshot files. |
+| `responseSnapshotsPath` | `string` | The root folder for response snapshot files, absolute or relative to the current directory. |
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Creates a new [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) with the specified snapshot storage path.
+Initializes a new instance of the [ResponseSnapshotHandlerBase](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotHandlerBase) class that stores snapshots under the
+specified folder.
 
 #### Syntax
 
@@ -85,7 +104,7 @@ public ResponseSnapshotHandlerBase(string responseSnapshotsPath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `responseSnapshotsPath` | `string` | Root folder path for storing response snapshot files. |
+| `responseSnapshotsPath` | `string` | The root folder for response snapshot files, absolute or relative to the current directory. |
 
 #### Examples
 
@@ -94,13 +113,73 @@ var handler = new ResponseSnapshotReplayHandler("TestData/Snapshots");
 var client = new HttpClient(handler);
 ```
 
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected DelegatingHandler()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected DelegatingHandler(System.Net.Http.HttpMessageHandler innerHandler)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `innerHandler` | `System.Net.Http.HttpMessageHandler` | - |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected HttpMessageHandler()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
 ## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InnerHandler <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+public System.Net.Http.HttpMessageHandler InnerHandler { get; set; }
+```
+
+#### Property Value
+
+Type: `System.Net.Http.HttpMessageHandler?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResponseSnapshotsPath <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Gets the root folder path where response snapshot files are stored.
+Gets the root folder where response snapshot files are stored.
 
 #### Syntax
 
@@ -111,14 +190,98 @@ public string ResponseSnapshotsPath { get; private set; }
 #### Property Value
 
 Type: `string`
+The path passed to the constructor, which may be relative to the current directory.
 
 ## Methods
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected override void Dispose(bool disposing)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disposing` | `bool` | - |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected virtual void Dispose(bool disposing)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disposing` | `bool` | - |
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+public void Dispose()
+```
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetFileExtensionString <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Maps the MediaType header in the [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to a known list of file extensions.
+Gets the file extension that matches the first media type in the `Accept` header of a request.
 
 #### Syntax
 
@@ -130,56 +293,72 @@ public static string GetFileExtensionString(System.Net.Http.HttpRequestMessage r
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The request to examine. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request whose `Accept` header is mapped. |
 
 #### Returns
 
 Type: `string`
-The file extension string for the request's Accept header.
+The file extension, including the leading period, such as `.json` for `application/json`, or an empty string
+when the request has no `Accept` header.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` | Thrown when request is null. |
+| `ArgumentNullException` | *request* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentException` | The first media type in the `Accept` header is not registered. |
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetPathInfo <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Parses the RequestUri in the [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) into a [Path](https://learn.microsoft.com/dotnet/api/system.io.path)-safe string
-            suitable for storing response snapshots on the file system.
+Converts the request URI of a request into the relative directory and file name of its response snapshot.
 
 #### Syntax
 
 ```csharp
-internal static (string, string) GetPathInfo(System.Net.Http.HttpRequestMessage request, string responseSnapshotsPath)
+internal static (string DirectoryPath, string FilePath) GetPathInfo(System.Net.Http.HttpRequestMessage request, string responseSnapshotsPath)
 ```
 
 #### Parameters
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to parse. |
-| `responseSnapshotsPath` | `string` | Root folder for storing snapshot files. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request to convert. |
+| `responseSnapshotsPath` | `string` | The root folder for snapshot files, used to keep the full path within 260 characters. |
 
 #### Returns
 
-Type: `(string, string)`
-A tuple containing the directory path and file path components.
+Type: `(string DirectoryPath, string FilePath)`
+A tuple that contains the snapshot's directory relative to *responseSnapshotsPath*, which starts with
+the host name, and its file name, whose extension comes from the request's `Accept` header.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentException` | Thrown when the request has an invalid RequestUri. |
-| `InvalidOperationException` | Thrown when the URI cannot be converted to a valid file path. |
+| `ArgumentException` | The request URI of *request* has no segments. |
+| `InvalidOperationException` | The full path is longer than 260 characters and cannot be shortened by trimming the file name. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetResponseMediaTypeString <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
 
-Maps the file extension in the specified path to a known list of media types.
+Gets the media type that matches the extension of a file path.
 
 #### Syntax
 
@@ -191,18 +370,109 @@ public static string GetResponseMediaTypeString(string filePath)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `filePath` | `string` | The file path to examine. |
+| `filePath` | `string` | The path of the file whose extension is mapped. |
 
 #### Returns
 
 Type: `string`
-The MIME type string for the file extension.
+The media type, such as `application/json` for a `.json` file.
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Send <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal override System.Net.Http.HttpResponseMessage Send(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Net.Http.HttpResponseMessage`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Send <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal virtual System.Net.Http.HttpResponseMessage Send(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Net.Http.HttpResponseMessage`
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="blue">Override</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler`</Note>
 
-Sends the request to the actual endpoint and captures the response as a snapshot file.
+Asynchronously sends the request to the live endpoint and saves the response content as a snapshot file.
 
 #### Syntax
 
@@ -214,25 +484,73 @@ protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessa
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) being intercepted. |
-| `cancellationToken` | `System.Threading.CancellationToken` | Token for cancelling the asynchronous operation. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request to send. |
+| `cancellationToken` | `System.Threading.CancellationToken` | The token to monitor for cancellation requests. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
-The [HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage) from the actual endpoint.
+A task object that, when awaited, produces the response from the live endpoint.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` | Thrown when *request* is null. |
+| `ArgumentNullException` | *request* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Remarks
+
+The snapshot is written to a path built from the request URI and `Accept` header under
+[ResponseSnapshotHandlerBase.ResponseSnapshotsPath](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler#responsesnapshotspath). A locked file is retried with an increasing delay, so
+several test assemblies can capture at once. When the inner handler returns [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), nothing is saved.
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="blue">Override</Badge>
+
+<Note>Inherited from `System.Net.Http.DelegatingHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="gray">Inherited</Badge> <Badge color="orange">Abstract</Badge>
+
+<Note>Inherited from `System.Net.Http.HttpMessageHandler`</Note>
+
+#### Syntax
+
+```csharp
+protected internal abstract System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `request` | `System.Net.Http.HttpRequestMessage` | - |
+| `cancellationToken` | `System.Threading.CancellationToken` | - |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsyncInternal <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler`</Note>
 
-Allows test projects to call the otherwise inaccessible `CancellationToken)` method directly.
+Asynchronously calls the protected [ResponseSnapshotCaptureHandler.SendAsync](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler#sendasync) method, so test projects can call it directly.
 
 #### Syntax
 
@@ -244,10 +562,28 @@ internal System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAs
 
 | Name | Type | Description |
 |------|------|-------------|
-| `request` | `System.Net.Http.HttpRequestMessage` | The [HttpRequestMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httprequestmessage) to process. |
+| `request` | `System.Net.Http.HttpRequestMessage` | The request to send. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>`
-The [HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage) from the actual endpoint.
+A task object that, when awaited, produces the response from the live endpoint.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+
+## Related APIs
+
+- System.IDisposable
 

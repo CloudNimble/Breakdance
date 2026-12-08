@@ -33,6 +33,7 @@ If you create any temporary new files, scripts, or helper files for iteration, c
 * Fields, properties, and methods should be ordered alphabetically within their visibility group.
 * Use pattern matching, switch expressions, range expressions, and collection initializers wherever possible.
 * Use `nameof` instead of string literals when referring to member names.
+* A class of extension methods is named `[LastNamespace]_[ClassExtending]Extensions` and is declared in the namespace of the type it extends, in a file named `Extensions/[ClassExtending]Extensions.cs`. The `TestContext` extension Breakdance generates from `CloudNimble.Breakdance.Assemblies` is `Assemblies_TestContextExtensions` in `namespace Microsoft.VisualStudio.TestTools.UnitTesting`. The class name is often all a reader of decompiled code has, so it says where the methods came from.
 * Ensure that extensive XML doc comments are created for any APIs. 
   * When applicable, include <example> and <code> documentation in the comments. 
   * Only <param> tags should be on the same line as content.
@@ -53,6 +54,9 @@ If you create any temporary new files, scripts, or helper files for iteration, c
 * Do not use any mocking in tests. Ever.
 * Copy existing style in nearby files for test method names and capitalization.
 * Always prefer `.NotBeNullOrWhiteSpace()` over `.NotBeNullOrEmpty()` for testing strings.
+* **Every OS.** CI runs the suite on Windows, Linux and macOS (`.github/actions/build-and-test`). Tests must be true on all three: build paths with `Path.Combine`, never `\` in a path, and compare paths with the platform's separator. .NET Framework test applications run only on Windows, so a test that runs one is `[OSCondition(OperatingSystems.Windows)]`. When WSL is available, `pwsh scripts/test-wsl.ps1` syncs the tree to a Linux-filesystem clone and runs the suite there; do not use `/mnt/d`.
+* CI tests one .NET per OS: Windows and macOS run .NET 11, Linux runs .NET 10 (`-Frameworks` on `collect-coverage.ps1`, set by the workflow matrix). Both .NET versions run on a Unix OS, Windows also runs the .NET Framework targets, and a project without the OS's framework runs on its newest one. Locally the script runs every target framework.
+* Coverage: `pwsh scripts/collect-coverage.ps1` runs each test project per target framework into `artifacts/coverage/<project>-<tfm>.cobertura.xml`, and `pwsh scripts/check-coverage.ps1` checks each file with DotCov.Tool. No floors are set yet, so it reports without gating. Inner-loop `dotnet test` stays a fast run with no coverage files.
 * This document defines how to create baselines: "D:\GitHub\Breakdance\specs\baseline-testing.md"
   * Use the `dotnet breakdance generate` command to create or update baselines.
   * If tests that need the baselines fail, and you regenerated the baselines, then the code to generate them is wrong and you need to fix it. 

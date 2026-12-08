@@ -1,0 +1,12 @@
+Breakdance.Roslyn adds two extension methods to Microsoft.CodeAnalysis.Testing's types:
+
+| Method | Does |
+|---|---|
+| `SolutionState.AddBuildProperty(name, value)` | Gives the analyzer or generator an MSBuild property, as `CompilerVisibleProperty` does |
+| `AnalyzerTest<TVerifier>.SetLanguageVersion(version)` | Sets the C# version for one test, with any verifier |
+
+```csharp
+var test = CreateGeneratorTest<MyGenerator>("partial class A { }");
+test.TestState.AddBuildProperty("RootNamespace", "MyApp");
+test.SetLanguageVersion(LanguageVersion.CSharp13);
+```

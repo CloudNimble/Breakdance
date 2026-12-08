@@ -1,5 +1,5 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
-
-Describe the purpose and overview of `CloudNimble.Breakdance.Azurite` here.
-
+`CloudNimble.Breakdance.Azurite` runs tests against real Azure Blob, Queue, and Table storage through Azurite,
+Microsoft's storage emulator. `AzuriteInstance` starts Azurite on free ports, waits until each service is ready, and
+stops it and releases its ports when you're done. `AzuriteBreakdanceTestBase` exposes the endpoints and ports to your
+tests, and `AzuriteConfiguration` chooses the services, including table-only mode. The package requires Azurite 3.38.0
+or later and installs or upgrades it at build. See [Testing Azure Storage](/guides/cloud/testing-azure-storage).

@@ -1,0 +1,12 @@
+You rarely call `PublicApiBaselineHelpers` yourself: the Public API tests and baseline writers Breakdance generates call
+`ReadBaseline` and `WriteReport` for you. Call it directly when you write your own Public API check:
+
+| Method | Does |
+|---|---|
+| `GetBaselinePath(rootPath, tfm, assemblyFileName)` | Returns `<rootPath>/Baselines/<tfm>/<name>.txt` |
+| `ReadBaseline(rootPath, tfm, assemblyFileName)` | Reads the baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the command that writes it |
+| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report the compiler generated |
+| `GetReport(assemblyPath, filter)` and `WriteBaseline(...)` | Build or write the older reflection report, for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
+
+The generated tests compare against the report the compiler writes, which shows C# as declared. The reflection report
+differs from it, so don't mix the two in one baseline.

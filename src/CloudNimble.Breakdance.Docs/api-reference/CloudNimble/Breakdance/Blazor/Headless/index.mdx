@@ -1,0 +1,45 @@
+---
+title: Overview
+description: "Summary of the CloudNimble.Breakdance.Blazor.Headless Namespace"
+icon: folder-tree
+mode: wide
+keywords: ['CloudNimble.Breakdance.Blazor.Headless', 'namespace', 'BlazorHeadlessBreakdanceTestBase', 'BlazorHeadlessOptions', 'CircuitAssertions', 'CircuitProbe', 'CircuitSnapshot', 'InteractiveMode']
+---
+
+## Summary
+
+`CloudNimble.Breakdance.Blazor.Headless` drives a live Blazor Web App on a loopback Kestrel host with the Starling
+headless browser. `BlazorHeadlessBreakdanceTestBase` derives from `AspNetCoreHeadlessBreakdanceTestBase`, picks the
+render mode with `UseClientAssembly<T>(InteractiveMode)`, and waits in setup until that runtime is interactive. Your
+tests then type, click, and assert without managing the browser. `CircuitProbe` and `CircuitAssertions` report what
+the Interactive Server circuit did.
+
+Interactive Server is the supported path, and Interactive Auto works on its first visit, which uses a Server circuit.
+Stock .NET 10 and 11 WebAssembly fails fast in Starling; a client rebuilt with `WasmEnableExceptionHandling` set to
+`false` works. The package targets .NET 11. See the [Blazor Headless](/guides/web/blazor-headless) guide.
+
+&lt;Note&gt;
+  Breakdance's analyzers check Headless test classes: `BREAK5100` through `BREAK5105` report a missing
+  `[DoNotParallelize]`, synchronous setup, a missing `TestSetupAsync`, and render-mode settings in the wrong place. See
+  [Usage diagnostics](/guides/analyzers#usage).
+&lt;/Note&gt;
+
+## Types
+
+### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
+
+| Name | Summary |
+| ---- | ------- |
+| [BlazorHeadlessBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase) | Provides a base for tests that host a Blazor Web App on loopback Kestrel and drive it with a headless Starling browser. |
+| [BlazorHeadlessBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase) | Provides a base for headless Blazor tests that maps *TRoot* as the Razor Components root. |
+| [BlazorHeadlessOptions](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessOptions) | Represents the options, registered as a singleton, that the root `App` component reads to choose its `@rendermode`. This class cannot be inherited. |
+| [CircuitAssertions](/api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitAssertions) | Provides fluent assertions over Interactive Server circuit activity. This class cannot be inherited. |
+| [CircuitProbe](/api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitProbe) | Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited. |
+| [CircuitSnapshot](/api-reference/CloudNimble/Breakdance/Blazor/Headless/CircuitSnapshot) | Represents a point-in-time view of Interactive Server circuit activity. This class cannot be inherited. |
+
+### <Icon icon="list-ol" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Enums
+
+| Name | Summary |
+| ---- | ------- |
+| [InteractiveMode](/api-reference/CloudNimble/Breakdance/Blazor/Headless/InteractiveMode) | Specifies the Blazor interactive runtime that the headless host enables. |
+

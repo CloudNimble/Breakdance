@@ -6,16 +6,23 @@ mode: wide
 keywords: ['CloudNimble.Breakdance.Azurite', 'namespace', 'AzuriteBreakdanceTestBase', 'AzuriteConfiguration', 'AzuriteInstance', 'AzuriteServiceType']
 ---
 
+## Summary
+
+`CloudNimble.Breakdance.Azurite` runs tests against real Azure Blob, Queue, and Table storage through Azurite,
+Microsoft's storage emulator. `AzuriteInstance` starts Azurite on free ports, waits until each service is ready, and
+stops it and releases its ports when you're done. `AzuriteBreakdanceTestBase` exposes the endpoints and ports to your
+tests, and `AzuriteConfiguration` chooses the services, including table-only mode. The package requires Azurite 3.38.0
+or later and installs or upgrades it at build. See [Testing Azure Storage](/guides/cloud/testing-azure-storage).
+
 ## Types
 
 ### <Icon icon="file-brackets-curly" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Classes
 
 | Name | Summary |
 | ---- | ------- |
-| [AzuriteBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteBreakdanceTestBase) | Base class for tests that require an Azurite instance.               Each derived class must declare its own static [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) field               and override the `Azurite` property to return it. |
-| [AzuriteConfiguration](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration) | Configuration options for an Azurite instance. |
+| [AzuriteBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteBreakdanceTestBase) | Defines the core behavior of tests that require an Azurite storage emulator and provides a base for them.  Each derived class must declare its own static [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) field  and override the `Azurite` property to return it. |
+| [AzuriteConfiguration](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration) | Represents the configuration options for an Azurite instance. |
 | [AzuriteInstance](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteInstance) | Represents a running Azurite instance with process lifecycle management. |
-| [AzuriteServiceType](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteServiceType) | Specifies which Azurite services to start. |
 
 ### <Icon icon="list-ol" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Enums
 

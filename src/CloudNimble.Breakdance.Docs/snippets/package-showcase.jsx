@@ -18,9 +18,9 @@ export const PackageShowcase = () => {
       icon: '⚡'
     },
     {
-      name: 'Breakdance.WebApi',
-      description: 'In-memory testing for ASP.NET Web API 2 on .NET Framework',
-      icon: '🏛️'
+      name: 'Breakdance.AspNetCore.Headless',
+      description: 'Drive a live Kestrel host from a test: type, click, and take screenshots',
+      icon: '🖱️'
     },
     {
       name: 'Breakdance.DotHttp',
@@ -28,14 +28,29 @@ export const PackageShowcase = () => {
       icon: '📄'
     },
     {
+      name: 'Breakdance.Blazor',
+      description: 'Blazor component testing with bUnit integration',
+      icon: '🔥'
+    },
+    {
+      name: 'Breakdance.Blazor.Headless',
+      description: 'Drive a live Blazor app (Server, WebAssembly, or Auto) from a test',
+      icon: '🖥️'
+    },
+    {
+      name: 'Breakdance.WebApi',
+      description: 'In-memory testing for ASP.NET Web API 2 on .NET Framework',
+      icon: '🏛️'
+    },
+    {
       name: 'Breakdance.Azurite',
       description: 'Azure Storage testing with Blob, Queue, and Table support',
       icon: '☁️'
     },
     {
-      name: 'Breakdance.Blazor',
-      description: 'Blazor component testing with bUnit integration',
-      icon: '🔥'
+      name: 'Breakdance.Roslyn',
+      description: 'Analyzer, code fix, and source generator tests without the boilerplate',
+      icon: '🧬'
     }
   ];
 

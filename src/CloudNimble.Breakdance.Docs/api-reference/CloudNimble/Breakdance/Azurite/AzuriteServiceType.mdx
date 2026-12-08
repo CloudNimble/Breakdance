@@ -3,7 +3,7 @@ title: AzuriteServiceType
 description: "Specifies which Azurite services to start."
 icon: list-ol
 tag: "ENUM"
-keywords: ['AzuriteServiceType', 'CloudNimble.Breakdance.Azurite.AzuriteServiceType', 'CloudNimble.Breakdance.Azurite', 'class', 'System.Enum']
+keywords: ['AzuriteServiceType', 'CloudNimble.Breakdance.Azurite.AzuriteServiceType', 'CloudNimble.Breakdance.Azurite', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
 ---
 
 ## Definition
@@ -28,9 +28,16 @@ Specifies which Azurite services to start.
 
 | Name | Value | Description |
 |------|-------|-------------|
-| `None` | 0 | No services (invalid). |
-| `Blob` | 1 | Azure Blob Storage emulator. |
-| `Queue` | 2 | Azure Queue Storage emulator. |
-| `Table` | 4 | Azure Table Storage emulator. |
-| `All` | 7 | All services (Blob, Queue, and Table). |
+| `None` | 0 | No services. This value is not valid for starting an instance. |
+| `Blob` | 1 | The Azure Blob Storage emulator. |
+| `Queue` | 2 | The Azure Queue Storage emulator. |
+| `Table` | 4 | The Azure Table Storage emulator. |
+| `All` | 7 | All services: Blob, Queue, and Table. |
+
+## Related APIs
+
+- System.IComparable
+- System.ISpanFormattable
+- System.IFormattable
+- System.IConvertible
 

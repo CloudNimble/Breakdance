@@ -1,0 +1,75 @@
+name: Setup .NET 10 and 11
+description: Install .NET 10 and 11 with dotnetup and put the SDK on PATH.
+
+runs:
+  using: composite
+  steps:
+    - name: Enable long paths (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        # Azurite's node_modules tree goes past MAX_PATH.
+        git config --system core.longpaths true
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value 1 -Type DWord
+
+    - name: Install dotnetup (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        # The C: OS drive is much slower than D:, where the workspace lives, so the SDK and the NuGet caches go on D:.
+        $env:NUGET_PACKAGES = 'D:\nuget\packages'
+        $env:NUGET_HTTP_CACHE_PATH = 'D:\nuget\http-cache'
+        New-Item -ItemType Directory -Force -Path $env:NUGET_PACKAGES, $env:NUGET_HTTP_CACHE_PATH | Out-Null
+        "NUGET_PACKAGES=$($env:NUGET_PACKAGES)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "NUGET_HTTP_CACHE_PATH=$($env:NUGET_HTTP_CACHE_PATH)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+        Invoke-RestMethod https://aka.ms/dotnetup/get-dotnetup.ps1 | Invoke-Expression
+        $dotnetupHome = Join-Path $HOME '.dotnetup'
+        $dotnetupHome | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        $env:PATH = "$dotnetupHome;$env:PATH"
+
+        $installDir = 'D:\dotnet'
+        New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+        dotnetup sdk install 10.0 11.0 --install-path $installDir --no-progress --interactive false
+        if ($LASTEXITCODE -ne 0)
+        {
+          throw "dotnetup sdk install failed with exit code $LASTEXITCODE."
+        }
+
+        $env:DOTNET_ROOT = $installDir
+        "DOTNET_ROOT=$installDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "DOTNET_INSTALL_DIR=$installDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        $installDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        & (Join-Path $installDir 'dotnet.exe') --list-sdks
+        & (Join-Path $installDir 'dotnet.exe') workload install wasm-tools wasm-tools-net10 --skip-manifest-update
+        if ($LASTEXITCODE -ne 0)
+        {
+          throw "dotnet workload install wasm-tools failed with exit code $LASTEXITCODE."
+        }
+
+    - name: Install dotnetup (Linux and macOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        set -euo pipefail
+        curl -fsSL https://aka.ms/dotnetup/get-dotnetup.sh | bash
+        echo "$HOME/.dotnetup" >> "$GITHUB_PATH"
+        export PATH="$HOME/.dotnetup:$PATH"
+        dotnetup sdk install 10.0 11.0 --no-progress --interactive false
+        if [[ "$(uname)" == Darwin ]]
+        then
+          install_dir="$HOME/Library/Application Support/dotnetup/dotnet"
+        else
+          install_dir="${XDG_DATA_HOME:-$HOME/.local/share}/dotnetup/dotnet"
+        fi
+        if [[ ! -x "$install_dir/dotnet" ]]
+        then
+          echo "dotnet not found at $install_dir" >&2
+          exit 1
+        fi
+        echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+        echo "DOTNET_INSTALL_DIR=$install_dir" >> "$GITHUB_ENV"
+        echo "$install_dir" >> "$GITHUB_PATH"
+        echo "$HOME/.dotnetup" >> "$GITHUB_PATH"
+        "$install_dir/dotnet" --list-sdks
+        "$install_dir/dotnet" workload install wasm-tools wasm-tools-net10 --skip-manifest-update

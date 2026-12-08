@@ -1,0 +1,222 @@
+---
+title: PublicApiBaselineHelpers
+description: "Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot be inherited."
+icon: bolt
+tag: "STATIC"
+keywords: ['PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers', 'CloudNimble.Breakdance.Assemblies', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Assemblies.dll
+
+**Namespace:** CloudNimble.Breakdance.Assemblies
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Assemblies.PublicApiBaselineHelpers
+```
+
+## Summary
+
+Provides methods that write and read Public API surface baselines that are portable between machines. This class cannot
+be inherited.
+
+## Usage
+
+You rarely call `PublicApiBaselineHelpers` yourself: the Public API tests and baseline writers Breakdance generates call
+`ReadBaseline` and `WriteReport` for you. Call it directly when you write your own Public API check:
+
+| Method | Does |
+|---|---|
+| `GetBaselinePath(rootPath, tfm, assemblyFileName)` | Returns `<rootPath>/Baselines/<tfm>/<name>.txt` |
+| `ReadBaseline(rootPath, tfm, assemblyFileName)` | Reads the baseline with `\n` line endings; a missing file throws `FileNotFoundException` naming the command that writes it |
+| `WriteReport(projectPath, tfm, assemblyFileName, report)` | Writes a report the compiler generated |
+| `GetReport(assemblyPath, filter)` and `WriteBaseline(...)` | Build or write the older reflection report, for a hand-written `[BreakdanceBaseline(PerTfm = true)]` method |
+
+The generated tests compare against the report the compiler writes, which shows C# as declared. The reflection report
+differs from it, so don't mix the two in one baseline.
+
+## Remarks
+
+Baselines live at `Baselines/<tfm>/<assembly name>.txt` in the test project, and the Breakdance build
+integration copies the `Baselines` folder to the output directory, so tests read them next to the test assembly.
+
+Unlike [PublicApiHelpers.GetPublicApiSurfaceReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiHelpers#getpublicapisurfacereport), the report header holds the assembly's file name
+instead of the path it was loaded from, and lines end with `\n` on every platform.
+
+## Examples
+
+A test project that references `MyLib` with `BreakdancePublicApi="Assembly"` on its `ProjectReference`
+gets a generated test and a generated baseline writer, which use the report Breakdance writes at compile time; run
+`dotnet test -p:BreakdanceGenerate=true` to write the baseline. To keep a baseline of the reflection report instead, in a test
+of your own and a file of your own:
+```csharp
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteMyLibReflectionReport(string projectPath, string tfm)
+{
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "MyLib.Reflection.txt"),
+        PublicApiBaselineHelpers.GetReport(Path.Combine(AppContext.BaseDirectory, "MyLib.dll"), "Assembly"));
+}
+```
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetBaselinePath
+
+Gets the path of the baseline for one assembly and target framework.
+
+#### Syntax
+
+```csharp
+public static string GetBaselinePath(string rootPath, string targetFramework, string assemblyFileName)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `rootPath` | `string` | The test project directory, or the test output directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the baseline describes, such as `MyLib.dll`. |
+
+#### Returns
+
+Type: `string`
+The path `<rootPath>/Baselines/<targetFramework>/<assembly name>.txt`.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *rootPath*, *targetFramework*, or *assemblyFileName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetReport
+
+Builds the Public API surface report for an assembly, limited to the types a filter selects.
+
+#### Syntax
+
+```csharp
+public static string GetReport(string assemblyPath, string filter)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `assemblyPath` | `string` | The full path to the assembly. |
+| `filter` | `string` | [PublicApiBaselineHelpers.AllTypesFilter](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#alltypesfilter) for every type, or comma-separated full type names where `*` matches any characters,
+such as `MyLib.Models.*,MyLib.Widget`. Matching is case-sensitive. |
+
+#### Returns
+
+Type: `string`
+The report, with `\n` line endings.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *assemblyPath* or *filter* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space.
+-or-
+*filter* contains an empty entry. |
+| `FileNotFoundException` | The assembly does not exist. |
+| `InvalidOperationException` | The assembly could not be loaded, or the filter selected no public types. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReadBaseline
+
+Reads the baseline for one assembly and target framework.
+
+#### Syntax
+
+```csharp
+public static string ReadBaseline(string rootPath, string targetFramework, string assemblyFileName)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `rootPath` | `string` | The test output directory, or the test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the baseline describes, such as `MyLib.dll`. |
+
+#### Returns
+
+Type: `string`
+The baseline, with `\n` line endings.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *rootPath*, *targetFramework*, or *assemblyFileName* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or only white space. |
+| `FileNotFoundException` | The baseline does not exist. |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteBaseline
+
+Writes the reflection report of an assembly that sits in the test output directory to its baseline path.
+
+#### Syntax
+
+```csharp
+public static string WriteBaseline(string projectPath, string targetFramework, string assemblyFileName, string filter)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `projectPath` | `string` | The test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly in [BaseDirectory](https://learn.microsoft.com/dotnet/api/system.appcontext.basedirectory), such as `MyLib.dll`. |
+| `filter` | `string` | The type filter; see [PublicApiBaselineHelpers.GetReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#getreport). |
+
+#### Returns
+
+Type: `string`
+The path of the baseline that was written.
+
+#### Remarks
+
+Do not use it for an assembly marked with `BreakdancePublicApi`: the generated test compares the report written at
+compile time with the same file, and the two reports differ. Breakdance writes that baseline itself ([PublicApiBaselineHelpers.WriteReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#writereport)).
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteReport
+
+Writes the baseline for an assembly from a Public API report Breakdance wrote at compile time.
+
+#### Syntax
+
+```csharp
+public static string WriteReport(string projectPath, string targetFramework, string assemblyFileName, string report)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `projectPath` | `string` | The test project directory. |
+| `targetFramework` | `string` | The target framework moniker, such as `net10.0`. |
+| `assemblyFileName` | `string` | The file name of the assembly the report describes, such as `MyLib.dll`. |
+| `report` | `string` | The report, from the generated `BreakdancePublicApiReports` class. |
+
+#### Returns
+
+Type: `string`
+The path of the baseline that was written.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | The report is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty: no report could be written at compile time. |
+
+#### Remarks
+
+The Breakdance generators call this for every assembly marked with `BreakdancePublicApi`. Their report is written by
+the compiler from the assembly's metadata, so it shows every C# feature the compiler knows, which the reflection-based
+[PublicApiBaselineHelpers.GetReport](/api-reference/CloudNimble/Breakdance/Assemblies/PublicApiBaselineHelpers#getreport) does not.
+

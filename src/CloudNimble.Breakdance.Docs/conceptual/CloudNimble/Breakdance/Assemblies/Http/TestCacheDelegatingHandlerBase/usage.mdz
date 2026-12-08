@@ -1,5 +1,20 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `TestCacheDelegatingHandlerBase` is obsolete and will be removed in a future major version. Use
+  `ResponseSnapshotHandlerBase` instead, and `ResponseSnapshotsPath` instead of `ResponseFilesPath`.
+</Warning>
 
-Describe how to use `TestCacheDelegatingHandlerBase` here.
+Change the base class of a custom handler and rename the property it reads. The constructor takes the same folder:
 
+```csharp
+// Before
+public class MyHandler : TestCacheDelegatingHandlerBase
+{
+    public MyHandler(string path) : base(path) { }
+}
+
+// After
+public class MyHandler : ResponseSnapshotHandlerBase
+{
+    public MyHandler(string path) : base(path) { }
+}
+```

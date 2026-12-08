@@ -1,0 +1,207 @@
+---
+title: BlazorHeadlessOptions
+description: "Represents the options, registered as a singleton, that the root `App` component reads to choose its `@rendermode`. This class cannot be inherited."
+icon: lock
+tag: "SEALED"
+keywords: ['BlazorHeadlessOptions', 'CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessOptions', 'CloudNimble.Breakdance.Blazor.Headless', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessOptions
+```
+
+## Summary
+
+Represents the options, registered as a singleton, that the root `App` component reads to choose its `@rendermode`. This class cannot be inherited.
+
+## Remarks
+
+[BlazorHeadlessBreakdanceTestBase.UseClientAssembly](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase#useclientassembly) sets [BlazorHeadlessOptions.Mode](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessOptions#mode) before setup.
+
+## Examples
+
+```csharp
+@inject BlazorHeadlessOptions Options
+<Routes @rendermode="Options.RootRenderMode" />
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public BlazorHeadlessOptions()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Mode
+
+Gets or sets the interactive runtime the document uses.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Blazor.Headless.InteractiveMode Mode { get; set; }
+```
+
+#### Property Value
+
+Type: `CloudNimble.Breakdance.Blazor.Headless.InteractiveMode`
+One of the enumeration values that specifies the runtime. The default is [InteractiveMode.Server](/api-reference/CloudNimble/Breakdance/Blazor/Headless/InteractiveMode).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RootRenderMode
+
+Gets the Blazor render mode that matches [BlazorHeadlessOptions.Mode](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessOptions#mode).
+
+#### Syntax
+
+```csharp
+public Microsoft.AspNetCore.Components.IComponentRenderMode RootRenderMode { get; }
+```
+
+#### Property Value
+
+Type: `Microsoft.AspNetCore.Components.IComponentRenderMode`
+[InteractiveServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.web.rendermode.interactiveserver), [InteractiveWebAssembly](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.web.rendermode.interactivewebassembly), or [InteractiveAuto](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.web.rendermode.interactiveauto).
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+

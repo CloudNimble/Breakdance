@@ -1,0 +1,24 @@
+Put `[BreakdanceBaseline]` on a method that writes baseline files. Breakdance's source generator calls it when you run
+`dotnet breakdance generate` or `dotnet test -p:BreakdanceGenerate=true`, and never during a normal test run.
+
+Breakdance matches arguments by parameter name:
+
+| Parameter | Breakdance passes |
+|---|---|
+| `string tfm` | The target framework of the build being run, such as `net10.0` |
+| Any other single `string` parameter | The test project's folder |
+
+So `M()`, `M(string projectPath)`, `M(string tfm)`, and both orders of `M(string projectPath, string tfm)` all work.
+The method can be static or an instance method, and can return `void`, `Task`, or `ValueTask`.
+
+```csharp
+// Runs once, on the default target framework.
+[BreakdanceBaseline]
+public void WriteSharedBaseline(string projectPath) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "Shared.txt"), GetReport());
+
+// Runs in every target framework's build, on that framework's runtime.
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteRuntimeBaseline(string projectPath, string tfm) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "Runtime.txt"), GetReport());
+```

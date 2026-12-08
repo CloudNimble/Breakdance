@@ -1,6 +1,152 @@
 ---
-title: Better Testing in 5 Minutes with Breakdance
+title: Quickstart
 sidebarTitle: Quickstart
-description: Get up and running quickly is as easy as 1-2-3.
+description: "Install Breakdance in a test project, write a test against a real dependency injection container, and generate your first baseline."
 icon: play
+keywords: ["quickstart", "install", "BreakdanceTestBase", "baseline", "dotnet breakdance"]
 ---
+
+This quickstart adds Breakdance to an existing test project, writes a test that resolves services from a real host,
+and generates a baseline file. It takes about five minutes.
+
+Breakdance works with MSTest, NUnit, xUnit, and TUnit, on Microsoft.Testing.Platform and VSTest. The examples use
+MSTest; the other frameworks need only their own test attributes.
+
+## Prerequisites
+
+- The .NET 10 SDK or later.
+- A test project. Breakdance requires C# 14, which is the default for .NET 10 projects.
+
+## Write your first test
+
+<Steps>
+  <Step title="Install the package">
+    In your test project's folder, add *Breakdance.Assemblies*. Every other Breakdance package depends on it, so it
+    also brings the analyzers and the build integration.
+
+    ```bash
+    dotnet add package Breakdance.Assemblies
+    ```
+  </Step>
+  <Step title="Derive a test class from BreakdanceTestBase">
+    `BreakdanceTestBase` keeps an `IHost` with configuration, logging, and a dependency injection container. Register
+    the real services your code uses in the constructor, and build the host in setup:
+
+    ```csharp
+    using CloudNimble.Breakdance.Assemblies;
+    using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+    [TestClass]
+    public class WidgetTests : BreakdanceTestBase
+    {
+        public WidgetTests()
+        {
+            TestHostBuilder.ConfigureServices(services => services.AddSingleton<WidgetService>());
+        }
+
+        [TestInitialize]
+        public void Setup() => TestSetup();
+
+        [TestCleanup]
+        public void TearDown() => TestTearDown();
+
+        [TestMethod]
+        public void WidgetService_Resolves()
+        {
+            var service = GetService<WidgetService>();
+
+            Assert.IsNotNull(service);
+            CurrentTestContext.WriteLine($"Resolved {service.GetType().Name}.");
+        }
+    }
+    ```
+
+    `CurrentTestContext` is generated in your test project and typed to your test framework, so you don't declare a
+    `TestContext` property. See [Test context](/guides/test-context).
+  </Step>
+  <Step title="Run the test">
+    ```bash
+    dotnet test -c Debug
+    ```
+  </Step>
+</Steps>
+
+## Generate a baseline
+
+A *baseline* is a file your tests compare against, written from real output instead of typed by hand. Breakdance runs
+the methods that write baselines when you ask it to, and never during a normal test run.
+
+<Steps>
+  <Step title="Install the tool">
+    ```bash
+    dotnet tool install --global Breakdance
+    ```
+  </Step>
+  <Step title="Write a baseline method">
+    Mark a method with `[BreakdanceBaseline]`. Breakdance passes the test project's folder to a `string` parameter, and
+    the target framework to a parameter named `tfm`:
+
+    ```csharp
+    [BreakdanceBaseline]
+    public void WriteWidgetReport(string projectPath)
+    {
+        var report = new WidgetService().GetReport();
+        File.WriteAllText(Path.Combine(projectPath, "Baselines", "WidgetReport.txt"), report);
+    }
+
+    [TestMethod]
+    public void WidgetReport_MatchesBaseline()
+    {
+        var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Baselines", "WidgetReport.txt"));
+
+        Assert.AreEqual(baseline, new WidgetService().GetReport());
+    }
+    ```
+
+    Files under *Baselines* are copied to the output folder, so the test reads them on any machine.
+  </Step>
+  <Step title="Generate">
+    From the folder that holds your solution, run:
+
+    ```bash
+    dotnet breakdance generate
+    ```
+
+    The tool runs every baseline method in the solution, each in its own test application on its own runtime, and lists
+    each application as `Generated:` or `FAILED:`.
+  </Step>
+</Steps>
+
+<Tip>
+  Commit the files under *Baselines*. They are generated only by a developer, never in CI, so a failing test in CI means
+  the output changed.
+</Tip>
+
+## Guard your public API
+
+To fail a test whenever a library's public API changes, mark its project reference in the test project:
+
+```xml
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="Assembly" />
+```
+
+Breakdance generates the baseline writer and the test. Run `dotnet breakdance generate` once to write the baseline.
+See [Public API baselines](/guides/baselines#public-api-baselines).
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Baselines" icon="file-lines" href="/guides/baselines">
+    Per-framework baselines, Microsoft.Testing.Platform and VSTest, and Public API reports.
+  </Card>
+  <Card title="Web and API testing" icon="globe" href="/guides/web/index">
+    ASP.NET Core, Blazor, Headless browsers, and HTTP snapshots.
+  </Card>
+  <Card title="Roslyn" icon="code" href="/guides/roslyn">
+    Test analyzers, code fixes, and source generators.
+  </Card>
+  <Card title="Diagnostics" icon="triangle-exclamation" href="/guides/analyzers">
+    Every BREAK diagnostic, what causes it, and how to fix it.
+  </Card>
+</Columns>

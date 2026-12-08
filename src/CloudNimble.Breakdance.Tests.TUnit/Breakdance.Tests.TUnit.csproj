@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>CloudNimble.Breakdance.Tests.TUnit</AssemblyName>
+        <RootNamespace>CloudNimble.Breakdance.Tests.TUnit</RootNamespace>
+        <TargetFrameworks>$(StandardTestTfms);net48</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
+        <!-- Directory.Build.props makes every test project an MSTest project; this one runs on TUnit instead. -->
+        <EnableMSTestRunner>false</EnableMSTestRunner>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit" Version="1.*" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+    </ItemGroup>
+
+    <!-- Breakdance.Roslyn targets net10.0 and later, so its tests run in those builds only. -->
+    <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">
+        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" />
+        <ProjectReference Include="..\CloudNimble.Breakdance.Roslyn\Breakdance.Roslyn.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+        <Compile Remove="BreakdanceRoslynTestBaseTests.cs" />
+    </ItemGroup>
+
+    <!-- Remove the MSTest package and attribute Directory.Build.props adds: with two frameworks, Breakdance generates no
+         CurrentTestContext. -->
+    <ItemGroup>
+        <PackageReference Remove="MSTest" />
+        <AssemblyAttribute Remove="Microsoft.VisualStudio.TestTools.UnitTesting.Parallelize" />
+    </ItemGroup>
+
+</Project>

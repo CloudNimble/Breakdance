@@ -1,0 +1,289 @@
+---
+title: Blazor Controls
+sidebarTitle: Blazor Controls
+description: "Render Razor components with bUnit on Breakdance's IHost. Click, wait, inject services, and prove vendor wiring."
+icon: puzzle-piece
+tag: .NET 10+
+---
+
+`Breakdance.Blazor` hosts bUnit's `BunitContext` on Breakdance's `IHost`. Component tests get the same DI, configuration, and lifecycle as the rest of the suite, plus bUnit's render/click/wait APIs.
+
+Use this package when you are testing a **control in isolation**: a typeahead, a form field, an auth-gated fragment. The renderer is in-process. There is no browser, no SignalR circuit, and no TCP port.
+
+<Note>
+For a live Interactive Server circuit (Kestrel + Starling), see [Blazor Headless](/guides/web/blazor-headless). For static SSR over TestServer, see [Blazor Web Apps](#blazor-web-apps) below.
+</Note>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Install the package">
+    Add Breakdance.Blazor to the test project:
+
+    ```bash
+    dotnet add package Breakdance.Blazor
+    ```
+
+    Targets `net10.0` and `net11.0`. bUnit 2.15.2 or later comes in transitively.
+  </Step>
+  <Step title="Use the Razor SDK when the tests include `.razor` files">
+    ```xml
+    <Project Sdk="Microsoft.NET.Sdk.Razor">
+      <PropertyGroup>
+        <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+      </PropertyGroup>
+    </Project>
+    ```
+  </Step>
+</Steps>
+
+## Quick start
+
+Inherit `BlazorBreakdanceTestBase` and call `TestSetupAsync` from `[TestInitialize]`:
+
+```csharp CounterTests.cs
+using CloudNimble.Breakdance.Blazor;
+using FluentAssertions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[TestClass]
+public class CounterTests : BlazorBreakdanceTestBase
+{
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public void Counter_RendersTheHeading()
+    {
+        var cut = Render<Counter>();
+
+        cut.Find("h1").TextContent.Should().Contain("Counter");
+    }
+}
+```
+
+`TestSetupAsync` creates the `BunitContext`, registers bUnit's `IJSRuntime` and `TimeProvider` on the host, uses the host as bUnit's fallback `IServiceProvider`, and sets `RendererInfo` to an interactive Server renderer on the first `Render`.
+
+The synchronous `TestSetup()` / `TestTearDown()` methods block on those async methods when a test framework wants a void initialize.
+
+## Render, type, wait, click
+
+bUnit drives the component. Breakdance supplies the host around it. A typeahead is the typical vendor path: type, wait for debounce, click a match.
+
+```csharp TypeaheadTests.cs
+[TestMethod]
+public void ClickingASuggestion_SelectsItAndClosesTheList()
+{
+    var selected = string.Empty;
+    var cut = Render<Typeahead>(parameters =>
+    {
+        parameters.Add(c => c.Options, Fruit);
+        parameters.Add(c => c.Debounce, TimeSpan.FromMilliseconds(25));
+        parameters.Add(c => c.SelectedChanged, (string value) => selected = value);
+    });
+
+    cut.Find("input").Input(new ChangeEventArgs { Value = "ap" });
+    cut.WaitForState(() => cut.Instance.Matches.Count > 0);
+
+    cut.Find("[data-option='Apple']").Click();
+
+    cut.Instance.Selected.Should().Be("Apple");
+    selected.Should().Be("Apple");
+    cut.Find("[data-selected]").TextContent.Should().Be("Apple");
+}
+```
+
+`WaitForState` and `WaitForAssertion` are bUnit's. Use them for debounce, `Task.Delay`, and any render that completes after the calling thread returns.
+
+Register extra services on `TestHostBuilder` **before** `TestSetupAsync`. The first `Render` (or `GetService`) freezes bUnit's provider.
+
+```csharp
+[TestInitialize]
+public async Task SetupAsync()
+{
+    TestHostBuilder.ConfigureServices(services =>
+    {
+        services.AddSingleton<ICatalog, FakeCatalog>();
+    });
+    await TestSetupAsync();
+}
+```
+
+## Services
+
+`GetService<T>()`, `GetServices<T>()`, and (on .NET 10+) `GetKeyedService<T>` / `GetKeyedServices<T>` prefer bUnit's container and fall back to the host. A type registered only on the host still resolves.
+
+```csharp
+[TestMethod]
+public void Catalog_ResolvesFromTheHost()
+{
+    var catalog = GetService<ICatalog>();
+    catalog.Should().NotBeNull();
+}
+```
+
+## Authorization
+
+`AddAuthorization()` installs bUnit's auth fakes. The overload that takes claims authorizes a user and applies role claims.
+
+```csharp
+using CloudNimble.Breakdance.Blazor.Components;
+using System.Security.Claims;
+
+[TestMethod]
+public void AuthGate_ShowsTheUserName()
+{
+    AddAuthorization(
+    [
+        new Claim(ClaimTypes.Name, "ada"),
+        new Claim(ClaimTypes.Role, "admin")
+    ]);
+
+    var cut = Render<AuthStatusComponent>();
+
+    cut.Markup.Should().Contain("ada");
+    cut.Instance.IsAuthenticated.Should().BeTrue();
+}
+```
+
+Call `AddAuthorization()` after `TestSetupAsync`. Cascading `Task<AuthenticationState>` is then available to `AuthorizeView` and `[CascadingParameter]` auth.
+
+## JSInterop
+
+`JSInterop` is bUnit's. Default setup uses `JSRuntimeMode.Loose`. Pass a mode to `TestSetupAsync(JSRuntimeMode.Strict)` when every invocation must be planned.
+
+```csharp
+[TestMethod]
+public void Map_ConstructsFromJS()
+{
+    var cut = Render<JsConstructorComponent>();
+
+    cut.Instance.Created.Should().NotBeNull();
+    JSInterop.VerifyInvoke(JsConstructorComponent.ConstructorIdentifier);
+}
+```
+
+Loose mode (the default) handles constructor calls without a planned setup. `TestSetupAsync(JSRuntimeMode.Strict)` requires every invocation to be planned.
+
+## Navigation
+
+`NavigateTo`, `Refresh`, `NotFound`, `LastNavigation`, and `NavigationHistory` wrap bUnit's `BunitNavigationManager`. Default `NavigateTo` is enhanced navigation (`ForceLoad` is false). `Refresh` always force-loads and replaces the current history entry, matching ASP.NET Core's `NavigationManager.Refresh`.
+
+```csharp
+[TestMethod]
+public void NavigateTo_RecordsEnhancedNavigation()
+{
+    NavigateTo("/orders");
+
+    LastNavigation.Uri.Should().Be("/orders");
+    LastNavigation.Options.ForceLoad.Should().BeFalse();
+}
+
+[TestMethod]
+public void NavigateTo_ForceLoad_IsAFullPageLoad()
+{
+    NavigateTo("/orders", forceLoad: true);
+
+    LastNavigation.Options.ForceLoad.Should().BeTrue();
+}
+```
+
+History is flushed on the renderer dispatcher before those properties return, so assertions can run immediately.
+
+## Renderer, clock, and persistent state
+
+| Helper | What it does |
+|---|---|
+| `SetRendererInfo("Static", isInteractive: false)` | Controls `ComponentBase.RendererInfo` for static vs interactive branches |
+| `SetTimeProvider(TimeProvider)` | Replaces the clock after setup; a forwarding provider keeps bUnit's singleton stable |
+| `AddPersistentComponentState()` | Returns bUnit's persistent-state test double for prerender round-trips |
+
+```csharp
+[TestMethod]
+public void RendererInfo_Static_RendersTheStaticBranch()
+{
+    SetRendererInfo("Static", isInteractive: false);
+
+    var cut = Render<RendererInfoComponent>();
+
+    cut.Markup.Should().Be("static");
+}
+```
+
+## Probe components
+
+`CloudNimble.Breakdance.Blazor.Components` ships small public probes so a **component vendor** can prove the host is wired, without copying fixtures out of bUnit's test tree.
+
+| Probe | What it proves |
+|---|---|
+| `AuthStatusComponent` | Cascading `Task<AuthenticationState>` |
+| `JsConstructorComponent` | .NET 10 `IJSRuntime.InvokeConstructorAsync` |
+| `KeyedCatalogComponent<T>` | Keyed DI (`ServiceKey = "catalog"`) |
+| `NotFoundComponent` | `NavigationManager.NotFound()` |
+| `PersistentMessageComponent` | `PersistentComponentState` persist / restore |
+| `RendererInfoComponent` | Interactive vs static `RendererInfo` |
+| `TimeProviderComponent` | Injected `TimeProvider` |
+| `NavigateToComponent` | `NavigateTo` with force-load / replace / history state |
+| `WebAppHome` | A `[Route("/")]` root for Web App tests |
+
+Render them the same way as any other component: `Render<AuthStatusComponent>()`.
+
+## Blazor Web Apps
+
+`BlazorWebAppBreakdanceTestBase<TRoot>` builds a **`WebApplication`** with `UseTestServer()`. After setup, `GetPageClient()` issues HTTP against static SSR HTML, and `Render<T>()` still uses bUnit with the TestServer as the fallback provider. Register extra services with `ConfigureHost` before setup.
+
+```csharp HomeTests.cs
+[TestClass]
+public class HomeTests : BlazorWebAppBreakdanceTestBase<App>
+{
+    [TestInitialize]
+    public void Setup() => TestSetup();
+
+    [TestCleanup]
+    public void TearDown() => TestTearDown();
+
+    [TestMethod]
+    public async Task Home_ReturnsHtml()
+    {
+        using var client = GetPageClient();
+        var html = await client.GetStringAsync("/");
+        html.Should().Contain("Welcome");
+    }
+}
+```
+
+TestServer is in-memory. It has no TCP port and cannot open an Interactive Server circuit. Use [Blazor Headless](/guides/web/blazor-headless) for live `@onclick`.
+
+`GetStringAsync("/")` is the prerendered HTML. Static SSR creates the component, writes that HTML, and ends the request. `@onclick="IncrementCount"` is a C# method on that instance; after the response the instance is gone, so a later HTTP click or a Starling click on that markup has no Blazor runtime to call. Form POSTs (`[SupplyParameterFromForm]`, named handlers) start a **new** request and run C# again. That is the static way to take input.
+
+bUnit `cut.Find("button").Click()` still invokes `@onclick` because bUnit keeps a simulated interactive renderer in-process. That does not prove static SSR in production.
+
+## Which Blazor base to inherit
+
+| Goal | Base | Host |
+|---|---|---|
+| Isolated control (typeahead, field, auth fragment) | `BlazorBreakdanceTestBase` | bUnit + `IHost` (simulated renderer; `@onclick` runs in-process) |
+| Static SSR of a Web App, HTTP of pages and APIs | `BlazorWebAppBreakdanceTestBase<TRoot>` | TestServer (HTML and form POST; no live `@onclick`) |
+| Live Interactive Server circuit, real `blazor.web.js` | `BlazorHeadlessBreakdanceTestBase<TRoot>` | Kestrel + Starling |
+| Interactive Auto | `BlazorHeadlessBreakdanceTestBase<TRoot>` with `InteractiveMode.Auto` | Kestrel + Starling. Server on the cold visit, WebAssembly once the runtime has downloaded |
+| Interactive WebAssembly | `BlazorHeadlessBreakdanceTestBase<TRoot>` with `InteractiveMode.WebAssembly` | Kestrel + Starling. See [Server, WebAssembly, and Auto](/guides/web/blazor-headless#server-webassembly-and-auto) |
+
+## Related resources
+
+<CardGroup cols={2}>
+  <Card title="Blazor Headless" icon="hand-pointer" href="/guides/web/blazor-headless">
+    Drive a live Interactive Server circuit with type, click, hover, and screenshots
+  </Card>
+  <Card title="ASP.NET Core Testing" icon="bolt" href="/guides/web/aspnet-core-rest">
+    TestServer HTTP for APIs; the host under Blazor Web App tests
+  </Card>
+  <Card title="BlazorBreakdanceTestBase" icon="file-brackets-curly" href="/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase">
+    API reference for the control test base
+  </Card>
+  <Card title="Baselines" icon="file-lines" href="/guides/baselines">
+    Pin public API and generated output per target framework
+  </Card>
+</CardGroup>

@@ -10,18 +10,27 @@ practical scenarios using the "Test Real Things" philosophy - no mocks, no fakes
 
 ## By Category
 
-<CardGroup cols={2}>
-  <Card title="Web & API Testing" icon="globe" href="/guides/web/index">
-    Test HTTP APIs with in-memory servers and HTTP snapshots
+<CardGroup cols={3}>
+  <Card title="Baselines" icon="file-lines" href="/guides/baselines">
+    Generate baseline files per target framework and guard your public API against breaking changes
   </Card>
-  <Card title="Azure Storage" icon="database" href="/guides/testing-azure-storage">
+  <Card title="Web & API Testing" icon="globe" href="/guides/web/index">
+    Test HTTP APIs, Blazor controls, and live Headless pages
+  </Card>
+  <Card title="Azure Storage" icon="database" href="/guides/cloud/testing-azure-storage">
     Integration testing with Azurite for Blob, Queue, and Table storage
+  </Card>
+  <Card title="Test context" icon="circle-info" href="/guides/test-context">
+    Reach the current test's context from any class, typed to your test framework
+  </Card>
+  <Card title="Roslyn" icon="code" href="/guides/roslyn">
+    Test analyzers, code fixes, and source generators with real output and caching checks
   </Card>
 </CardGroup>
 
 ## Web & API Testing
 
-<Cards>
+<CardGroup cols={4}>
   <Card title="Snapshots Overview" icon="camera" href="/guides/web/snapshots/index">
     Learn the "Test Real Things" philosophy and how snapshots replace mocking
   </Card>
@@ -34,18 +43,42 @@ practical scenarios using the "Test Real Things" philosophy - no mocks, no fakes
   <Card title="ASP.NET Core Testing" icon="bolt" href="/guides/web/aspnet-core-rest">
     Test ASP.NET Core APIs with in-memory TestServer
   </Card>
+  <Card title="ASP.NET Core Headless" icon="window" href="/guides/web/aspnetcore-headless">
+    Drive a live Kestrel host with type, click, hover, and screenshots
+  </Card>
   <Card title="ASP.NET Classic Testing" icon="landmark" href="/guides/web/aspnet-classic-rest">
     Test ASP.NET Web API 2 controllers on .NET Framework
   </Card>
-</Cards>
+  <Card title="Blazor Controls" icon="puzzle-piece" href="/guides/web/blazor-controls">
+    Render Razor components with bUnit on Breakdance's IHost
+  </Card>
+  <Card title="Blazor Headless" icon="hand-pointer" href="/guides/web/blazor-headless">
+    Drive a live Blazor app in Interactive Server, WebAssembly, or Auto with type, click, and screenshots.
+  </Card>
+</CardGroup>
 
-## Azure Services
+## Cloud
 
-<Cards>
-  <Card title="Azure Storage with Azurite" icon="box-archive" href="/guides/testing-azure-storage">
+<CardGroup cols={2}>
+  <Card title="Azure Storage with Azurite" icon="box-archive" href="/guides/cloud/testing-azure-storage">
     Test against real Blob, Queue, and Table storage using the Azurite emulator
   </Card>
-</Cards>
+  <Card title="AWS" icon="aws">
+    **Coming Soon**
+
+    S3, SQS, and related services against local emulators
+  </Card>
+</CardGroup>
+
+## Superintelligence
+
+<CardGroup cols={2}>
+  <Card title="Claude" icon="brain">
+    **Coming Soon**
+
+    Anthropic Claude in live sessions: tools, MCP, and multi-turn traces
+  </Card>
+</CardGroup>
 
 ## Getting Started
 

@@ -4,19 +4,23 @@ namespace System.Web.Http
 {
 
     /// <summary>
-    /// Extension methods for making <see cref="HttpConfiguration"/> a little more test-friendly.
+    /// Provides methods that make <see cref="HttpConfiguration"/> a little more test-friendly. This class cannot be inherited.
     /// </summary>
     public static class Breakdance_WebApi_HttpConfigurationExtensions
     {
 
         /// <summary>
-        /// Creates a new <see cref="HttpServer"/> for a given <see cref="HttpConfiguration"/>, and returns a new <see cref="HttpClient"/> that uses said <see cref="HttpServer"/>.
+        /// Creates a new <see cref="HttpServer"/> for a configuration and returns a new <see cref="HttpClient"/> that sends
+        /// requests to it.
         /// </summary>
-        /// <param name="config">The <see cref="HttpConfiguration"/> to use with the internal <see cref="HttpServer"/>.</param>
+        /// <param name="config">The configuration of the in-memory <see cref="HttpServer"/>. Its <see cref="HttpConfiguration.IncludeErrorDetailPolicy"/> is set to <see cref="IncludeErrorDetailPolicy.Always"/>.</param>
         /// <returns>
-        /// An <see cref="HttpClient"/> whose configuration is bonded to an <see cref="HttpServer"/> so developers don't have to manually configure all of the elements required to
-        /// successfully test the API.
+        /// An <see cref="HttpClient"/> bound to an <see cref="HttpServer"/>, so developers don't have to manually configure all of
+        /// the elements required to successfully test the API.
         /// </returns>
+        /// <remarks>
+        /// Each call creates a new client, because a test run may test several APIs.
+        /// </remarks>
         public static HttpClient GetTestableHttpClient(this HttpConfiguration config)
         {
             //RWM: You may be compelled to think that we should track a static instance of HttpClient. And that would be normal. but because someone could
@@ -29,9 +33,12 @@ namespace System.Web.Http
         }
 
         /// <summary>
-        /// Gets a new <see cref="HttpServer" /> instance for a given <see cref="HttpConfiguration" />, suitable for use in unit tests.
+        /// Gets a new <see cref="HttpServer"/> for a configuration, suitable for use in unit tests.
         /// </summary>
-        /// <returns>A new <see cref="HttpServer" /> instance whose InnerHandler allows for automatic HTTP redirects.</returns>
+        /// <param name="config">The configuration of the server.</param>
+        /// <returns>
+        /// A new <see cref="HttpServer"/> whose inner handler follows HTTP redirects automatically.
+        /// </returns>
         public static HttpServer GetTestableHttpServer(this HttpConfiguration config)
         {
             return new HttpServer(config)

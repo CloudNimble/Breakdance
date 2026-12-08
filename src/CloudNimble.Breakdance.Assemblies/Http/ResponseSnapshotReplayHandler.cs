@@ -10,19 +10,9 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// A <see cref="DelegatingHandler"/> that replays previously captured HTTP responses from snapshot files.
+    /// Represents a <see cref="DelegatingHandler"/> that answers requests with responses read from snapshot files instead of
+    /// the network.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This handler intercepts outgoing HTTP requests and returns responses from snapshot files
-    /// instead of making actual network calls. This enables deterministic testing against real
-    /// response data without hitting live endpoints.
-    /// </para>
-    /// <para>
-    /// Response snapshots are typically captured using <see cref="ResponseSnapshotCaptureHandler"/>
-    /// during an initial recording phase, then replayed during test execution.
-    /// </para>
-    /// </remarks>
     /// <example>
     /// <code>
     /// // Create a handler that reads from snapshot files
@@ -33,15 +23,20 @@ namespace CloudNimble.Breakdance.Assemblies.Http
     /// var response = await client.GetAsync("https://api.example.com/users");
     /// </code>
     /// </example>
+    /// <remarks>
+    /// Replaying snapshots makes tests deterministic: they run against real response data without calling live endpoints.
+    /// Snapshots are usually captured first with <see cref="ResponseSnapshotCaptureHandler"/>.
+    /// </remarks>
     public class ResponseSnapshotReplayHandler : ResponseSnapshotHandlerBase
     {
 
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="ResponseSnapshotReplayHandler"/> that reads response snapshots from the specified path.
+        /// Initializes a new instance of the <see cref="ResponseSnapshotReplayHandler"/> class that reads snapshots from the
+        /// specified folder.
         /// </summary>
-        /// <param name="responseSnapshotsPath">Root folder path containing response snapshot files.</param>
+        /// <param name="responseSnapshotsPath">The root folder that contains response snapshot files, absolute or relative to the current directory.</param>
         public ResponseSnapshotReplayHandler(string responseSnapshotsPath) : base(responseSnapshotsPath)
         {
         }
@@ -51,10 +46,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Internal Methods
 
         /// <summary>
-        /// Allows test projects to call the otherwise inaccessible <see cref="SendAsync"/> method directly.
+        /// Asynchronously calls the protected <see cref="SendAsync"/> method, so test projects can call it directly.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> to process.</param>
-        /// <returns>The <see cref="HttpResponseMessage"/> loaded from the snapshot file.</returns>
+        /// <param name="request">The request to answer.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the response read from the snapshot file.
+        /// </returns>
         internal async Task<HttpResponseMessage> SendAsyncInternal(HttpRequestMessage request)
         {
             return await SendAsync(request, new CancellationToken()).ConfigureAwait(false);
@@ -65,13 +62,16 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Overrides
 
         /// <summary>
-        /// Intercepts the HTTP request and returns a response loaded from a snapshot file.
+        /// Asynchronously answers the request with a response read from its snapshot file, without calling the network.
         /// </summary>
-        /// <param name="request">The <see cref="HttpRequestMessage"/> being intercepted.</param>
-        /// <param name="cancellationToken">Token for cancelling the asynchronous operation.</param>
-        /// <returns>An <see cref="HttpResponseMessage"/> with content loaded from the corresponding snapshot file.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
-        /// <exception cref="InvalidOperationException">Thrown when no snapshot file exists for the request.</exception>
+        /// <param name="request">The request to answer.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces a <see cref="HttpStatusCode.OK"/> response whose content is the snapshot
+        /// file's text, with the media type that matches the file's extension.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">No snapshot file exists for <paramref name="request"/>.</exception>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Ensure.ArgumentNotNull(request, nameof(request));
@@ -85,7 +85,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
                 throw new InvalidOperationException($"No response snapshot file could be found at the path: {fullPath}.");
             }
 
-#if NETCOREAPP3_1_OR_GREATER
+#if NET10_0_OR_GREATER
             var fileContent = await File.ReadAllTextAsync(fullPath, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
 #else
             var fileContent = File.ReadAllText(fullPath, Encoding.UTF8);

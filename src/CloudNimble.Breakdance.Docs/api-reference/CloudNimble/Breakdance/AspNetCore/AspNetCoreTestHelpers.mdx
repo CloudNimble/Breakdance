@@ -1,9 +1,9 @@
 ---
 title: AspNetCoreTestHelpers
-description: "Helper methods for creating testable resources for AspNetCore."
+description: "Provides methods that create in-memory ASP.NET Core servers for tests. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
-keywords: ['AspNetCoreTestHelpers', 'CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers', 'CloudNimble.Breakdance.AspNetCore', 'class', 'System.Object']
+keywords: ['AspNetCoreTestHelpers', 'CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers', 'CloudNimble.Breakdance.AspNetCore', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['AspNetCoreTestHelpers', 'CloudNimble.Breakdance.AspNetCore.AspNetCor
 **Assembly:** CloudNimble.Breakdance.AspNetCore.dll
 
 **Namespace:** CloudNimble.Breakdance.AspNetCore
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,13 +20,41 @@ CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers
 
 ## Summary
 
-Helper methods for creating testable resources for AspNetCore.
+Provides methods that create in-memory ASP.NET Core servers for tests. This class cannot be inherited.
+
+## Usage
+
+<Warning>
+  The synchronous `GetTestableHttpServer` overloads are obsolete. Use `GetTestableHttpServerAsync`, which takes the same
+  arguments, instead.
+</Warning>
+
+```csharp
+// Before
+var testServer = AspNetCoreTestHelpers.GetTestableHttpServer(services => services.AddControllers());
+
+// After
+var testServer = await AspNetCoreTestHelpers.GetTestableHttpServerAsync(services => services.AddControllers());
+```
+
+## Examples
+
+```csharp
+using var server = await AspNetCoreTestHelpers.GetTestableHttpServerAsync(
+    services => services.AddControllers(),
+    app =>
+    {
+        app.UseRouting();
+        app.UseEndpoints(endpoints => endpoints.MapControllers());
+    });
+var client = server.CreateClient();
+```
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServer
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with default services.
+Creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with default services.
 
 #### Syntax
 
@@ -39,10 +65,15 @@ public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer()
 #### Returns
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer`
+The started server.
+
+#### Remarks
+
+This API is obsolete. Use [AspNetCoreTestHelpers.GetTestableHttpServerAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers#gettestablehttpserverasync) instead.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServer
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration.
+Creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations.
 
 #### Syntax
 
@@ -54,15 +85,20 @@ public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(Sys
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
 
 #### Returns
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer`
+The started server.
+
+#### Remarks
+
+This API is obsolete. Use [AspNetCoreTestHelpers.GetTestableHttpServerAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers#gettestablehttpserverasync) instead.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServer
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration and application builder.
+Creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations and request pipeline.
 
 #### Syntax
 
@@ -74,16 +110,21 @@ public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(Sys
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | Delegate for customizing the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder)&lt;/see&gt; used to configure the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
+| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline on the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave it unconfigured. |
 
 #### Returns
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer`
+The started server.
+
+#### Remarks
+
+This API is obsolete. Use [AspNetCoreTestHelpers.GetTestableHttpServerAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers#gettestablehttpserverasync) instead.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServer
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration, application builder and configuration builder.
+Creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations, request pipeline, and configuration.
 
 #### Syntax
 
@@ -95,17 +136,22 @@ public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(Sys
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | Delegate for customizing the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder)&lt;/see&gt; used to configure the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `configuration` | `System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder>` | Delegate for providing an [IConfigurationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfigurationbuilder) used to generate an [IConfiguration](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration) for the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
+| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline on the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave it unconfigured. |
+| `configuration` | `System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder>` | A delegate that adds sources to the [IConfigurationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfigurationbuilder) that produces the server's [IConfiguration](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to add none. |
 
 #### Returns
 
 Type: `Microsoft.AspNetCore.TestHost.TestServer`
+The started server.
+
+#### Remarks
+
+This API is obsolete. Use [AspNetCoreTestHelpers.GetTestableHttpServerAsync](/api-reference/CloudNimble/Breakdance/AspNetCore/AspNetCoreTestHelpers#gettestablehttpserverasync) instead.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServerAsync
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with default services asynchronously.
+Asynchronously creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with default services.
 
 #### Syntax
 
@@ -116,10 +162,11 @@ public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServ
 #### Returns
 
 Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer>`
+A task object that, when awaited, produces the started server.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServerAsync
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration asynchronously.
+Asynchronously creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations.
 
 #### Syntax
 
@@ -131,15 +178,16 @@ public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServ
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer>`
+A task object that, when awaited, produces the started server.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServerAsync
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration and application builder asynchronously.
+Asynchronously creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations and request pipeline.
 
 #### Syntax
 
@@ -151,16 +199,17 @@ public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServ
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | Delegate for customizing the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder)&lt;/see&gt; used to configure the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
+| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline on the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave it unconfigured. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer>`
+A task object that, when awaited, produces the started server.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServerAsync
 
-Gets a new [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the provided service registration, application builder and configuration builder asynchronously.
+Asynchronously creates and starts a [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver) with the specified service registrations, request pipeline, and configuration.
 
 #### Syntax
 
@@ -172,11 +221,12 @@ public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServ
 
 | Name | Type | Description |
 |------|------|-------------|
-| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | Delegate for customizing the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) of services available to the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | Delegate for customizing the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder)&lt;/see&gt; used to configure the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
-| `configuration` | `System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder>` | Delegate for providing an [IConfigurationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfigurationbuilder) used to generate an [IConfiguration](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration) for the [TestServer](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.testhost.testserver). |
+| `registration` | `System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>` | A delegate that registers services in the [IServiceCollection](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to register none. |
+| `builder` | `System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder>` | A delegate that configures the request pipeline on the [IApplicationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.iapplicationbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to leave it unconfigured. |
+| `configuration` | `System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder>` | A delegate that adds sources to the [IConfigurationBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfigurationbuilder) that produces the server's [IConfiguration](https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to add none. |
 
 #### Returns
 
 Type: `System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer>`
+A task object that, when awaited, produces the started server.
 

@@ -1,0 +1,240 @@
+---
+title: CircuitProbe
+description: "Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited."
+icon: lock
+tag: "SEALED"
+keywords: ['CircuitProbe', 'CloudNimble.Breakdance.Blazor.Headless.CircuitProbe', 'CloudNimble.Breakdance.Blazor.Headless', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Headless.CircuitProbe
+```
+
+## Summary
+
+Provides thread-safe counters for Interactive Server circuit openings, closings, and inbound hub activity. This class cannot be inherited.
+
+## Remarks
+
+For assertions, prefer [BlazorHeadlessBreakdanceTestBase.Circuit](/api-reference/CloudNimble/Breakdance/Blazor/Headless/BlazorHeadlessBreakdanceTestBase#circuit), which reads these counters.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public CircuitProbe()
+```
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClosedIds
+
+Gets the ids of the circuits that have closed.
+
+#### Syntax
+
+```csharp
+public System.Collections.Concurrent.ConcurrentBag<string> ClosedIds { get; }
+```
+
+#### Property Value
+
+Type: `System.Collections.Concurrent.ConcurrentBag<string>`
+A thread-safe collection of circuit ids.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InboundActivities
+
+Gets the number of inbound circuit activities, such as JavaScript interop completions and UI events.
+
+#### Syntax
+
+```csharp
+public int InboundActivities { get; }
+```
+
+#### Property Value
+
+Type: `int`
+The number of inbound activities recorded so far.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> OpenedIds
+
+Gets the ids of the circuits that have opened.
+
+#### Syntax
+
+```csharp
+public System.Collections.Concurrent.ConcurrentBag<string> OpenedIds { get; }
+```
+
+#### Property Value
+
+Type: `System.Collections.Concurrent.ConcurrentBag<string>`
+A thread-safe collection of circuit ids.
+
+## Methods
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RecordInbound
+
+Records one inbound hub activity.
+
+#### Syntax
+
+```csharp
+public void RecordInbound()
+```
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Snapshot
+
+Captures the current circuit ids and inbound activity count.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot Snapshot()
+```
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Blazor.Headless.CircuitSnapshot`
+A snapshot that does not change as more activity is recorded.
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+

@@ -405,8 +405,8 @@ public class CachedApiTests : DotHttpTestBase
 {
     protected override HttpMessageHandler CreateHttpMessageHandler()
     {
-        // Serve responses from cached files instead of real API
-        return new TestCacheReadDelegatingHandler("ResponseFiles");
+        // Serve responses from snapshot files instead of the real API
+        return new ResponseSnapshotReplayHandler("ResponseSnapshots");
     }
 
     [TestMethod]
@@ -426,7 +426,7 @@ public class CachedApiTests : DotHttpTestBase
 }
 ```
 
-See the [Response Caching guide](/guides/response-caching) for details on capturing and serving cached responses.
+See the [Response snapshots guide](/guides/web/snapshots/responses) for details on capturing and serving snapshot responses.
 
 ## Parsing .http Files
 
@@ -450,10 +450,10 @@ public async Task ExecuteAllRequestsFromFile()
 ## Related Resources
 
 <CardGroup cols={2}>
-  <Card title="Response Caching" icon="files" href="guides/web/response-caching">
+  <Card title="Response Snapshots" icon="files" href="/guides/web/snapshots/responses">
     Capture and replay HTTP responses for deterministic tests
   </Card>
-  <Card title="In-Memory Web API" icon="server" href="guides/web/testing-web-api">
+  <Card title="In-Memory Web API" icon="server" href="/guides/web/aspnet-classic-rest">
     Test ASP.NET Web API controllers without a server
   </Card>
 </CardGroup>

@@ -1,5 +1,17 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+<Warning>
+  Breakdance.Extensions.MSTest2 is obsolete. `BreakdanceMSTestBase` ([BREAK7001](/guides/analyzers#break7001))
+  and its `LogAndReturnMessageContentAsync` extension (`CS0618`) are replaced by code Breakdance generates in every test
+  project. Derive from `BreakdanceTestBase` and use `CurrentTestContext` instead.
+</Warning>
 
-Describe the purpose and overview of `CloudNimble.Breakdance.Extensions.MSTest2` here.
+`CloudNimble.Breakdance.Extensions.MSTest2` gave MSTest test classes a populated `TestContext` through a base class.
+Breakdance now generates `CurrentTestContext` in every test project, typed to its test framework, so any class reaches
+the current test's context without a special base class. To move a solution off this package, run:
 
+```bash
+dotnet breakdance upgrade
+```
+
+It moves every class off `BreakdanceMSTestBase`, then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies
+at the same version in every project file under the solution's folder. See
+[Upgrading from Breakdance.Extensions.MSTest2](/guides/test-context#upgrading-from-breakdance-extensions-mstest2).

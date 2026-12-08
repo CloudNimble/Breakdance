@@ -177,7 +177,7 @@ export const HeroSection = () => {
           {/* CTA Buttons - bigger and bolder */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
             <a
-              href="/guides/index"
+              href="/breakdance/getting-started"
               className="group relative px-10 py-5 text-xl font-bold rounded-xl overflow-hidden transition-all duration-300 hover:scale-105"
               style={{
                 fontFamily: "'DM Sans', sans-serif",

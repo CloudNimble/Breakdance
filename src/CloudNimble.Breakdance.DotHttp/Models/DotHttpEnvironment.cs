@@ -4,7 +4,7 @@ namespace CloudNimble.Breakdance.DotHttp.Models
 {
 
     /// <summary>
-    /// Represents the configuration from an http-client.env.json file.
+    /// Represents the variables loaded from an <c>http-client.env.json</c> file.
     /// </summary>
     /// <example>
     /// <code>
@@ -22,7 +22,7 @@ namespace CloudNimble.Breakdance.DotHttp.Models
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports $shared variables, environment-specific values, and provider-based secrets.
+    /// The file holds <c>$shared</c> variables, environment-specific values, and provider-based secrets.
     /// </remarks>
     public class DotHttpEnvironment
     {
@@ -30,19 +30,25 @@ namespace CloudNimble.Breakdance.DotHttp.Models
         #region Properties
 
         /// <summary>
-        /// Gets or sets the environment-specific variable sets, keyed by environment name.
+        /// Gets or sets the environment-specific variable sets.
         /// </summary>
+        /// <value>
+        /// The variable sets, keyed by environment name. The default is an empty dictionary.
+        /// </value>
         /// <remarks>
-        /// Common environment names include "dev", "staging", and "prod".
+        /// Common environment names include <c>dev</c>, <c>staging</c>, and <c>prod</c>.
         /// </remarks>
         public Dictionary<string, Dictionary<string, EnvironmentValue>> Environments { get; set; }
             = new Dictionary<string, Dictionary<string, EnvironmentValue>>();
 
         /// <summary>
-        /// Gets or sets the shared variables that apply to all environments.
+        /// Gets or sets the shared variables that apply to every environment.
         /// </summary>
+        /// <value>
+        /// The variables from the <c>$shared</c> section, keyed by variable name. The default is an empty dictionary.
+        /// </value>
         /// <remarks>
-        /// Parsed from the "$shared" section in http-client.env.json.
+        /// An environment-specific value overrides a shared value with the same name.
         /// </remarks>
         public Dictionary<string, EnvironmentValue> Shared { get; set; } = new Dictionary<string, EnvironmentValue>();
 

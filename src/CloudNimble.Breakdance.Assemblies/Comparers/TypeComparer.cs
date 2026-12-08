@@ -9,9 +9,13 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// Legacy class used to compare members.
+    /// Compares types so a Public API report lists them in a stable order. This class cannot be inherited.
     /// </summary>
-    /// <remarks>Should be rewritten or eliminated at our earliest possible convenience.</remarks>
+    /// <remarks>
+    /// Types in shallower namespaces sort first. Within a namespace, enums come before other value types, value types before
+    /// reference types, interfaces before classes, abstract classes before concrete ones, and unsealed classes before sealed
+    /// ones; ties are ordered by full name. This is a legacy class that is expected to be rewritten or removed.
+    /// </remarks>
     sealed public class TypeComparer : IComparer
     {
 
@@ -22,16 +26,20 @@ namespace CloudNimble.Breakdance.Assemblies
         #endregion
 
         /// <summary>
-        /// 
+        /// Represents the shared instance of the comparer.
         /// </summary>
         public static readonly TypeComparer Default = new();
 
         /// <summary>
-        /// 
+        /// Compares two types passed as objects.
         /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
-        /// <returns></returns>
+        /// <param name="x">The first <see cref="Type"/> to compare.</param>
+        /// <param name="y">The second <see cref="Type"/> to compare.</param>
+        /// <returns>
+        /// A negative number if <paramref name="x"/> sorts before <paramref name="y"/>, zero if they sort together, or a positive
+        /// number if <paramref name="x"/> sorts after <paramref name="y"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="x"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
         public int Compare(object x, object y)
         {
             Ensure.ArgumentNotNull(x, nameof(x));

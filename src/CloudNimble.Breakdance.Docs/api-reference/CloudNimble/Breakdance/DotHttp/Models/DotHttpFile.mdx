@@ -1,8 +1,8 @@
 ---
 title: DotHttpFile
-description: "Represents a complete parsed .http file containing variables and requests."
+description: "Represents a parsed .http file, with its file-level variables and requests."
 icon: file-brackets-curly
-keywords: ['DotHttpFile', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpFile', 'CloudNimble.Breakdance.DotHttp.Models', 'class', 'System.Object']
+keywords: ['DotHttpFile', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpFile', 'CloudNimble.Breakdance.DotHttp.Models', 'class']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['DotHttpFile', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpFile', '
 **Assembly:** CloudNimble.Breakdance.DotHttp.dll
 
 **Namespace:** CloudNimble.Breakdance.DotHttp.Models
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -21,12 +19,12 @@ CloudNimble.Breakdance.DotHttp.Models.DotHttpFile
 
 ## Summary
 
-Represents a complete parsed .http file containing variables and requests.
+Represents a parsed .http file, with its file-level variables and requests.
 
 ## Remarks
 
-A .http file can contain multiple requests separated by ### and file-level variables.
-             Variables are case-sensitive per the Microsoft specification.
+A .http file holds file-level variables and any number of requests separated by `###`.
+Variable names are case-sensitive, as the Microsoft .http file specification requires.
 
 ## Examples
 
@@ -67,7 +65,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Diagnostics
 
-Gets or sets the parsing diagnostics encountered while parsing this file.
+Gets or sets the diagnostics reported while parsing the file.
 
 #### Syntax
 
@@ -78,14 +76,11 @@ public System.Collections.Generic.List<Microsoft.CodeAnalysis.Diagnostic> Diagno
 #### Property Value
 
 Type: `System.Collections.Generic.List<Microsoft.CodeAnalysis.Diagnostic>`
-
-#### Remarks
-
-Contains Roslyn diagnostic information for malformed content that could not be parsed.
+The Roslyn diagnostics for content that could not be parsed. The default is an empty list.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> FilePath
 
-Gets or sets the file path relative to the project.
+Gets or sets the path of the .http file.
 
 #### Syntax
 
@@ -96,10 +91,11 @@ public string FilePath { get; set; }
 #### Property Value
 
 Type: `string`
+The path of the file, relative to the project.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HasChainedRequests
 
-Gets a value indicating whether any requests in this file have dependencies on other requests.
+Gets a value that indicates whether any request in the file depends on another request's response.
 
 #### Syntax
 
@@ -110,14 +106,12 @@ public bool HasChainedRequests { get; }
 #### Property Value
 
 Type: `bool`
-
-#### Remarks
-
-Returns true when any request uses response variable references like `{{login.response.body.$.token}}`.
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if any request uses a response reference such as `{{login.response.body.$.token}}`;
+otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Requests
 
-Gets or sets all HTTP requests defined in the file.
+Gets or sets the HTTP requests defined in the file.
 
 #### Syntax
 
@@ -128,14 +122,15 @@ public System.Collections.Generic.List<CloudNimble.Breakdance.DotHttp.Models.Dot
 #### Property Value
 
 Type: `System.Collections.Generic.List<CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest>`
+The requests, in the order they appear in the file. The default is an empty list.
 
 #### Remarks
 
-Requests are separated by ### in the source file.
+Requests are separated by `###` in the source file.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Variables
 
-Gets or sets the file-level variables defined with @name=value syntax.
+Gets or sets the file-level variables defined with `@name = value` syntax.
 
 #### Syntax
 
@@ -146,6 +141,7 @@ public System.Collections.Generic.Dictionary<string, string> Variables { get; se
 #### Property Value
 
 Type: `System.Collections.Generic.Dictionary<string, string>`
+The variable values, keyed by case-sensitive variable name. The default is an empty dictionary.
 
 #### Examples
 
@@ -156,7 +152,7 @@ Type: `System.Collections.Generic.Dictionary<string, string>`
 
 #### Remarks
 
-Variable names are case-sensitive per the Microsoft specification.
+Variable names are case-sensitive, as the Microsoft .http file specification requires.
 
 ## Methods
 

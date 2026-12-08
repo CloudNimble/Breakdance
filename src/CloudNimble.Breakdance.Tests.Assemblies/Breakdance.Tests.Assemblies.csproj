@@ -7,6 +7,7 @@
 		<IsPackable>false</IsPackable>
 		<RunSettingsFilePath>$(MSBuildProjectDirectory)\..\.runsettings</RunSettingsFilePath>
 		<NoWarn>$(NoWarn);NU1605;NU1608</NoWarn>
+		<UseBreakdanceBuildTransitive>true</UseBreakdanceBuildTransitive>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -17,11 +18,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<AssemblyAttribute Include="CloudNimble.Breakdance.Assemblies.BreakdanceTestAssembly" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" BreakdancePublicApi="Assembly" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">

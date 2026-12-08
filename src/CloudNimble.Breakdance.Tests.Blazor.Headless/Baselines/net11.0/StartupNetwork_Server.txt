@@ -1,0 +1,4 @@
+GET / 200
+GET /_breakdance/Breakdance.Blazor.Headless.lib.module.js 200
+GET /_framework/blazor.web.js 200
+POST /_blazor/negotiate 200

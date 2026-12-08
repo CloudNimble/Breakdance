@@ -1,0 +1,171 @@
+---
+title: ASP.NET Core Headless
+sidebarTitle: ASP.NET Core Headless
+description: "Drive a live Kestrel host with Starling. Type, click, hover, and capture BrowserState without managing a browser."
+icon: window
+tag: .NET 11
+---
+
+`Breakdance.AspNetCore.Headless` hosts an ASP.NET Core app on **loopback Kestrel** and drives it with Starling's `PageSession`. Tests call `TypeAsync` and `ClickAsync`. They never see `PageSession`, `AdvanceAsync`, or the event loop.
+
+Use this package when the behavior under test **needs a painted page**: CSS `:hover`, screenshots, session history, or a real HTML form. Razor Pages, MVC views, HTMX, and static HTML all inherit `AspNetCoreHeadlessBreakdanceTestBase`.
+
+<Note>
+In-memory HTTP APIs belong on [ASP.NET Core](/guides/web/aspnet-core-rest) (`TestServer`). TestServer has no TCP port, so Starling cannot load it. Interactive Server circuits belong on [Blazor Headless](/guides/web/blazor-headless), which inherits this base and waits for `setListener`.
+</Note>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Target net11.0">
+    Starling.Engine 0.5 currently ships `net11.0` only. The Headless package matches that.
+  </Step>
+  <Step title="Install the package">
+    ```bash
+    dotnet add package Breakdance.AspNetCore.Headless
+    ```
+  </Step>
+</Steps>
+
+Keep `[DoNotParallelize]` on classes that start Kestrel. Each test binds `http://127.0.0.1:0`.
+
+## Quick start
+
+The type is constructible. Set `ConfigureApp` (and optionally `ConfigureHost`) before `TestSetupAsync`:
+
+```csharp HomeTests.cs
+using CloudNimble.Breakdance.AspNetCore.Headless;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[TestClass]
+[DoNotParallelize]
+public class HomeTests : AspNetCoreHeadlessBreakdanceTestBase
+{
+    public HomeTests()
+    {
+        ConfigureApp = app =>
+        {
+            app.MapGet("/", () => Results.Content(html, "text/html"));
+            app.MapGet("/other", () => Results.Content(other, "text/html"));
+        };
+    }
+
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public async Task Home_ShowsHeading()
+    {
+        await ShouldSeeAsync("h1", containing: "Home");
+        var state = await GetCurrentStateAsync();
+        state.ShouldHaveNoErrors();
+    }
+}
+```
+
+`TestSetupAsync` starts Kestrel, navigates Starling to `AppUrl`, and calls `WaitUntilReadyAsync`. The default wait is a no-op after resource fetches. Override it when the app needs extra time (Blazor Headless waits for a circuit).
+
+## Page actions
+
+Every action pumps the page event loop. Testers do not call `AdvanceAsync`.
+
+### Type, click, keys, forms
+
+| Method | Role |
+|---|---|
+| `TypeAsync(selector, text)` | Focus, type, pump |
+| `ClickAsync(selector)` | Click the first match |
+| `ClickAtAsync(x, y)` | Click a viewport point in CSS pixels |
+| `PressAsync("Enter")` | Key on the focused element (`Tab`, `Escape`, `Backspace`, …) |
+| `CheckAsync(selector)` | Click a checkbox or radio |
+| `SubmitAsync()` | Click `button[type=submit]` |
+
+Blank selectors, negative click coordinates, NaN, and points on or past the viewport edge throw before the engine runs. `BackAsync` / `ForwardAsync` throw when session history has no entry that way.
+
+### Navigation
+
+| Method | Role |
+|---|---|
+| `GoToAsync("/other")` | Host navigation relative to `AppUrl` |
+| `BackAsync` / `ForwardAsync` | Session history |
+| `ReloadAsync` | Full document load |
+| `ShouldBeOnAsync("/other")` | URL assertion; `"/"` means the app home path only |
+
+Set `RefuseAppNavigations = true` **in the constructor**, before `TestSetupAsync`. Page-started navigations (link clicks, form posts) then keep the current document. Host `GoToAsync` / `BackAsync` / `ReloadAsync` still load.
+
+### Hover, CSS, layout
+
+```csharp
+var before = await StyleOfAsync("#hover-demo", "color");
+await HoverAsync("#hover-demo");
+(await StyleOfAsync("#hover-demo", "color")).Should().Be("rgb(0, 128, 0)");
+
+await ResizeAsync(400, 300);
+await SetScaleAsync(2);
+await ScrollToAsync(0, 400);
+```
+
+`StyleOfAsync` takes CSS names (`text-decoration-line`, `color`). Unknown names throw `ArgumentException` without talking to the page.
+
+## BrowserState
+
+`GetCurrentStateAsync` snapshots pixels, console, network, URL, title, HTTP status, viewport, scroll, frame size, and history (`CanGoBack`, `CanGoForward`, `HistoryIndex`).
+
+`StatusCode` is the `HttpStatusCode` of the response the shown document came from. An error page renders like any other, as it does in a browser, so `GoToAsync` to a route that answers 404 or 500 succeeds and the test asserts on the status:
+
+```csharp
+await GoToAsync("/no-such-page");
+var notFound = await GetCurrentStateAsync();
+notFound.StatusCode.Should().Be(HttpStatusCode.NotFound);
+```
+
+Only the start page is different: `TestSetupAsync` fails when it answers with an error status, because that almost always means the host maps nothing there.
+
+To poll the network log, call `ReadNetworkAsync` from a derived class. It returns the same entries as `NetworkLog` without painting a screenshot.
+
+```csharp
+var state = await GetCurrentStateAsync();
+state.ShouldHaveNoErrors();
+
+var files = await state.SaveAsync("artifacts");
+// Screenshot_{timestamp}.png
+// BrowserState_{timestamp}.json
+```
+
+`SaveAsync` writes the PNG and a `BrowserState` JSON (console and network included, screenshot omitted). `SaveScreenshotAsync` / `SaveConsoleLogAsync` / `SaveNetworkLogAsync` still write a single artifact. Failed `ShouldSeeAsync` dumps write the same pair under `screenshots/` next to the test host.
+
+## Extending the base
+
+Override these hooks in a derived package:
+
+| Hook | Default | Blazor Headless |
+|---|---|---|
+| `OnConfiguringHost` | `ConfigureHost` | Razor Components + `CircuitHandler` |
+| `OnConfiguringApp` | `ConfigureApp` | `MapRazorComponents` + Interactive Server |
+| `WaitUntilReadyAsync` | no-op | wait for circuit + `setListener` |
+| `OnNavigatedAsync` | `WaitUntilReadyAsync` | wait for a new circuit |
+| `AfterPageActionAsync` | pump 5 times | pump and assert inbound hub activity |
+
+Razor Pages testers override `WaitUntilReadyAsync` with “document loaded” or a CSS selector. They never take a Blazor package reference.
+
+## Related resources
+
+<CardGroup cols={2}>
+  <Card title="Blazor Headless" icon="hand-pointer" href="/guides/web/blazor-headless">
+    Interactive Server circuits on top of this driver
+  </Card>
+  <Card title="ASP.NET Core Testing" icon="bolt" href="/guides/web/aspnet-core-rest">
+    In-memory TestServer for HTTP APIs
+  </Card>
+  <Card title="Starling" icon="globe" href="https://starlingbrowser.com">
+    The embeddable engine that paints the page and dispatches input
+  </Card>
+  <Card title="Baselines" icon="file-lines" href="/guides/baselines">
+    Pin the Headless public API per target framework
+  </Card>
+</CardGroup>

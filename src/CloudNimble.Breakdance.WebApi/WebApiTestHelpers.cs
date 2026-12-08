@@ -5,16 +5,20 @@ namespace CloudNimble.Breakdance.WebApi
 {
 
     /// <summary>
-    /// A set of methods that make it easier to pull out WebApi runtime components for unit testing.
+    /// Provides methods that create ASP.NET Web API runtime components for unit testing. This class cannot be inherited.
     /// </summary>
-    /// <remarks>See WebApiTestHelperTests.cs for more examples of how to use these methods.</remarks>
+    /// <remarks>
+    /// See WebApiTestHelperTests.cs for more examples of how to use these methods.
+    /// </remarks>
     public static class WebApiTestHelpers
     {
 
         /// <summary>
-        /// Gets a new <see cref="HttpConfiguration" /> using the default AttributeRouting mapping engine, suitable for use in unit tests.
+        /// Gets a new <see cref="HttpConfiguration"/> that maps attribute routes, suitable for use in unit tests.
         /// </summary>
-        /// <returns>A new <see cref="HttpConfiguration" /> instance.</returns>
+        /// <returns>
+        /// A new <see cref="HttpConfiguration"/> instance.
+        /// </returns>
         public static HttpConfiguration GetTestableConfiguration()
         {
             var config = new HttpConfiguration();
@@ -23,18 +27,23 @@ namespace CloudNimble.Breakdance.WebApi
         }
 
         /// <summary>
-        /// Gets a new <see cref="HttpServer" /> using the default AttributeRouting mapping engine, suitable for use in unit tests.
+        /// Gets a new <see cref="HttpServer"/> for a configuration that maps attribute routes, suitable for use in unit tests.
         /// </summary>
-        /// <returns>A new <see cref="HttpServer" /> instance.</returns>
+        /// <returns>
+        /// A new <see cref="HttpServer"/> instance.
+        /// </returns>
         public static HttpServer GetTestableHttpServer()
         {
             return GetTestableConfiguration().GetTestableHttpServer();
         }
 
         /// <summary>
-        /// Gets a new <see cref="HttpClient" /> instance using the default AttributeRouting mapping engine, suitable for use in unit tests
+        /// Gets a new <see cref="HttpClient"/> bound to an in-memory server for a configuration that maps attribute routes,
+        /// suitable for use in unit tests.
         /// </summary>
-        /// <returns>a new <see cref="HttpClient" /> instance.</returns>
+        /// <returns>
+        /// A new <see cref="HttpClient"/> instance.
+        /// </returns>
         public static HttpClient GetTestableHttpClient()
         {
             return GetTestableConfiguration().GetTestableHttpClient();

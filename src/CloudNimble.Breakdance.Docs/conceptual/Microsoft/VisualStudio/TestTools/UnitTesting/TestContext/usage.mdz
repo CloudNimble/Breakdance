@@ -1,5 +1,12 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `LogAndReturnMessageContentAsync` from Breakdance.Extensions.MSTest2 is obsolete (`CS0618`). Breakdance generates the
+  same method, as `Assemblies_TestContextExtensions`, in every test project that references `System.Net.Http`. Remove
+  the package with `dotnet breakdance upgrade`; your calls compile unchanged.
+</Warning>
 
-Describe how to use `TestContext` here.
+```csharp
+var response = await client.GetAsync("/orders/1");
+var content = await CurrentTestContext.LogAndReturnMessageContentAsync(response);
+```
 
+See [Logging responses](/guides/test-context#logging-responses).

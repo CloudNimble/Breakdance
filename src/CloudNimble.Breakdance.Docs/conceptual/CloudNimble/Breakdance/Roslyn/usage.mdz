@@ -1,0 +1,24 @@
+Install the package in your test project:
+
+```bash
+dotnet add package Breakdance.Roslyn
+```
+
+Derive a test class from `BreakdanceRoslynTestBase` and create tests with its factories:
+
+```csharp
+[TestClass]
+public class LanguageVersionAnalyzerTests : BreakdanceRoslynTestBase
+{
+    [TestMethod]
+    public async Task OlderLanguageVersion_ReportsBreak0400()
+    {
+        var test = CreateAnalyzerTest<BreakdanceLanguageVersionAnalyzer>(
+            "{|#0:namespace|} App { class C { } }",
+            new DiagnosticResult("BREAK0400", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("12.0", 14));
+        test.SetLanguageVersion(LanguageVersion.CSharp12);
+
+        await test.RunAsync(CurrentTestContext.CancellationToken);
+    }
+}
+```

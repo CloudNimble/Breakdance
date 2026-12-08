@@ -1,8 +1,8 @@
 ---
 title: AzuriteConfiguration
-description: "Configuration options for an Azurite instance."
+description: "Represents the configuration options for an Azurite instance."
 icon: file-brackets-curly
-keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite', 'class', 'System.Object']
+keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite', 'class']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['AzuriteConfiguration', 'CloudNimble.Breakdance.Azurite.AzuriteConfig
 **Assembly:** CloudNimble.Breakdance.Azurite.dll
 
 **Namespace:** CloudNimble.Breakdance.Azurite
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -21,7 +19,7 @@ CloudNimble.Breakdance.Azurite.AzuriteConfiguration
 
 ## Summary
 
-Configuration options for an Azurite instance.
+Represents the configuration options for an Azurite instance.
 
 ## Constructors
 
@@ -47,9 +45,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AutoAssignPorts
 
-Gets or sets whether to automatically assign random ports when ports are not specified.
-            When true and ports are null, random ports in 20000-30000 range will be assigned.
-            Defaults to true.
+Gets or sets a value that indicates whether random ports are assigned to services whose ports are not specified.
 
 #### Syntax
 
@@ -60,25 +56,27 @@ public bool AutoAssignPorts { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to assign random ports in the 20000-30000 range when ports are [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null); otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BlobPort
 
-Gets or sets the optional blob service port.
-            If null, Azurite will use its default port and we'll parse the actual port from output.
+Gets or sets the port of the Blob service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> BlobPort { get; set; }
+public int? BlobPort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to let Azurite choose its default and read the actual port from its output.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DebugLogPath
 
-Gets or sets the debug log file path. Null means no debug logging.
+Gets or sets the path of the debug log file.
 
 #### Syntax
 
@@ -89,10 +87,11 @@ public string DebugLogPath { get; set; }
 #### Property Value
 
 Type: `string`
+The log file path, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for no debug logging.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DisableTelemetry
 
-Gets or sets whether to disable telemetry. Defaults to true.
+Gets or sets a value that indicates whether Azurite telemetry is disabled.
 
 #### Syntax
 
@@ -103,25 +102,26 @@ public bool DisableTelemetry { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to disable telemetry; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ExtentMemoryLimitMB
 
-Gets or sets the maximum memory limit in MB for in-memory storage.
-            Null means unlimited. Only applies when [AzuriteConfiguration.InMemoryPersistence](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#inmemorypersistence) is true.
+Gets or sets the memory limit for in-memory storage.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> ExtentMemoryLimitMB { get; set; }
+public int? ExtentMemoryLimitMB { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The limit, in megabytes, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for no limit. It applies only when [AzuriteConfiguration.InMemoryPersistence](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#inmemorypersistence) is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InMemoryPersistence
 
-Gets or sets whether to use in-memory persistence (no disk storage). Defaults to true.
+Gets or sets a value that indicates whether storage is kept in memory instead of on disk.
 
 #### Syntax
 
@@ -132,12 +132,11 @@ public bool InMemoryPersistence { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to use in-memory persistence with no disk storage; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> InstanceName
 
-Gets or sets a name to identify this Azurite instance (e.g., test class name).
-            Used for process identification and debugging. The full window title will be
-            "Breakdance.Azurite - {InstanceName}". If not set, defaults to "Unknown".
+Gets or sets a name that identifies the Azurite instance, such as the test class name.
 
 #### Syntax
 
@@ -148,11 +147,16 @@ public string InstanceName { get; set; }
 #### Property Value
 
 Type: `string`
+The instance name, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use `Unknown`.
+
+#### Remarks
+
+The name is used for process identification and debugging. The Node.js process is started with the title
+`Breakdance.Azurite - {InstanceName}`, which appears in its command line.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Location
 
-Gets or sets the workspace location for disk persistence.
-            Only used when [AzuriteConfiguration.InMemoryPersistence](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#inmemorypersistence) is false.
+Gets or sets the workspace folder for disk persistence.
 
 #### Syntax
 
@@ -163,10 +167,11 @@ public string Location { get; set; }
 #### Property Value
 
 Type: `string`
+The workspace path. It is used only when [AzuriteConfiguration.InMemoryPersistence](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#inmemorypersistence) is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LooseMode
 
-Gets or sets whether to enable loose mode (ignore unsupported headers/parameters). Defaults to false.
+Gets or sets a value that indicates whether Azurite runs in loose mode, ignoring unsupported headers and parameters.
 
 #### Syntax
 
@@ -177,11 +182,11 @@ public bool LooseMode { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to enable loose mode; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MaxRetries
 
-Gets or sets the maximum number of retry attempts when port conflicts occur.
-            Only applies when [AzuriteConfiguration.AutoAssignPorts](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#autoassignports) is true. Defaults to 20.
+Gets or sets the maximum number of retries when ports conflict.
 
 #### Syntax
 
@@ -192,25 +197,26 @@ public int MaxRetries { get; set; }
 #### Property Value
 
 Type: `int`
+The maximum number of retries. The default is 20. It applies only when [AzuriteConfiguration.AutoAssignPorts](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#autoassignports) is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> QueuePort
 
-Gets or sets the optional queue service port.
-            If null, Azurite will use its default port and we'll parse the actual port from output.
+Gets or sets the port of the Queue service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> QueuePort { get; set; }
+public int? QueuePort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to let Azurite choose its default and read the actual port from its output.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Services
 
-Gets or sets which services to start. Defaults to [AzuriteServiceType.All](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteServiceType#all).
+Gets or sets the services to start.
 
 #### Syntax
 
@@ -221,10 +227,11 @@ public CloudNimble.Breakdance.Azurite.AzuriteServiceType Services { get; set; }
 #### Property Value
 
 Type: `CloudNimble.Breakdance.Azurite.AzuriteServiceType`
+A bitwise combination of the enumeration values that specifies the services. The default is [AzuriteServiceType.All](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteServiceType).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Silent
 
-Gets or sets whether to run in silent mode (no access logs). Defaults to true.
+Gets or sets a value that indicates whether Azurite runs in silent mode, without access logs.
 
 #### Syntax
 
@@ -235,10 +242,11 @@ public bool Silent { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to run silently; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SkipApiVersionCheck
 
-Gets or sets whether to skip API version checking. Defaults to true.
+Gets or sets a value that indicates whether Azurite skips API version checking.
 
 #### Syntax
 
@@ -249,10 +257,11 @@ public bool SkipApiVersionCheck { get; set; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to skip the check; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StartupTimeoutSeconds
 
-Gets or sets the timeout in seconds to wait for Azurite to start. Defaults to 30 seconds.
+Gets or sets how long to wait for Azurite to start.
 
 #### Syntax
 
@@ -263,21 +272,22 @@ public int StartupTimeoutSeconds { get; set; }
 #### Property Value
 
 Type: `int`
+The timeout, in seconds. The default is 30.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TablePort
 
-Gets or sets the optional table service port.
-            If null, Azurite will use its default port and we'll parse the actual port from output.
+Gets or sets the port of the Table service.
 
 #### Syntax
 
 ```csharp
-public System.Nullable<int> TablePort { get; set; }
+public int? TablePort { get; set; }
 ```
 
 #### Property Value
 
-Type: `System.Nullable<int>`
+Type: `int?`
+The port number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to let Azurite choose its default and read the actual port from its output.
 
 ## Methods
 

@@ -5,10 +5,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 {
 
     /// <summary>
-    /// Base class for implementation of TestCache handlers for unit testing.
+    /// Provides the base for <see cref="DelegatingHandler"/> implementations that capture HTTP responses to files and replay
+    /// them in tests.
     /// </summary>
     /// <remarks>
-    /// This class is deprecated. Use <see cref="ResponseSnapshotHandlerBase"/> instead.
+    /// This API is obsolete. Use <see cref="ResponseSnapshotHandlerBase"/> instead. This class will be removed in a future
+    /// major version.
     /// </remarks>
     [Obsolete("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.")]
     public class TestCacheDelegatingHandlerBase : ResponseSnapshotHandlerBase
@@ -17,10 +19,14 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Properties
 
         /// <summary>
-        /// Gets the root folder path for reading/writing static response files.
+        /// Gets the root folder where response files are read and written.
         /// </summary>
+        /// <value>
+        /// The same value as <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/>.
+        /// </value>
         /// <remarks>
-        /// This property is deprecated. Use <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/> instead.
+        /// This API is obsolete. Use <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/> instead. This property will
+        /// be removed in a future major version.
         /// </remarks>
         [Obsolete("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.")]
         public string ResponseFilesPath => ResponseSnapshotsPath;
@@ -30,11 +36,12 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="TestCacheDelegatingHandlerBase"/> with the specified root folder path.
+        /// Initializes a new instance of the <see cref="TestCacheDelegatingHandlerBase"/> class that stores response files under
+        /// the specified folder.
         /// </summary>
-        /// <param name="responseFilesPath">Root folder path for storing static response files.</param>
+        /// <param name="responseFilesPath">The root folder for response files, absolute or relative to the current directory.</param>
         /// <remarks>
-        /// This constructor is deprecated. Use <see cref="ResponseSnapshotHandlerBase"/> instead.
+        /// This API is obsolete. Use the <see cref="ResponseSnapshotHandlerBase"/> constructor instead.
         /// </remarks>
         public TestCacheDelegatingHandlerBase(string responseFilesPath) : base(responseFilesPath)
         {

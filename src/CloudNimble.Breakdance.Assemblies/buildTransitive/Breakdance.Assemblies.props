@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Properties the Breakdance source generator reads. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="BreakdanceDefaultTargetFramework" />
+    <CompilerVisibleProperty Include="BreakdanceEnabled" />
+    <CompilerVisibleProperty Include="BreakdanceOriginalStartupObject" />
+    <CompilerVisibleProperty Include="BreakdanceTargetFrameworks" />
+    <CompilerVisibleProperty Include="IsTestingPlatformApplication" />
+    <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <CompilerVisibleProperty Include="TargetFramework" />
+  </ItemGroup>
+
+  <!-- The Public API filter of each referenced assembly marked with BreakdancePublicApi (see BreakdanceCollectPublicApiReferences). -->
+  <ItemGroup>
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="BreakdancePublicApi" />
+  </ItemGroup>
+
+</Project>

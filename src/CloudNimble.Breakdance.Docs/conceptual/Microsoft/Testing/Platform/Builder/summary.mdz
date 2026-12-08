@@ -1,0 +1,7 @@
+Breakdance.Assemblies adds `AddBreakdance` to Microsoft.Testing.Platform's `ITestApplicationBuilder`. It registers the
+`--breakdance-generate` option, which runs the project's baseline generators and exits before any test runs.
+
+You don't call it yourself. Breakdance generates `BreakdanceForMtp.AddExtensions` in every Microsoft.Testing.Platform
+test project and registers it as a builder hook, so the generated entry point calls it. A project with a hand-written
+`Main` calls `BreakdanceForMtp.AddExtensions(builder, args)`; [BREAK2100](/guides/analyzers#break2100) reports a
+`Main` that registers nothing.

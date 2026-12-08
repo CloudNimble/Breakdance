@@ -1,5 +1,28 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `[BreakdanceManifestGenerator]` is obsolete ([BREAK7000](/guides/analyzers#break7000)). Use
+  `[BreakdanceBaseline]` instead.
+</Warning>
 
-Describe how to use `BreakdanceManifestGeneratorAttribute` here.
+The attribute still works: Breakdance runs the method once, on the default target framework, exactly like
+`[BreakdanceBaseline]` without `PerTfm`. The code fix **Use [BreakdanceBaseline]** replaces it. When the method checks
+the target framework with `#if`, switch to `PerTfm = true` and a `tfm` parameter:
 
+```csharp
+// Before
+[BreakdanceManifestGenerator]
+public void WriteHostBuilder(string projectPath)
+{
+#if NET11_0_OR_GREATER
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "HostBuilder_NET11.txt"), GetHostLog());
+#else
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "HostBuilder_NET10.txt"), GetHostLog());
+#endif
+}
+
+// After
+[BreakdanceBaseline(PerTfm = true)]
+public void WriteHostBuilder(string projectPath, string tfm) =>
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", tfm, "HostBuilder.txt"), GetHostLog());
+```
+
+See [Migrating from BreakdanceManifestGenerator](/guides/baselines#migrating-from-breakdancemanifestgenerator).

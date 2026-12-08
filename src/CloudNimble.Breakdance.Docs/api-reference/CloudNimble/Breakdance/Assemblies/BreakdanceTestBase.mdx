@@ -1,9 +1,9 @@
 ---
 title: BreakdanceTestBase
-description: "A base class for unit tests that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a Dep..."
+description: "Defines the core behavior of a test class that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configura..."
 icon: shapes
 tag: "ABSTRACT"
-keywords: ['BreakdanceTestBase', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.Object', 'System.IDisposable', 'System.IAsyncDisposable']
+keywords: ['BreakdanceTestBase', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase', 'CloudNimble.Breakdance.Assemblies', 'class', 'System.IDisposable', 'System.IAsyncDisposable']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['BreakdanceTestBase', 'CloudNimble.Breakdance.Assemblies.BreakdanceTe
 **Assembly:** CloudNimble.Breakdance.Assemblies.dll
 
 **Namespace:** CloudNimble.Breakdance.Assemblies
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,13 +20,36 @@ CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
 
 ## Summary
 
-A base class for unit tests that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a Dependency Injection container.
+Defines the core behavior of a test class that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a dependency
+injection container, and provides a base for test classes in any test framework.
+
+## Examples
+
+```csharp
+[TestClass]
+public class WidgetTests : BreakdanceTestBase
+{
+
+    public WidgetTests()
+    {
+        TestHostBuilder.ConfigureServices(services => services.AddSingleton<WidgetService>());
+    }
+
+    [TestInitialize]
+    public void Setup() => TestSetup();
+
+    [TestMethod]
+    public void WidgetService_Resolves() => GetService<WidgetService>().Should().NotBeNull();
+
+}
+```
 
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
 
-Creates a new [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) instance.
+Called from constructors in derived classes to initialize the [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) class with a default
+[BreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhostbuilder).
 
 #### Syntax
 
@@ -50,7 +71,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DefaultScope
 
-Provides a default [IServiceScope](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicescope) implementation to contain scoped services.
+Gets or sets the scope that holds scoped services resolved without an explicit scope.
 
 #### Syntax
 
@@ -61,10 +82,12 @@ public Microsoft.Extensions.DependencyInjection.IServiceScope DefaultScope { get
 #### Property Value
 
 Type: `Microsoft.Extensions.DependencyInjection.IServiceScope`
+The default scope, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) until [BreakdanceTestBase.GetScopedService](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#getscopedservice) or
+[BreakdanceTestBase.GetScopedServices](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#getscopedservices) creates it.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestHost
 
-The [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) instance containing the test host.
+Gets the host that the tests run against.
 
 #### Syntax
 
@@ -75,10 +98,11 @@ public Microsoft.Extensions.Hosting.IHost TestHost { get; internal set; }
 #### Property Value
 
 Type: `Microsoft.Extensions.Hosting.IHost`
+The host built from [BreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhostbuilder), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) until a setup method builds it.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestHostBuilder
 
-The [IHostBuilder](/api-reference/Microsoft/Extensions/Hosting/IHostBuilder) instance used to configure the test host.
+Gets the builder that configures the test host.
 
 #### Syntax
 
@@ -89,12 +113,14 @@ public Microsoft.Extensions.Hosting.IHostBuilder TestHostBuilder { get; internal
 #### Property Value
 
 Type: `Microsoft.Extensions.Hosting.IHostBuilder`
+The builder created by `Host.CreateDefaultBuilder()`. Configure it before a setup method builds
+[BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 ## Methods
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblySetup <Badge color="orange">Virtual</Badge>
 
-Method used by test assemblies to setup the environment.
+Sets up the environment once for the test assembly by calling [BreakdanceTestBase.AssemblySetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#assemblysetupasync) synchronously.
 
 #### Syntax
 
@@ -104,14 +130,13 @@ public virtual void AssemblySetup()
 
 #### Remarks
 
-With MSTest, use [AssemblyInitialize].
-            With NUnit, use [OneTimeSetup].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.AssemblySetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#assemblysetupasync) synchronously.
+Call it from an MSTest `[AssemblyInitialize]` or NUnit `[OneTimeSetUp]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblySetupAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test assemblies to setup the environment asynchronously.
+Asynchronously sets up the environment once for the test assembly, building [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) if it has not been
+built.
 
 #### Syntax
 
@@ -122,16 +147,16 @@ public virtual System.Threading.Tasks.Task AssemblySetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [AssemblyInitialize] with async Task return type.
-            With NUnit, use [OneTimeSetup] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[AssemblyInitialize]` or NUnit `[OneTimeSetUp]` method that returns `Task`. For
+xUnit, see [Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblyTearDown <Badge color="orange">Virtual</Badge>
 
-Method used by test assemblies to clean up the environment.
+Cleans up the environment once for the test assembly by calling [BreakdanceTestBase.AssemblyTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#assemblyteardownasync) synchronously.
 
 #### Syntax
 
@@ -141,14 +166,12 @@ public virtual void AssemblyTearDown()
 
 #### Remarks
 
-With MSTest, use [AssemblyCleanup].
-            With NUnit, use [OneTimeTearDown].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.AssemblyTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#assemblyteardownasync) synchronously.
+Call it from an MSTest `[AssemblyCleanup]` or NUnit `[OneTimeTearDown]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AssemblyTearDownAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test assemblies to clean up the environment asynchronously.
+Asynchronously cleans up the environment once for the test assembly, stopping and disposing [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -159,16 +182,16 @@ public virtual System.Threading.Tasks.Task AssemblyTearDownAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [AssemblyCleanup] with async Task return type.
-            With NUnit, use [OneTimeTearDown] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[AssemblyCleanup]` or NUnit `[OneTimeTearDown]` method that returns `Task`. For
+xUnit, see [Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClassSetup <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to setup the environment.
+Sets up the environment once for the test class by calling [BreakdanceTestBase.ClassSetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#classsetupasync) synchronously.
 
 #### Syntax
 
@@ -178,14 +201,13 @@ public virtual void ClassSetup()
 
 #### Remarks
 
-With MSTest, use [ClassInitialize].
-            With NUnit, use [OneTimeSetup].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.ClassSetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#classsetupasync) synchronously.
+Call it from an MSTest `[ClassInitialize]` or NUnit `[OneTimeSetUp]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClassSetupAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to setup the environment asynchronously.
+Asynchronously sets up the environment once for the test class, building [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) if it has not been
+built.
 
 #### Syntax
 
@@ -196,16 +218,16 @@ public virtual System.Threading.Tasks.Task ClassSetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [ClassInitialize] with async Task return type.
-            With NUnit, use [OneTimeSetup] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[ClassInitialize]` or NUnit `[OneTimeSetUp]` method that returns `Task`. For
+xUnit, see [Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClassTearDown <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to clean up the environment.
+Cleans up the environment once for the test class by calling [BreakdanceTestBase.ClassTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#classteardownasync) synchronously.
 
 #### Syntax
 
@@ -215,14 +237,12 @@ public virtual void ClassTearDown()
 
 #### Remarks
 
-With MSTest, use [ClassCleanup].
-            With NUnit, use [OneTimeTearDown].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.ClassTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#classteardownasync) synchronously.
+Call it from an MSTest `[ClassCleanup]` or NUnit `[OneTimeTearDown]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ClassTearDownAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to clean up the environment asynchronously.
+Asynchronously cleans up the environment once for the test class, stopping and disposing [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -233,16 +253,16 @@ public virtual System.Threading.Tasks.Task ClassTearDownAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [ClassCleanup] with async Task return type.
-            With NUnit, use [OneTimeTearDown] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[ClassCleanup]` or NUnit `[OneTimeTearDown]` method that returns `Task`. For
+xUnit, see [Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Dispose
 
-Clean up disposable objects in the environment.
+Releases the resources used by the current instance of the [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) class.
 
 #### Syntax
 
@@ -252,7 +272,7 @@ public void Dispose()
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DisposeAsync
 
-Asynchronously clean up disposable objects in the environment.
+Asynchronously releases the resources used by the current instance of the [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) class.
 
 #### Syntax
 
@@ -263,6 +283,7 @@ public System.Threading.Tasks.ValueTask DisposeAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.ValueTask`
+A task that represents the asynchronous dispose operation.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 
@@ -321,7 +342,7 @@ Type: `int`
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedService <Badge color="orange">Virtual</Badge>
 
-Get service of type *T* from the System.IServiceProvider.
+Gets the service registered with the specified key from the services of [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -333,20 +354,21 @@ public virtual T GetKeyedService<T>(string key) where T : class
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The key of the service to get. |
+| `key` | `string` | The key the service is registered with. |
 
 #### Returns
 
 Type: `T`
-A service object of type *T*.
+The service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when no service is registered with *key* or
+[BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) has not been built.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetKeyedServices <Badge color="orange">Virtual</Badge>
 
-Get services of type *T* from the System.IServiceProvider.
+Gets every service registered with the specified key from the services of [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -358,20 +380,21 @@ public virtual System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(str
 
 | Name | Type | Description |
 |------|------|-------------|
-| `key` | `string` | The |
+| `key` | `string` | The key the services are registered with. |
 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An [IEnumerable`1](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1) of type *T*.
+The services registered with *key*, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) has not
+been built.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetScopedService
 
-Get the requested service from the specified [IServiceScope](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicescope).
+Gets a service from the specified scope.
 
 #### Syntax
 
@@ -383,19 +406,26 @@ public T GetScopedService<T>(Microsoft.Extensions.DependencyInjection.IServiceSc
 
 | Name | Type | Description |
 |------|------|-------------|
-| `scope` | `Microsoft.Extensions.DependencyInjection.IServiceScope` | - |
+| `scope` | `Microsoft.Extensions.DependencyInjection.IServiceScope` | The scope to resolve the service from. |
 
 #### Returns
 
 Type: `T`
+The service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when none is registered.
 
 #### Type Parameters
 
-- `T` - 
+- `T` - The type of service to get.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *scope* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetScopedService
 
-Get the requested service from the default [IServiceScope](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicescope) provided by Breakdance.
+Gets a service from [BreakdanceTestBase.DefaultScope](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#defaultscope), creating the scope if it does not exist.
 
 #### Syntax
 
@@ -406,14 +436,15 @@ public T GetScopedService<T>() where T : class
 #### Returns
 
 Type: `T`
+The service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when none is registered.
 
 #### Type Parameters
 
-- `T` - 
+- `T` - The type of service to get.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetScopedServices
 
-Get the requested service from the specified [IServiceScope](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicescope).
+Gets every service of the specified type from the specified scope.
 
 #### Syntax
 
@@ -425,19 +456,26 @@ public System.Collections.Generic.IEnumerable<T> GetScopedServices<T>(Microsoft.
 
 | Name | Type | Description |
 |------|------|-------------|
-| `scope` | `Microsoft.Extensions.DependencyInjection.IServiceScope` | - |
+| `scope` | `Microsoft.Extensions.DependencyInjection.IServiceScope` | The scope to resolve the services from. |
 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
+The registered services, which is empty when none is registered.
 
 #### Type Parameters
 
-- `T` - 
+- `T` - The type of service to get.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *scope* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetScopedServices
 
-Get the requested service from the default [IServiceScope](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicescope) provided by Breakdance.
+Gets every service of the specified type from [BreakdanceTestBase.DefaultScope](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#defaultscope), creating the scope if it does not exist.
 
 #### Syntax
 
@@ -448,14 +486,15 @@ public System.Collections.Generic.IEnumerable<T> GetScopedServices<T>() where T 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
+The registered services, which is empty when none is registered.
 
 #### Type Parameters
 
-- `T` - 
+- `T` - The type of service to get.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetService <Badge color="orange">Virtual</Badge>
 
-Get service of type *T* from the System.IServiceProvider.
+Gets a service from the services of [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -466,15 +505,15 @@ public virtual T GetService<T>() where T : class
 #### Returns
 
 Type: `T`
-A service object of type *T*.
+The service, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when none is registered or [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) has not been built.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetServices <Badge color="orange">Virtual</Badge>
 
-Get an enumeration of services of type *T* from the System.IServiceProvider.
+Gets every service of the specified type from the services of [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost).
 
 #### Syntax
 
@@ -485,11 +524,11 @@ public virtual System.Collections.Generic.IEnumerable<T> GetServices<T>() where 
 #### Returns
 
 Type: `System.Collections.Generic.IEnumerable<T>`
-An enumeration of services of type *T*.
+The registered services, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) has not been built.
 
 #### Type Parameters
 
-- `T` - The type of service object to get.
+- `T` - The type of service to get.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
 
@@ -542,8 +581,8 @@ Type: `bool`
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResetTestHostBuilder
 
-Resets the test host by disposing of the current TestHost and initializing a new default TestHostBuilder.
-            This prepares the environment for a fresh test setup.
+Disposes [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) and replaces [BreakdanceTestBase.TestHostBuilder](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhostbuilder) with a new default builder, so the next
+setup method builds a fresh host.
 
 #### Syntax
 
@@ -553,7 +592,7 @@ public void ResetTestHostBuilder()
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetClaimsPrincipalSelectorToThreadPrincipal
 
-Sets the [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to the [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal).
+Sets [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to return [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal).
 
 #### Syntax
 
@@ -563,11 +602,12 @@ public static void SetClaimsPrincipalSelectorToThreadPrincipal()
 
 #### Remarks
 
-This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetClaimsPrincipalSelectorToThreadPrincipal
 
-Sets the [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to the [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) and sets the latter to a new ClaimsIdentity with the specified claims.
+Sets [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to return [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal), and sets
+[CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) to a new principal with the specified claims.
 
 #### Syntax
 
@@ -579,18 +619,29 @@ public static void SetClaimsPrincipalSelectorToThreadPrincipal(System.Collection
 
 | Name | Type | Description |
 |------|------|-------------|
-| `claims` | `System.Collections.Generic.List<System.Security.Claims.Claim>` | The Claims to set for the test run. |
-| `authenticationType` | `string` | If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests". |
-| `nameType` | `string` | The ClaimType to specify for the Name claim. Defaults to [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
-| `roleType` | `string` | The ClaimType to specify for Role claims. Defaults to [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
+| `claims` | `System.Collections.Generic.List<System.Security.Claims.Claim>` | The claims of the principal's identity. |
+| `authenticationType` | `string` | The authentication type of the identity. The default is `BreakdanceTests`. |
+| `nameType` | `string` | The claim type that holds the identity's name. The default is [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
+| `roleType` | `string` | The claim type that holds the identity's roles. The default is [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
+
+#### Examples
+
+```csharp
+BreakdanceTestBase.SetClaimsPrincipalSelectorToThreadPrincipal(new List<Claim>
+{
+    new(ClaimTypes.NameIdentifier, "user@example.com"),
+    new(ClaimTypes.Role, "Administrator"),
+});
+```
 
 #### Remarks
 
-This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetClaimsPrincipalSelectorToThreadPrincipal
 
-Sets the [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to the [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) and sets the latter to a new ClaimsIdentity with the specified claim.
+Sets [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to return [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal), and sets
+[CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) to a new principal with the specified claim.
 
 #### Syntax
 
@@ -602,18 +653,18 @@ public static void SetClaimsPrincipalSelectorToThreadPrincipal(System.Security.C
 
 | Name | Type | Description |
 |------|------|-------------|
-| `claim` | `System.Security.Claims.Claim` | The Claims to set for the test run. |
-| `authenticationType` | `string` | If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests". |
-| `nameType` | `string` | The ClaimType to specify for the Name claim. Defaults to [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
-| `roleType` | `string` | The ClaimType to specify for Role claims. Defaults to [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
+| `claim` | `System.Security.Claims.Claim` | The only claim of the principal's identity. |
+| `authenticationType` | `string` | The authentication type of the identity. The default is `BreakdanceTests`. |
+| `nameType` | `string` | The claim type that holds the identity's name. The default is [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
+| `roleType` | `string` | The claim type that holds the identity's roles. The default is [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
 
 #### Remarks
 
-This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetThreadPrincipal
 
-Sets the [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to a new ClaimsIdentity with the specified claims.
+Sets [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) to a new principal with the specified claims.
 
 #### Syntax
 
@@ -625,18 +676,18 @@ public static void SetThreadPrincipal(System.Collections.Generic.List<System.Sec
 
 | Name | Type | Description |
 |------|------|-------------|
-| `claims` | `System.Collections.Generic.List<System.Security.Claims.Claim>` | The Claims to set for the test run. |
-| `authenticationType` | `string` | If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests". |
-| `nameType` | `string` | The ClaimType to specify for the Name claim. Defaults to [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
-| `roleType` | `string` | The ClaimType to specify for Role claims. Defaults to [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
+| `claims` | `System.Collections.Generic.List<System.Security.Claims.Claim>` | The claims of the principal's identity. |
+| `authenticationType` | `string` | The authentication type of the identity. The default is `BreakdanceTests`. |
+| `nameType` | `string` | The claim type that holds the identity's name. The default is [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
+| `roleType` | `string` | The claim type that holds the identity's roles. The default is [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
 
 #### Remarks
 
-This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SetThreadPrincipal
 
-Sets the [ClaimsPrincipalSelector](https://learn.microsoft.com/dotnet/api/system.security.claims.claimsprincipal.claimsprincipalselector) to a new ClaimsIdentity with the specified claim.
+Sets [CurrentPrincipal](https://learn.microsoft.com/dotnet/api/system.threading.thread.currentprincipal) to a new principal with the specified claim.
 
 #### Syntax
 
@@ -648,18 +699,18 @@ public static void SetThreadPrincipal(System.Security.Claims.Claim claim, string
 
 | Name | Type | Description |
 |------|------|-------------|
-| `claim` | `System.Security.Claims.Claim` | The Claims to set for the test run. |
-| `authenticationType` | `string` | If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests". |
-| `nameType` | `string` | The ClaimType to specify for the Name claim. Defaults to [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
-| `roleType` | `string` | The ClaimType to specify for Role claims. Defaults to [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
+| `claim` | `System.Security.Claims.Claim` | The only claim of the principal's identity. |
+| `authenticationType` | `string` | The authentication type of the identity. The default is `BreakdanceTests`. |
+| `nameType` | `string` | The claim type that holds the identity's name. The default is [NameIdentifier](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.nameidentifier). |
+| `roleType` | `string` | The claim type that holds the identity's roles. The default is [Role](https://learn.microsoft.com/dotnet/api/system.security.claims.claimtypes.role). |
 
 #### Remarks
 
-This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetup <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to setup the environment.
+Sets up the environment before each test by calling [BreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testsetupasync) synchronously.
 
 #### Syntax
 
@@ -669,14 +720,12 @@ public virtual void TestSetup()
 
 #### Remarks
 
-With MSTest, use [TestInitialize].
-            With NUnit, use [Setup].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.TestSetupAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testsetupasync) synchronously.
+Call it from an MSTest `[TestInitialize]` or NUnit `[SetUp]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestSetupAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to setup the environment asynchronously.
+Asynchronously sets up the environment before each test, building [BreakdanceTestBase.TestHost](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testhost) if it has not been built.
 
 #### Syntax
 
@@ -687,16 +736,16 @@ public virtual System.Threading.Tasks.Task TestSetupAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [TestInitialize] with async Task return type.
-            With NUnit, use [Setup] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[TestInitialize]` or NUnit `[SetUp]` method that returns `Task`. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDown <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to clean up the environment.
+Cleans up the environment after each test by calling [BreakdanceTestBase.TestTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testteardownasync) synchronously.
 
 #### Syntax
 
@@ -706,14 +755,12 @@ public virtual void TestTearDown()
 
 #### Remarks
 
-With MSTest, use [TestCleanup].
-            With NUnit, use [TearDown].
-            With xUnit, good luck: https://xunit.net/docs/shared-context
-            This method calls [BreakdanceTestBase.TestTearDownAsync](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase#testteardownasync) synchronously.
+Call it from an MSTest `[TestCleanup]` or NUnit `[TearDown]` method. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestTearDownAsync <Badge color="orange">Virtual</Badge>
 
-Method used by test classes to clean up the environment asynchronously.
+Asynchronously cleans up the environment after each test. The base implementation does nothing.
 
 #### Syntax
 
@@ -724,12 +771,12 @@ public virtual System.Threading.Tasks.Task TestTearDownAsync()
 #### Returns
 
 Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous operation.
 
 #### Remarks
 
-With MSTest, use [TestCleanup] with async Task return type.
-            With NUnit, use [TearDown] with async Task return type.
-            With xUnit, good luck: https://xunit.net/docs/shared-context
+Call it from an MSTest `[TestCleanup]` or NUnit `[TearDown]` method that returns `Task`. For xUnit, see
+[Shared Context between Tests](https://xunit.net/docs/shared-context).
 
 ### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
 

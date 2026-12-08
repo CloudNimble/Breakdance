@@ -1,0 +1,121 @@
+---
+title: NavigateToComponent
+description: "Represents a probe component that calls [NavigateTo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.navigateto) dur..."
+icon: file-brackets-curly
+keywords: ['NavigateToComponent', 'CloudNimble.Breakdance.Blazor.Components.NavigateToComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.NavigateToComponent
+```
+
+## Summary
+
+Represents a probe component that calls [NavigateTo](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager.navigateto) during initialization,
+so component vendors can verify enhanced navigation against a full-page load.
+
+## Examples
+
+```csharp
+TestSetup();
+Render<NavigateToComponent>(p => p.Add(c => c.ForceLoad, true));
+LastNavigation.Options.ForceLoad.Should().BeTrue();
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public NavigateToComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ForceLoad
+
+Gets or sets a value that indicates whether the navigation bypasses enhanced navigation and forces a full-page load.
+
+#### Syntax
+
+```csharp
+public bool ForceLoad { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to force a full-page load; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HistoryEntryState
+
+Gets or sets the state stored on the history entry for the navigation.
+
+#### Syntax
+
+```csharp
+public string HistoryEntryState { get; set; }
+```
+
+#### Property Value
+
+Type: `string?`
+The history entry state, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for none. The default is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Navigation
+
+Gets or sets the navigation manager used to navigate.
+
+#### Syntax
+
+```csharp
+public Microsoft.AspNetCore.Components.NavigationManager Navigation { get; set; }
+```
+
+#### Property Value
+
+Type: `Microsoft.AspNetCore.Components.NavigationManager`
+The injected [NavigationManager](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.navigationmanager).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReplaceHistoryEntry
+
+Gets or sets a value that indicates whether the navigation replaces the current history entry instead of adding one.
+
+#### Syntax
+
+```csharp
+public bool ReplaceHistoryEntry { get; set; }
+```
+
+#### Property Value
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to replace the current entry; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Uri
+
+Gets or sets the destination URI.
+
+#### Syntax
+
+```csharp
+public string Uri { get; set; }
+```
+
+#### Property Value
+
+Type: `string`
+The URI to navigate to. The default is [NavigateToComponent.DefaultUri](/api-reference/CloudNimble/Breakdance/Blazor/Components/NavigateToComponent#defaulturi).
+

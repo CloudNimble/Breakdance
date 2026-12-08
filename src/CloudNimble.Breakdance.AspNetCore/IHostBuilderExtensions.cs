@@ -6,23 +6,28 @@ namespace Microsoft.Extensions.Hosting
 {
 
     /// <summary>
-    /// Extension methods for <see cref="IHostBuilder"/> to enable seamless migration from
-    /// IWebHostBuilder-based testing to IHostBuilder-based testing in Breakdance.
+    /// Provides the web-specific <c>Configure</c> and <c>UseStartup</c> methods on <see cref="IHostBuilder"/>, so tests written against
+    /// <see cref="IWebHostBuilder"/> move to the generic host unchanged. This class cannot be inherited.
     /// </summary>
     /// <remarks>
-    /// Note: ConfigureServices(Action&lt;IServiceCollection&gt;) is already provided by Microsoft.Extensions.Hosting.HostingHostBuilderExtensions.
-    /// These extension methods add Configure() and UseStartup&lt;T&gt;() which are web-specific and not available on IHostBuilder by default.
+    /// <c>ConfigureServices</c> is not repeated here; <see cref="HostingHostBuilderExtensions"/> already provides it.
     /// </remarks>
     public static class BreakdanceHostBuilderExtensions
     {
 
         /// <summary>
-        /// Configures the application request pipeline for the web host.
-        /// This is a convenience wrapper around ConfigureWebHost for Breakdance test scenarios.
+        /// Configures the request pipeline of the web host by calling <c>IWebHostBuilder.Configure</c> inside <c>ConfigureWebHost</c>.
         /// </summary>
-        /// <param name="builder">The <see cref="IHostBuilder"/> to configure.</param>
-        /// <param name="configure">The delegate to configure the <see cref="IApplicationBuilder"/>.</param>
-        /// <returns>The <see cref="IHostBuilder"/> for chaining.</returns>
+        /// <param name="builder">The host builder to configure.</param>
+        /// <param name="configure">A delegate that configures the request pipeline on the <see cref="IApplicationBuilder"/>.</param>
+        /// <returns>
+        /// The same <paramref name="builder"/>, so calls can be chained.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="builder"/> is <see langword="null"/>.
+        /// -or-
+        /// <paramref name="configure"/> is <see langword="null"/>.
+        /// </exception>
         public static IHostBuilder Configure(this IHostBuilder builder, Action<IApplicationBuilder> configure)
         {
             if (builder == null) throw new ArgumentNullException(nameof(builder));
@@ -32,12 +37,16 @@ namespace Microsoft.Extensions.Hosting
         }
 
         /// <summary>
-        /// Specifies the startup type to be used by the web host.
-        /// This is a convenience wrapper around ConfigureWebHost for Breakdance test scenarios.
+        /// Registers the startup class of the web host by calling <c>UseStartup</c> inside <c>ConfigureWebHost</c>.
         /// </summary>
-        /// <typeparam name="TStartup">The startup type.</typeparam>
-        /// <param name="builder">The <see cref="IHostBuilder"/> to configure.</param>
-        /// <returns>The <see cref="IHostBuilder"/> for chaining.</returns>
+        /// <typeparam name="TStartup">The startup class whose <c>ConfigureServices</c> and <c>Configure</c> methods configure the web host.</typeparam>
+        /// <param name="builder">The host builder to configure.</param>
+        /// <returns>
+        /// The same <paramref name="builder"/>, so calls can be chained.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="builder"/> is <see langword="null"/>.
+        /// </exception>
         public static IHostBuilder UseStartup<TStartup>(this IHostBuilder builder) where TStartup : class
         {
             if (builder == null) throw new ArgumentNullException(nameof(builder));

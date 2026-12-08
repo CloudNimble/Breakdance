@@ -1,13 +1,14 @@
 ---
 title: MethodInfo
-description: "Extension methods for MethodInfo from System.Runtime"
-icon: file-brackets-curly
-keywords: ['MethodInfo', 'System.Reflection.MethodInfo', 'System.Reflection', 'error']
+description: "Extension methods for MethodInfo from System.Private.CoreLib"
+icon: shapes
+tag: "ABSTRACT"
+keywords: ['MethodInfo', 'System.Reflection.MethodInfo', 'System.Reflection', 'class']
 ---
 
 ## Definition
 
-**Assembly:** System.Runtime.dll
+**Assembly:** System.Private.CoreLib.dll
 
 **Namespace:** System.Reflection
 
@@ -19,7 +20,7 @@ System.Reflection.MethodInfo
 
 ## Summary
 
-This type is defined in System.Runtime.
+This type is defined in System.Private.CoreLib.
 
 ## Remarks
 
@@ -31,6 +32,8 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/system.refl
 
 <Note>Extension method from `System.Reflection.Breakdance_Assemblies_MethodBaseExtensions`</Note>
 
+Determines whether a method is protected and can be called from a derived type.
+
 #### Syntax
 
 ```csharp
@@ -41,10 +44,18 @@ public static bool IsProtected(System.Reflection.MethodInfo info, System.Type ty
 
 | Name | Type | Description |
 |------|------|-------------|
-| `info` | `System.Reflection.MethodInfo` | - |
-| `type` | `System.Type` | - |
+| `info` | `System.Reflection.MethodInfo` | The method to check. |
+| `type` | `System.Type` | The type that declares the method. |
 
 #### Returns
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the method is `protected`, `protected internal`, or `private protected` and
+*type* is not a sealed class; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *info* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

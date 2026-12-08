@@ -1,6 +1,6 @@
 ---
 title: BreakdanceMSTestBase
-description: "A base class for testing that provides an MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTest..."
+description: "Provides a base for MSTest test classes that exposes the MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/B..."
 icon: file-brackets-curly
 keywords: ['BreakdanceMSTestBase', 'CloudNimble.Breakdance.Extensions.MSTest2.BreakdanceMSTestBase', 'CloudNimble.Breakdance.Extensions.MSTest2', 'class', 'CloudNimble.Breakdance.Assemblies.BreakdanceTestBase']
 ---
@@ -21,7 +21,45 @@ CloudNimble.Breakdance.Extensions.MSTest2.BreakdanceMSTestBase
 
 ## Summary
 
-A base class for testing that provides an MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext).
+Provides a base for MSTest test classes that exposes the MSTest [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext).
+
+## Usage
+
+<Warning>
+  `BreakdanceMSTestBase` is obsolete ([BREAK7001](/guides/analyzers#break7001)). Derive from
+  `BreakdanceTestBase` and use the generated `CurrentTestContext` instead.
+</Warning>
+
+The BREAK7001 code fix derives the class from `BreakdanceTestBase`, replaces reads of the inherited `TestContext` with
+`CurrentTestContext` across the project, and fixes the `using` directives:
+
+```csharp
+// Before
+using CloudNimble.Breakdance.Extensions.MSTest2;
+
+public class OrdersTests : BreakdanceMSTestBase
+{
+    public void Read() => TestContext.WriteLine(TestContext.TestName);
+}
+
+// After
+using CloudNimble.Breakdance.Assemblies;
+
+public class OrdersTests : BreakdanceTestBase
+{
+    public void Read() => CurrentTestContext.WriteLine(CurrentTestContext.TestName);
+}
+```
+
+`dotnet breakdance upgrade` applies the fix to the whole solution and replaces the package.
+
+## Remarks
+
+This API is obsolete. Use [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) and the generated `CurrentTestContext` instead.
+Breakdance's analyzer reports a use as BREAK7001. Breakdance generates `CurrentTestContext` in every test project,
+typed to its test framework, so any class can reach the current test's context without this base class. The code fix
+derives the class from [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) and replaces uses of [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext) with
+`CurrentTestContext`; `dotnet breakdance upgrade` applies it to a whole solution.
 
 ## Constructors
 
@@ -37,7 +75,7 @@ public BreakdanceMSTestBase()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TestContext
 
-The [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext) populated by MSTest during test execution.
+Gets or sets the context of the current test.
 
 #### Syntax
 
@@ -48,4 +86,5 @@ public Microsoft.VisualStudio.TestTools.UnitTesting.TestContext TestContext { ge
 #### Property Value
 
 Type: `Microsoft.VisualStudio.TestTools.UnitTesting.TestContext`
+The [BreakdanceMSTestBase.TestContext](/api-reference/CloudNimble/Breakdance/Extensions/MSTest2/BreakdanceMSTestBase#testcontext) that MSTest sets during test execution.
 

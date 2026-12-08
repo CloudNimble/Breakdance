@@ -1,4 +1,5 @@
 ﻿using CloudNimble.EasyAF.Core;
+using System;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -6,21 +7,34 @@ namespace Microsoft.VisualStudio.TestTools.UnitTesting
 {
 
     /// <summary>
-    /// Contains methods to extend <see cref="TestContext"/>.
+    /// Provides methods that extend <see cref="TestContext"/>. This class cannot be inherited.
     /// </summary>
     public static class Breakdance_MsTest2_TestContextExtensions
     {
 
         /// <summary>
-        /// Attempts to unwrap the <see cref="HttpResponseMessage.Content"/> and log it to the <paramref name="testContext"/> if possible.
+        /// Asynchronously reads the <see cref="HttpResponseMessage.Content"/> of a response, when there is any, and writes it to
+        /// the test context.
         /// </summary>
-        /// <param name="testContext"></param>
-        /// <param name="message"></param>
-        /// <param name="nullIsExpected">Specifies whether the <see cref="HttpResponseMessage.Content"/> in <paramref name="message"/> is expected to be null.</param>
+        /// <param name="testContext">The context of the current test, which receives the content.</param>
+        /// <param name="message">The response whose content is logged.</param>
+        /// <param name="nullIsExpected"><see langword="true"/> if the <see cref="HttpResponseMessage.Content"/> of <paramref name="message"/> is expected to be <see langword="null"/>; otherwise, <see langword="false"/>. The default is <see langword="false"/>.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the response content, or an empty string when the content is
+        /// <see langword="null"/>.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="testContext"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
         /// <remarks>
-        /// This exists in order to safely allow the tests to continue in the absence of correct content. This is because the tests should log 
-        /// the response content BEFORE failing the test for an incorrect <see cref="HttpResponseMessage.StatusCode"/>.
+        /// <para>
+        /// This API is obsolete. Breakdance generates this method, with the same signature, in every test project. Remove the
+        /// Breakdance.Extensions.MSTest2 package with <c>dotnet breakdance upgrade</c>; calls compile unchanged once it is gone.
+        /// </para>
+        /// <para>
+        /// The method lets a test continue when the content is missing, so the test can log the response content before it
+        /// fails for an incorrect <see cref="HttpResponseMessage.StatusCode"/>.
+        /// </para>
         /// </remarks>
+        [Obsolete("Breakdance generates this method in every test project. Remove the Breakdance.Extensions.MSTest2 package with 'dotnet breakdance upgrade'.")]
         public static async Task<string> LogAndReturnMessageContentAsync(this TestContext testContext, HttpResponseMessage message, bool nullIsExpected = false)
         {
             Ensure.ArgumentNotNull(testContext, nameof(testContext));
@@ -28,7 +42,7 @@ namespace Microsoft.VisualStudio.TestTools.UnitTesting
 
             if (message.Content != null)
             {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 var content = await message.Content.ReadAsStringAsync(testContext.CancellationToken).ConfigureAwait(false);
 #else
                 var content = await message.Content.ReadAsStringAsync().ConfigureAwait(false);

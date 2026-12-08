@@ -2,156 +2,114 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 
 namespace CloudNimble.Breakdance.Assemblies
 {
+
     /// <summary>
-    /// This class represents the live NON public INTERNAL object in the system
+    /// Provides access to the non-public fields, properties, and methods of an object, so tests can reach members they could
+    /// not otherwise call.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var widget = new PrivateObject(new Widget());
+    /// widget.SetField("_count", 3);
+    /// var total = (int)widget.Invoke("CalculateTotal");
+    /// </code>
+    /// </example>
     /// <remarks>
-    /// This type originally lived in Microsoft.VisualStudio.TestTools.UnitTesting but was removed from V2.
+    /// This type originally shipped in <c>Microsoft.VisualStudio.TestTools.UnitTesting</c> and was removed from MSTest V2.
+    /// Use <see cref="PrivateType"/> for static members.
     /// </remarks>
     public class PrivateObject
     {
-        // bind everything
+
+        #region Fields
+
+        /// <summary>
+        /// Specifies the binding flags that find public and non-public instance members.
+        /// </summary>
         private const BindingFlags BindToEveryThing = BindingFlags.Default | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
 
-        private static BindingFlags constructorFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.CreateInstance | BindingFlags.NonPublic;
-
-        private object target;     // automatically initialized to null
-        private Type originalType; // automatically initialized to null
-
-        private Dictionary<string, LinkedList<MethodInfo>> methodCache; // automatically initialized to null
+        /// <summary>
+        /// Specifies the binding flags that find public and non-public instance constructors.
+        /// </summary>
+        private const BindingFlags ConstructorFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.CreateInstance | BindingFlags.NonPublic;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that contains
-        /// the already existing object of the private class
+        /// Represents the generic methods of <see cref="originalType"/>, or <see langword="null"/> until they are first needed.
         /// </summary>
-        /// <param name="obj"> object that serves as starting point to reach the private members</param>
-        /// <param name="memberToAccess">the derefrencing string using . that points to the object to be retrived as in m_X.m_Y.m_Z</param>
-        public PrivateObject(object obj, string memberToAccess)
+        private GenericMethodLookup genericMethods;
+
+        /// <summary>
+        /// Represents the type whose members are reached.
+        /// </summary>
+        private Type originalType;
+
+        /// <summary>
+        /// Represents the wrapped object.
+        /// </summary>
+        private object target;
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>
+        /// Gets the type whose members are reached.
+        /// </summary>
+        /// <value>
+        /// The type of the wrapped object, or the type passed to the constructor as a <see cref="PrivateType"/>.
+        /// </value>
+        public Type RealType => originalType;
+
+        /// <summary>
+        /// Gets or sets the wrapped object.
+        /// </summary>
+        /// <value>
+        /// The wrapped object. Setting it also sets <see cref="RealType"/> to the new object's type.
+        /// </value>
+        /// <exception cref="ArgumentNullException">The value being set is <see langword="null"/>.</exception>
+        public object Target
         {
-#pragma warning disable CA1062 // Validate arguments of public methods
-            ValidateAccessString(memberToAccess);
-#pragma warning restore CA1062 // Validate arguments of public methods
+            get => target;
 
-            PrivateObject temp = obj as PrivateObject;
-            temp ??= new PrivateObject(obj);
-
-            // Split The access string
-            var arr = memberToAccess.Split(new char[] { '.' });
-
-            for (var i = 0; i < arr.Length; i++)
+            set
             {
-                object next = temp.InvokeHelper(arr[i], BindToEveryThing | BindingFlags.Instance | BindingFlags.GetField | BindingFlags.GetProperty, null, CultureInfo.InvariantCulture);
-                temp = new PrivateObject(next);
+                Ensure.ArgumentNotNull(value, nameof(value));
+
+                target = value;
+                originalType = value.GetType();
+                genericMethods = null;
             }
-
-            target = temp.target;
-            originalType = temp.originalType;
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the
-        /// specified type.
-        /// </summary>
-        /// <param name="assemblyName">Name of the assembly</param>
-        /// <param name="typeName">fully qualified name</param>
-        /// <param name="args">Argmenets to pass to the constructor</param>
-        public PrivateObject(string assemblyName, string typeName, params object[] args)
-            : this(assemblyName, typeName, null, args)
-        {
-        }
+        #endregion
+
+        #region Constructors
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the
-        /// specified type.
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the specified object.
         /// </summary>
-        /// <param name="assemblyName">Name of the assembly</param>
-        /// <param name="typeName">fully qualified name</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the constructor to get</param>
-        /// <param name="args">Arguments to pass to the constructor</param>
-        public PrivateObject(string assemblyName, string typeName, Type[] parameterTypes, object[] args)
-            : this(Type.GetType(string.Format(CultureInfo.InvariantCulture, "{0}, {1}", typeName, assemblyName), false), parameterTypes, args)
-        {
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the
-        /// specified type.
-        /// </summary>
-        /// <param name="type">type of the object to create</param>
-        /// <param name="args">Arguments to pass to the constructor</param>
-        public PrivateObject(Type type, params object[] args)
-            : this(type, null, args)
-        {
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the
-        /// specified type.
-        /// </summary>
-        /// <param name="type">type of the object to create</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the constructor to get</param>
-        /// <param name="args">Arguments to pass to the constructor</param>
-        public PrivateObject(Type type, Type[] parameterTypes, object[] args)
-        {
-            Ensure.ArgumentNotNull(type, nameof(type));
-
-            object o;
-            if (parameterTypes != null)
-            {
-                ConstructorInfo ci = type.GetConstructor(BindToEveryThing, null, parameterTypes, null);
-                if (ci == null)
-                {
-                    throw new ArgumentException("The constructor with the specified signature could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.");
-                }
-
-                try
-                {
-                    o = ci.Invoke(args);
-                }
-                catch (TargetInvocationException e)
-                {
-                    Debug.Assert(e.InnerException != null, "Inner exception should not be null.");
-                    if (e.InnerException != null)
-                    {
-                        throw e.InnerException;
-                    }
-
-                    throw;
-                }
-            }
-            else
-            {
-                o = Activator.CreateInstance(type, constructorFlags, null, args, null);
-            }
-
-            ConstructFrom(o);
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps
-        /// the given object.
-        /// </summary>
-        /// <param name="obj">object to wrap</param>
+        /// <param name="obj">The object to wrap.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="obj"/> is <see langword="null"/>.</exception>
         public PrivateObject(object obj)
         {
             Ensure.ArgumentNotNull(obj, nameof(obj));
 
-            ConstructFrom(obj);
+            target = obj;
+            originalType = obj.GetType();
         }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps
-        /// the given object.
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the specified object and reaches its
+        /// members through the specified type.
         /// </summary>
-        /// <param name="obj">object to wrap</param>
-        /// <param name="type">PrivateType object</param>
+        /// <param name="obj">The object to wrap.</param>
+        /// <param name="type">The type whose members are reached, such as a base type that declares private members.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="type"/> is <see langword="null"/>.</exception>
         public PrivateObject(object obj, PrivateType type)
         {
             Ensure.ArgumentNotNull(type, nameof(type));
@@ -161,525 +119,574 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Gets or sets the target
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps the object reached by following a path
+        /// of fields and properties from the specified object.
         /// </summary>
-        public object Target
+        /// <param name="obj">The object, or <see cref="PrivateObject"/>, that the path starts from.</param>
+        /// <param name="memberToAccess">The field and property names to follow, separated by periods, such as <c>m_X.m_Y.m_Z</c>.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="memberToAccess"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="memberToAccess"/> is empty, or one of its names is empty or contains white space.</exception>
+        public PrivateObject(object obj, string memberToAccess)
         {
-            get
+            Ensure.ArgumentNotNull(memberToAccess, nameof(memberToAccess));
+            ValidateAccessString(memberToAccess);
+
+            var current = obj as PrivateObject ?? new PrivateObject(obj);
+            foreach (var member in memberToAccess.Split('.'))
             {
-                return target;
+                var next = current.InvokeHelper(member, BindToEveryThing | BindingFlags.GetField | BindingFlags.GetProperty, null, CultureInfo.InvariantCulture);
+                current = new PrivateObject(next);
             }
 
-            set
-            {
-                Ensure.ArgumentNotNull(value, nameof(value));
-
-                target = value;
-                originalType = value.GetType();
-            }
+            target = current.target;
+            originalType = current.originalType;
         }
 
         /// <summary>
-        /// Gets the type of underlying object
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps a new instance of the type with the
+        /// specified name, created with the constructor that matches the arguments.
         /// </summary>
-        public Type RealType
+        /// <param name="assemblyName">The name of the assembly that declares the type.</param>
+        /// <param name="typeName">The full name of the type.</param>
+        /// <param name="args">An array that contains the arguments to pass to the constructor.</param>
+        public PrivateObject(string assemblyName, string typeName, params object[] args)
+            : this(assemblyName, typeName, null, args)
         {
-            get
-            {
-                return originalType;
-            }
-        }
-
-        private Dictionary<string, LinkedList<MethodInfo>> GenericMethodCache
-        {
-            get
-            {
-                if (methodCache == null)
-                {
-                    BuildGenericMethodCacheForType(originalType);
-                }
-
-                Debug.Assert(methodCache != null, "Invalid method cache for type.");
-
-                return methodCache;
-            }
         }
 
         /// <summary>
-        /// returns the hash code of the target object
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps a new instance of the type with the
+        /// specified name, created with the constructor that has the specified parameter types.
         /// </summary>
-        /// <returns>int representing hashcode of the target object</returns>
-        public override int GetHashCode()
+        /// <param name="assemblyName">The name of the assembly that declares the type.</param>
+        /// <param name="typeName">The full name of the type.</param>
+        /// <param name="parameterTypes">An array that contains the types of the constructor's parameters, in order, or <see langword="null"/> to match the constructor by its arguments.</param>
+        /// <param name="args">An array that contains the arguments to pass to the constructor.</param>
+        public PrivateObject(string assemblyName, string typeName, Type[] parameterTypes, object[] args)
+            : this(Type.GetType($"{typeName}, {assemblyName}", false), parameterTypes, args)
         {
-            Debug.Assert(target != null, "target should not be null.");
-            return target.GetHashCode();
         }
 
         /// <summary>
-        /// Equals
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps a new instance of the specified type,
+        /// created with the constructor that matches the arguments.
         /// </summary>
-        /// <param name="obj">Object with whom to compare</param>
-        /// <returns>returns true if the objects are equal.</returns>
+        /// <param name="type">The type of the object to create.</param>
+        /// <param name="args">An array that contains the arguments to pass to the constructor.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="type"/> is <see langword="null"/>.</exception>
+        public PrivateObject(Type type, params object[] args)
+            : this(type, null, args)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PrivateObject"/> class that wraps a new instance of the specified type,
+        /// created with the constructor that has the specified parameter types.
+        /// </summary>
+        /// <param name="type">The type of the object to create.</param>
+        /// <param name="parameterTypes">An array that contains the types of the constructor's parameters, in order, or <see langword="null"/> to match the constructor by its arguments.</param>
+        /// <param name="args">An array that contains the arguments to pass to the constructor.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="type"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">No constructor of <paramref name="type"/> has the parameter types in <paramref name="parameterTypes"/>.</exception>
+        public PrivateObject(Type type, Type[] parameterTypes, object[] args)
+        {
+            Ensure.ArgumentNotNull(type, nameof(type));
+
+            var constructor = parameterTypes is null
+                ? null
+                : type.GetConstructor(BindToEveryThing, null, parameterTypes, null)
+                    ?? throw new ArgumentException("The constructor with the specified signature could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.");
+
+            try
+            {
+                target = constructor is null ? Activator.CreateInstance(type, ConstructorFlags, null, args, null) : constructor.Invoke(args);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                throw e.InnerException;
+            }
+
+            originalType = target.GetType();
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        /// <summary>
+        /// Determines whether the specified object is a <see cref="PrivateObject"/> that wraps an equal object.
+        /// </summary>
+        /// <param name="obj">The object to compare with the current instance.</param>
+        /// <returns>
+        /// <see langword="true"/> if <paramref name="obj"/> is this instance or a <see cref="PrivateObject"/> whose wrapped object
+        /// equals <see cref="Target"/>; otherwise, <see langword="false"/>.
+        /// </returns>
         public override bool Equals(object obj)
         {
-            if (this != obj)
+            if (ReferenceEquals(this, obj))
             {
-                Debug.Assert(target != null, "target should not be null.");
-                if (typeof(PrivateObject) == obj?.GetType())
-                {
-                    return target.Equals(((PrivateObject)obj).target);
-                }
-                else
-                {
-                    return false;
-                }
+                return true;
             }
 
-            return true;
+            // Only the exact type is compared, so an instance of a derived type is never equal.
+            return obj?.GetType() == typeof(PrivateObject) && target.Equals(((PrivateObject)obj).target);
         }
 
         /// <summary>
-        /// Invokes the specified method
+        /// Gets an element of an array held in a field or property of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, params object[] args)
-        {
-            return Invoke(name, null, args, CultureInfo.InvariantCulture);
-        }
+        /// <param name="name">The name of the field or property that holds the array.</param>
+        /// <param name="indices">An array that contains the zero-based index of the element in each dimension.</param>
+        /// <returns>
+        /// The element at the specified indices.
+        /// </returns>
+        public object GetArrayElement(string name, params int[] indices) => GetArrayElement(name, BindToEveryThing, indices);
 
         /// <summary>
-        /// Invokes the specified method
+        /// Gets an element of an array held in a field or property of the wrapped object, searched for with the specified binding
+        /// flags.
         /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, Type[] parameterTypes, object[] args)
-        {
-            return Invoke(name, parameterTypes, args, CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="typeArguments">An array of types corresponding to the types of the generic arguments.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, Type[] parameterTypes, object[] args, Type[] typeArguments)
-        {
-            return Invoke(name, BindToEveryThing, parameterTypes, args, CultureInfo.InvariantCulture, typeArguments);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="culture">Culture info</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, object[] args, CultureInfo culture)
-        {
-            return Invoke(name, null, args, culture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="culture">Culture info</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, Type[] parameterTypes, object[] args, CultureInfo culture)
-        {
-            return Invoke(name, BindToEveryThing, parameterTypes, args, culture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, BindingFlags bindingFlags, params object[] args)
-        {
-            return Invoke(name, bindingFlags, null, args, CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args)
-        {
-            return Invoke(name, bindingFlags, parameterTypes, args, CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="culture">Culture info</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, BindingFlags bindingFlags, object[] args, CultureInfo culture)
-        {
-            return Invoke(name, bindingFlags, null, args, culture);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="culture">Culture info</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args, CultureInfo culture)
-        {
-            return Invoke(name, bindingFlags, parameterTypes, args, culture, null);
-        }
-
-        /// <summary>
-        /// Invokes the specified method
-        /// </summary>
-        /// <param name="name">Name of the method</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the method to get.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <param name="culture">Culture info</param>
-        /// <param name="typeArguments">An array of types corresponding to the types of the generic arguments.</param>
-        /// <returns>Result of method call</returns>
-        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args, CultureInfo culture, Type[] typeArguments)
-        {
-            if (parameterTypes != null)
-            {
-                bindingFlags |= BindToEveryThing | BindingFlags.Instance;
-
-                // Fix up the parameter types
-                MethodInfo member = originalType.GetMethod(name, bindingFlags, null, parameterTypes, null);
-
-                // If the method was not found and type arguments were provided for generic paramaters,
-                // attempt to look up a generic method.
-                if ((member == null) && (typeArguments != null))
-                {
-                    // This method may contain generic parameters...if so, the previous call to
-                    // GetMethod() will fail because it doesn't fully support generic parameters.
-
-                    // Look in the method cache to see if there is a generic method
-                    // on the incoming type that contains the correct signature.
-                    member = GetGenericMethodFromCache(name, parameterTypes, typeArguments, bindingFlags);
-                }
-
-                if (member == null)
-                {
-                    throw new ArgumentException(
-                        string.Format(CultureInfo.CurrentCulture, "The member specified ({0}) could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.", name));
-                }
-
-                try
-                {
-                    if (member.IsGenericMethodDefinition)
-                    {
-                        MethodInfo constructed = member.MakeGenericMethod(typeArguments);
-                        return constructed.Invoke(target, bindingFlags, null, args, culture);
-                    }
-                    else
-                    {
-                        return member.Invoke(target, bindingFlags, null, args, culture);
-                    }
-                }
-                catch (TargetInvocationException e)
-                {
-                    Debug.Assert(e.InnerException != null, "Inner exception should not be null.");
-                    if (e.InnerException != null)
-                    {
-                        throw e.InnerException;
-                    }
-
-                    throw;
-                }
-            }
-            else
-            {
-                return InvokeHelper(name, bindingFlags | BindingFlags.InvokeMethod, args, culture);
-            }
-        }
-
-        /// <summary>
-        /// Gets the array element using array of subsrcipts for each dimension
-        /// </summary>
-        /// <param name="name">Name of the member</param>
-        /// <param name="indices">the indices of array</param>
-        /// <returns>An arrya of elements.</returns>
-        public object GetArrayElement(string name, params int[] indices)
-        {
-            return GetArrayElement(name, BindToEveryThing, indices);
-        }
-
-        /// <summary>
-        /// Sets the array element using array of subsrcipts for each dimension
-        /// </summary>
-        /// <param name="name">Name of the member</param>
-        /// <param name="value">Value to set</param>
-        /// <param name="indices">the indices of array</param>
-        public void SetArrayElement(string name, object value, params int[] indices)
-        {
-            SetArrayElement(name, BindToEveryThing, value, indices);
-        }
-
-        /// <summary>
-        /// Gets the array element using array of subsrcipts for each dimension
-        /// </summary>
-        /// <param name="name">Name of the member</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="indices">the indices of array</param>
-        /// <returns>An arrya of elements.</returns>
+        /// <param name="name">The name of the field or property that holds the array.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="indices">An array that contains the zero-based index of the element in each dimension.</param>
+        /// <returns>
+        /// The element at the specified indices.
+        /// </returns>
         public object GetArrayElement(string name, BindingFlags bindingFlags, params int[] indices)
         {
-            Array arr = (Array)InvokeHelper(name, BindingFlags.GetField | bindingFlags, null, CultureInfo.InvariantCulture);
-            return arr.GetValue(indices);
+            var array = (Array)InvokeHelper(name, BindingFlags.GetField | BindingFlags.GetProperty | bindingFlags, null, CultureInfo.InvariantCulture);
+            return array.GetValue(indices);
         }
 
         /// <summary>
-        /// Sets the array element using array of subsrcipts for each dimension
+        /// Gets the value of a field of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the member</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="value">Value to set</param>
-        /// <param name="indices">the indices of array</param>
-        public void SetArrayElement(string name, BindingFlags bindingFlags, object value, params int[] indices)
-        {
-            Array arr = (Array)InvokeHelper(name, BindingFlags.GetField | bindingFlags, null, CultureInfo.InvariantCulture);
-            arr.SetValue(value, indices);
-        }
+        /// <param name="name">The name of the field.</param>
+        /// <returns>
+        /// The value of the field.
+        /// </returns>
+        public object GetField(string name) => GetField(name, BindToEveryThing);
 
         /// <summary>
-        /// Get the field
+        /// Gets the value of a field of the wrapped object, searched for with the specified binding flags.
         /// </summary>
-        /// <param name="name">Name of the field</param>
-        /// <returns>The field.</returns>
-        public object GetField(string name)
-        {
-            return GetField(name, BindToEveryThing);
-        }
+        /// <param name="name">The name of the field.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <returns>
+        /// The value of the field.
+        /// </returns>
+        public object GetField(string name, BindingFlags bindingFlags) =>
+            InvokeHelper(name, BindingFlags.GetField | bindingFlags, null, CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// Sets the field
+        /// Gets the value of a field or property of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the field</param>
-        /// <param name="value">value to set</param>
-        public void SetField(string name, object value)
-        {
-            SetField(name, BindToEveryThing, value);
-        }
+        /// <param name="name">The name of the field or property.</param>
+        /// <returns>
+        /// The value of the field or property.
+        /// </returns>
+        public object GetFieldOrProperty(string name) => GetFieldOrProperty(name, BindToEveryThing);
 
         /// <summary>
-        /// Gets the field
+        /// Gets the value of a field or property of the wrapped object, searched for with the specified binding flags.
         /// </summary>
-        /// <param name="name">Name of the field</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <returns>The field.</returns>
-        public object GetField(string name, BindingFlags bindingFlags)
-        {
-            return InvokeHelper(name, BindingFlags.GetField | bindingFlags, null, CultureInfo.InvariantCulture);
-        }
+        /// <param name="name">The name of the field or property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <returns>
+        /// The value of the field or property.
+        /// </returns>
+        public object GetFieldOrProperty(string name, BindingFlags bindingFlags) =>
+            InvokeHelper(name, BindingFlags.GetField | BindingFlags.GetProperty | bindingFlags, null, CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// Sets the field
+        /// Returns the hash code of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the field</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="value">value to set</param>
-        public void SetField(string name, BindingFlags bindingFlags, object value)
-        {
-            InvokeHelper(name, BindingFlags.SetField | bindingFlags, new object[] { value }, CultureInfo.InvariantCulture);
-        }
+        /// <returns>
+        /// The hash code of <see cref="Target"/>.
+        /// </returns>
+        public override int GetHashCode() => target.GetHashCode();
 
         /// <summary>
-        /// Get the field or property
+        /// Gets the value of a property or indexer of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the field or property</param>
-        /// <returns>The field or property.</returns>
-        public object GetFieldOrProperty(string name)
-        {
-            return GetFieldOrProperty(name, BindToEveryThing);
-        }
+        /// <param name="name">The name of the property.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value of the property.
+        /// </returns>
+        public object GetProperty(string name, params object[] args) => GetProperty(name, null, args);
 
         /// <summary>
-        /// Sets the field or property
+        /// Gets the value of the property or indexer of the wrapped object that has the specified parameter types.
         /// </summary>
-        /// <param name="name">Name of the field or property</param>
-        /// <param name="value">value to set</param>
-        public void SetFieldOrProperty(string name, object value)
-        {
-            SetFieldOrProperty(name, BindToEveryThing, value);
-        }
+        /// <param name="name">The name of the property.</param>
+        /// <param name="parameterTypes">An array that contains the types of the indexer's parameters, in order, or <see langword="null"/> to find the property by name.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value of the property.
+        /// </returns>
+        public object GetProperty(string name, Type[] parameterTypes, object[] args) => GetProperty(name, BindToEveryThing, parameterTypes, args);
 
         /// <summary>
-        /// Gets the field or property
+        /// Gets the value of a property or indexer of the wrapped object, searched for with the specified binding flags.
         /// </summary>
-        /// <param name="name">Name of the field or property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <returns>The field or property.</returns>
-        public object GetFieldOrProperty(string name, BindingFlags bindingFlags)
-        {
-            return InvokeHelper(name, BindingFlags.GetField | BindingFlags.GetProperty | bindingFlags, null, CultureInfo.InvariantCulture);
-        }
+        /// <param name="name">The name of the property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value of the property.
+        /// </returns>
+        public object GetProperty(string name, BindingFlags bindingFlags, params object[] args) => GetProperty(name, bindingFlags, null, args);
 
         /// <summary>
-        /// Sets the field or property
+        /// Gets the value of the property or indexer of the wrapped object that has the specified parameter types, searched for
+        /// with the specified binding flags.
         /// </summary>
-        /// <param name="name">Name of the field or property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="value">value to set</param>
-        public void SetFieldOrProperty(string name, BindingFlags bindingFlags, object value)
-        {
-            InvokeHelper(name, BindingFlags.SetField | BindingFlags.SetProperty | bindingFlags, new object[] { value }, CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>
-        /// Gets the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>The property.</returns>
-        public object GetProperty(string name, params object[] args)
-        {
-            return GetProperty(name, null, args);
-        }
-
-        /// <summary>
-        /// Gets the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the indexed property.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>The property.</returns>
-        public object GetProperty(string name, Type[] parameterTypes, object[] args)
-        {
-            return GetProperty(name, BindToEveryThing, parameterTypes, args);
-        }
-
-        /// <summary>
-        /// Set the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="value">value to set</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        public void SetProperty(string name, object value, params object[] args)
-        {
-            SetProperty(name, null, value, args);
-        }
-
-        /// <summary>
-        /// Set the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the indexed property.</param>
-        /// <param name="value">value to set</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        public void SetProperty(string name, Type[] parameterTypes, object value, object[] args)
-        {
-            SetProperty(name, BindToEveryThing, value, parameterTypes, args);
-        }
-
-        /// <summary>
-        /// Gets the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>The property.</returns>
-        public object GetProperty(string name, BindingFlags bindingFlags, params object[] args)
-        {
-            return GetProperty(name, bindingFlags, null, args);
-        }
-
-        /// <summary>
-        /// Gets the property
-        /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the indexed property.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        /// <returns>The property.</returns>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="parameterTypes">An array that contains the types of the indexer's parameters, in order, or <see langword="null"/> to find the property by name.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value of the property.
+        /// </returns>
         public object GetProperty(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args)
         {
-            if (parameterTypes != null)
-            {
-                PropertyInfo pi = originalType.GetProperty(name, bindingFlags, null, null, parameterTypes, null);
-                if (pi == null)
-                {
-                    throw new ArgumentException(
-                        string.Format(CultureInfo.CurrentCulture, "The member specified ({0}) could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.", name));
-                }
-
-                return pi.GetValue(target, args);
-            }
-            else
+            if (parameterTypes is null)
             {
                 return InvokeHelper(name, bindingFlags | BindingFlags.GetProperty, args, null);
             }
+
+            var property = originalType.GetProperty(name, bindingFlags, null, null, parameterTypes, null) ?? throw MemberNotFound(name);
+
+            try
+            {
+                return property.GetValue(target, args);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                throw e.InnerException;
+            }
         }
 
         /// <summary>
-        /// Sets the property
+        /// Invokes a method of the wrapped object, selected by name and by the specified arguments.
         /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="value">value to set</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
-        public void SetProperty(string name, BindingFlags bindingFlags, object value, params object[] args)
+        /// <param name="name">The name of the method.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, params object[] args) => Invoke(name, null, args, CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Invokes the method of the wrapped object that has the specified name and parameter types.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, Type[] parameterTypes, object[] args) => Invoke(name, parameterTypes, args, CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Invokes the generic method of the wrapped object that has the specified name and parameter types, constructed with the
+        /// specified type arguments.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="typeArguments">An array that contains the type arguments of a generic method.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, Type[] parameterTypes, object[] args, Type[] typeArguments) =>
+            Invoke(name, BindToEveryThing, parameterTypes, args, CultureInfo.InvariantCulture, typeArguments);
+
+        /// <summary>
+        /// Invokes a method of the wrapped object, selected by name and by the specified arguments, converting the arguments with
+        /// the specified culture.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, object[] args, CultureInfo culture) => Invoke(name, null, args, culture);
+
+        /// <summary>
+        /// Invokes the method of the wrapped object that has the specified name and parameter types, converting the arguments
+        /// with the specified culture.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, Type[] parameterTypes, object[] args, CultureInfo culture) =>
+            Invoke(name, BindToEveryThing, parameterTypes, args, culture);
+
+        /// <summary>
+        /// Invokes a method of the wrapped object, searched for with the specified binding flags and selected by the specified
+        /// arguments.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, BindingFlags bindingFlags, params object[] args) =>
+            Invoke(name, bindingFlags, null, args, CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Invokes the method of the wrapped object that has the specified name and parameter types, searched for with the
+        /// specified binding flags.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args) =>
+            Invoke(name, bindingFlags, parameterTypes, args, CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Invokes a method of the wrapped object, searched for with the specified binding flags and selected by the specified
+        /// arguments, converting the arguments with the specified culture.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, BindingFlags bindingFlags, object[] args, CultureInfo culture) =>
+            Invoke(name, bindingFlags, null, args, culture);
+
+        /// <summary>
+        /// Invokes the method of the wrapped object that has the specified name and parameter types, searched for with the
+        /// specified binding flags, converting the arguments with the specified culture.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args, CultureInfo culture) =>
+            Invoke(name, bindingFlags, parameterTypes, args, culture, null);
+
+        /// <summary>
+        /// Invokes the method of the wrapped object that has the specified name and parameter types, searched for with the
+        /// specified binding flags and constructed with the specified type arguments when it is generic.
+        /// </summary>
+        /// <param name="name">The name of the method.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="parameterTypes">An array that contains the types of the method's parameters, in order, which selects the overload to call.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <param name="typeArguments">An array that contains the type arguments of a generic method.</param>
+        /// <returns>
+        /// The value the method returns, or <see langword="null"/> for a method that returns <see langword="void"/>.
+        /// </returns>
+        public object Invoke(string name, BindingFlags bindingFlags, Type[] parameterTypes, object[] args, CultureInfo culture, Type[] typeArguments)
         {
-            SetProperty(name, bindingFlags, value, null, args);
+            if (parameterTypes is null)
+            {
+                return InvokeHelper(name, bindingFlags | BindingFlags.InvokeMethod, args, culture);
+            }
+
+            bindingFlags |= BindToEveryThing | BindingFlags.Instance;
+
+            var member = originalType.GetMethod(name, bindingFlags, null, parameterTypes, null);
+
+            // Reflection does not find a method whose parameters use its type parameters, so with type arguments the generic
+            // methods of the type are searched for one with the right signature.
+            if (member is null && typeArguments is not null)
+            {
+                genericMethods ??= new GenericMethodLookup(originalType, BindToEveryThing);
+                member = genericMethods.Find(name, parameterTypes, typeArguments, bindingFlags);
+            }
+
+            if (member is null)
+            {
+                throw MemberNotFound(name);
+            }
+
+            try
+            {
+                var method = member.IsGenericMethodDefinition ? member.MakeGenericMethod(typeArguments) : member;
+                return method.Invoke(target, bindingFlags, null, args, culture);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                throw e.InnerException;
+            }
         }
 
         /// <summary>
-        /// Sets the property
+        /// Sets an element of an array held in a field or property of the wrapped object.
         /// </summary>
-        /// <param name="name">Name of the property</param>
-        /// <param name="bindingFlags">A bitmask comprised of one or more <see cref="T:System.Reflection.BindingFlags"/> that specify how the search is conducted.</param>
-        /// <param name="value">value to set</param>
-        /// <param name="parameterTypes">An array of <see cref="T:System.Type"/> objects representing the number, order, and type of the parameters for the indexed property.</param>
-        /// <param name="args">Arguments to pass to the member to invoke.</param>
+        /// <param name="name">The name of the field or property that holds the array.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="indices">An array that contains the zero-based index of the element in each dimension.</param>
+        public void SetArrayElement(string name, object value, params int[] indices) => SetArrayElement(name, BindToEveryThing, value, indices);
+
+        /// <summary>
+        /// Sets an element of an array held in a field or property of the wrapped object, searched for with the specified binding
+        /// flags.
+        /// </summary>
+        /// <param name="name">The name of the field or property that holds the array.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="indices">An array that contains the zero-based index of the element in each dimension.</param>
+        public void SetArrayElement(string name, BindingFlags bindingFlags, object value, params int[] indices)
+        {
+            var array = (Array)InvokeHelper(name, BindingFlags.GetField | BindingFlags.GetProperty | bindingFlags, null, CultureInfo.InvariantCulture);
+            array.SetValue(value, indices);
+        }
+
+        /// <summary>
+        /// Sets the value of a field of the wrapped object.
+        /// </summary>
+        /// <param name="name">The name of the field.</param>
+        /// <param name="value">The value to set.</param>
+        public void SetField(string name, object value) => SetField(name, BindToEveryThing, value);
+
+        /// <summary>
+        /// Sets the value of a field of the wrapped object, searched for with the specified binding flags.
+        /// </summary>
+        /// <param name="name">The name of the field.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="value">The value to set.</param>
+        public void SetField(string name, BindingFlags bindingFlags, object value) =>
+            InvokeHelper(name, BindingFlags.SetField | bindingFlags, [value], CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Sets the value of a field or property of the wrapped object.
+        /// </summary>
+        /// <param name="name">The name of the field or property.</param>
+        /// <param name="value">The value to set.</param>
+        public void SetFieldOrProperty(string name, object value) => SetFieldOrProperty(name, BindToEveryThing, value);
+
+        /// <summary>
+        /// Sets the value of a field or property of the wrapped object, searched for with the specified binding flags.
+        /// </summary>
+        /// <param name="name">The name of the field or property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="value">The value to set.</param>
+        public void SetFieldOrProperty(string name, BindingFlags bindingFlags, object value) =>
+            InvokeHelper(name, BindingFlags.SetField | BindingFlags.SetProperty | bindingFlags, [value], CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Sets the value of a property or indexer of the wrapped object.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        public void SetProperty(string name, object value, params object[] args) => SetProperty(name, null, value, args);
+
+        /// <summary>
+        /// Sets the value of the property or indexer of the wrapped object that has the specified parameter types.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="parameterTypes">An array that contains the types of the indexer's parameters, in order, or <see langword="null"/> to find the property by name.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        public void SetProperty(string name, Type[] parameterTypes, object value, object[] args) =>
+            SetProperty(name, BindToEveryThing, value, parameterTypes, args);
+
+        /// <summary>
+        /// Sets the value of a property or indexer of the wrapped object, searched for with the specified binding flags.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        public void SetProperty(string name, BindingFlags bindingFlags, object value, params object[] args) =>
+            SetProperty(name, bindingFlags, value, null, args);
+
+        /// <summary>
+        /// Sets the value of the property or indexer of the wrapped object that has the specified parameter types, searched for
+        /// with the specified binding flags.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for.</param>
+        /// <param name="value">The value to set.</param>
+        /// <param name="parameterTypes">An array that contains the types of the indexer's parameters, in order, or <see langword="null"/> to find the property by name.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
         public void SetProperty(string name, BindingFlags bindingFlags, object value, Type[] parameterTypes, object[] args)
         {
-            if (parameterTypes != null)
+            if (parameterTypes is null)
             {
-                PropertyInfo pi = originalType.GetProperty(name, bindingFlags, null, null, parameterTypes, null);
-                if (pi == null)
-                {
-                    throw new ArgumentException(
-                        string.Format(CultureInfo.CurrentCulture, "The member specified ({0}) could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.", name));
-                }
-
-                pi.SetValue(target, value, args);
+                // Reflection takes the index values first and the value to set last.
+                InvokeHelper(name, bindingFlags | BindingFlags.SetProperty, [.. args ?? [], value], null);
+                return;
             }
-            else
+
+            var property = originalType.GetProperty(name, bindingFlags, null, null, parameterTypes, null) ?? throw MemberNotFound(name);
+
+            try
             {
-                object[] pass = new object[(args?.Length ?? 0) + 1];
-                pass[0] = value;
-                args?.CopyTo(pass, 1);
-                InvokeHelper(name, bindingFlags | BindingFlags.SetProperty, pass, null);
+                property.SetValue(target, value, args);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                throw e.InnerException;
+            }
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Creates the exception thrown when a member with the specified name and parameter types is not found.
+        /// </summary>
+        /// <param name="name">The name of the member that was searched for.</param>
+        /// <returns>
+        /// The exception to throw.
+        /// </returns>
+        internal static ArgumentException MemberNotFound(string name) =>
+            new($"The member specified ({name}) could not be found. You might need to regenerate your private accessor, or the member may be private and defined on a base class. If the latter is true, you need to pass the type that defines the member into PrivateObject's constructor.");
+
+        /// <summary>
+        /// Invokes a member of <see cref="RealType"/> on the wrapped object, rethrowing the exception the member throws instead
+        /// of a <see cref="TargetInvocationException"/>.
+        /// </summary>
+        /// <param name="name">The name of the member.</param>
+        /// <param name="bindingFlags">A bitwise combination of the enumeration values that specifies how the member is searched for and what is done with it.</param>
+        /// <param name="args">An array that contains the arguments to pass to the member.</param>
+        /// <param name="culture">The culture used to convert the arguments.</param>
+        /// <returns>
+        /// The value the member returns.
+        /// </returns>
+        private object InvokeHelper(string name, BindingFlags bindingFlags, object[] args, CultureInfo culture)
+        {
+            try
+            {
+                return originalType.InvokeMember(name, bindingFlags, null, target, args, culture);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                throw e.InnerException;
             }
         }
 
         /// <summary>
-        /// Validate access string
+        /// Throws an exception when a path of member names is not valid.
         /// </summary>
-        /// <param name="access"> access string</param>
+        /// <param name="access">The member names, separated by periods.</param>
+        /// <exception cref="ArgumentException"><paramref name="access"/> is empty, or one of its names is empty or contains white space.</exception>
         private static void ValidateAccessString(string access)
         {
             if (access.Length == 0)
@@ -687,198 +694,17 @@ namespace CloudNimble.Breakdance.Assemblies
                 throw new ArgumentException("Access string has invalid syntax.");
             }
 
-            string[] arr = access.Split('.');
-            foreach (string str in arr)
+            foreach (var member in access.Split('.'))
             {
-                if ((str.Length == 0) || (str.IndexOfAny(new char[] { ' ', '\t', '\n' }) != -1))
+                if (member.Length == 0 || member.IndexOfAny([' ', '\t', '\n']) != -1)
                 {
                     throw new ArgumentException("Access string has invalid syntax.");
                 }
             }
         }
 
-        /// <summary>
-        /// Invokes the memeber
-        /// </summary>
-        /// <param name="name">Name of the member</param>
-        /// <param name="bindingFlags">Additional attributes</param>
-        /// <param name="args">Arguments for the invocation</param>
-        /// <param name="culture">Culture</param>
-        /// <returns>Result of the invocation</returns>
-        private object InvokeHelper(string name, BindingFlags bindingFlags, object[] args, CultureInfo culture)
-        {
-            Debug.Assert(target != null, "Internal Error: Null reference is returned for internal object");
+        #endregion
 
-            // Invoke the actual Method
-            try
-            {
-                return originalType.InvokeMember(name, bindingFlags, null, target, args, culture);
-            }
-            catch (TargetInvocationException e)
-            {
-                Debug.Assert(e.InnerException != null, "Inner exception should not be null.");
-                if (e.InnerException != null)
-                {
-                    throw e.InnerException;
-                }
-
-                throw;
-            }
-        }
-
-        private void ConstructFrom(object obj)
-        {
-            target = obj;
-            originalType = obj.GetType();
-        }
-
-        private void BuildGenericMethodCacheForType(Type t)
-        {
-            Debug.Assert(t != null, "type should not be null.");
-            methodCache = new Dictionary<string, LinkedList<MethodInfo>>();
-
-            MethodInfo[] members = t.GetMethods(BindToEveryThing);
-            LinkedList<MethodInfo> listByName; // automatically initialized to null
-
-            foreach (MethodInfo member in members)
-            {
-                if (member.IsGenericMethod || member.IsGenericMethodDefinition)
-                {
-                    if (!GenericMethodCache.TryGetValue(member.Name, out listByName))
-                    {
-                        listByName = new LinkedList<MethodInfo>();
-                        GenericMethodCache.Add(member.Name, listByName);
-                    }
-
-                    Debug.Assert(listByName != null, "list should not be null.");
-                    listByName.AddLast(member);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Extracts the most appropriate generic method signature from the current private type.
-        /// </summary>
-        /// <param name="methodName">The name of the method in which to search the signature cache.</param>
-        /// <param name="parameterTypes">An array of types corresponding to the types of the parameters in which to search.</param>
-        /// <param name="typeArguments">An array of types corresponding to the types of the generic arguments.</param>
-        /// <param name="bindingFlags"><see cref="BindingFlags"/> to further filter the method signatures.</param>
-        /// <returns>A methodinfo instance.</returns>
-        private MethodInfo GetGenericMethodFromCache(string methodName, Type[] parameterTypes, Type[] typeArguments, BindingFlags bindingFlags)
-        {
-            Debug.Assert(!string.IsNullOrEmpty(methodName), "Invalid method name.");
-            Debug.Assert(parameterTypes != null, "Invalid parameter type array.");
-            Debug.Assert(typeArguments != null, "Invalid type arguments array.");
-
-            // Build a preliminary list of method candidates that contain roughly the same signature.
-            var methodCandidates = GetMethodCandidates(methodName, parameterTypes, typeArguments, bindingFlags);
-
-            // Search of ambiguous methods (methods with the same signature).
-            MethodInfo[] finalCandidates = new MethodInfo[methodCandidates.Count];
-            methodCandidates.CopyTo(finalCandidates, 0);
-
-            if ((parameterTypes != null) && (parameterTypes.Length == 0))
-            {
-                for (int i = 0; i < finalCandidates.Length; i++)
-                {
-                    MethodInfo methodInfo = finalCandidates[i];
-
-                    if (!RuntimeTypeHelper.CompareMethodSigAndName(methodInfo, finalCandidates[0]))
-                    {
-                        throw new AmbiguousMatchException();
-                    }
-                }
-
-                // All the methods have the exact same name and sig so return the most derived one.
-                return RuntimeTypeHelper.FindMostDerivedNewSlotMeth(finalCandidates, finalCandidates.Length) as MethodInfo;
-            }
-
-            // Now that we have a preliminary list of candidates, select the most appropriate one.
-            return RuntimeTypeHelper.SelectMethod(finalCandidates, parameterTypes) as MethodInfo;
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="methodName"></param>
-        /// <param name="parameterTypes"></param>
-        /// <param name="typeArguments"></param>
-        /// <param name="bindingFlags"></param>
-        /// <returns></returns>
-        private LinkedList<MethodInfo> GetMethodCandidates(string methodName, Type[] parameterTypes, Type[] typeArguments, BindingFlags bindingFlags)
-        {
-            Debug.Assert(!string.IsNullOrEmpty(methodName), "methodName should not be null.");
-            Debug.Assert(parameterTypes != null, "parameterTypes should not be null.");
-            Debug.Assert(typeArguments != null, "typeArguments should not be null.");
-
-            var methodCandidates = new LinkedList<MethodInfo>();
-            if (!GenericMethodCache.TryGetValue(methodName, out var methods))
-            {
-                return methodCandidates;
-            }
-
-            Debug.Assert(methods != null, "methods should not be null.");
-
-            foreach (var candidate in methods)
-            {
-                var paramMatch = true;
-                var genericArgs = candidate.GetGenericArguments();
-                if (genericArgs.Length != typeArguments.Length)
-                {
-                    continue;
-                }
-
-                // Since we can't just get the correct MethodInfo from Reflection,
-                // we will just match the number of parameters, their order, and their type
-                var methodCandidate = candidate;
-                var candidateParams = methodCandidate.GetParameters();
-
-                if (candidateParams.Length != parameterTypes.Length)
-                {
-                    continue;
-                }
-
-                // Exact binding
-                if ((bindingFlags & BindingFlags.ExactBinding) != 0)
-                {
-                    var i = 0;
-
-                    foreach (var candidateParam in candidateParams)
-                    {
-                        var sourceParameterType = parameterTypes[i++];
-                        if (candidateParam.ParameterType.ContainsGenericParameters)
-                        {
-                            // Since we have a generic parameter here, just make sure the IsArray matches.
-                            if (candidateParam.ParameterType.IsArray != sourceParameterType.IsArray)
-                            {
-                                paramMatch = false;
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            if (candidateParam.ParameterType != sourceParameterType)
-                            {
-                                paramMatch = false;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (paramMatch)
-                    {
-                        methodCandidates.AddLast(methodCandidate);
-                        continue;
-                    }
-                }
-                else
-                {
-                    methodCandidates.AddLast(methodCandidate);
-                }
-            }
-
-            return methodCandidates;
-        }
     }
 
 }

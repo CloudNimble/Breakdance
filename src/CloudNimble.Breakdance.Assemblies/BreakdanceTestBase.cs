@@ -10,8 +10,29 @@ namespace CloudNimble.Breakdance.Assemblies
 {
 
     /// <summary>
-    /// A base class for unit tests that maintains an <see cref="IHost"/> with configuration and a Dependency Injection container.
+    /// Defines the core behavior of a test class that maintains an <see cref="IHost"/> with configuration and a dependency
+    /// injection container, and provides a base for test classes in any test framework.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// [TestClass]
+    /// public class WidgetTests : BreakdanceTestBase
+    /// {
+    ///
+    ///     public WidgetTests()
+    ///     {
+    ///         TestHostBuilder.ConfigureServices(services =&gt; services.AddSingleton&lt;WidgetService&gt;());
+    ///     }
+    ///
+    ///     [TestInitialize]
+    ///     public void Setup() =&gt; TestSetup();
+    ///
+    ///     [TestMethod]
+    ///     public void WidgetService_Resolves() =&gt; GetService&lt;WidgetService&gt;().Should().NotBeNull();
+    ///
+    /// }
+    /// </code>
+    /// </example>
     public abstract class BreakdanceTestBase : IDisposable, IAsyncDisposable
     {
         private bool disposedValue;
@@ -19,18 +40,29 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Properties
 
         /// <summary>
-        /// Provides a default <see cref="IServiceScope"/> implementation to contain scoped services.
+        /// Gets or sets the scope that holds scoped services resolved without an explicit scope.
         /// </summary>
+        /// <value>
+        /// The default scope, or <see langword="null"/> until <see cref="GetScopedService{T}()"/> or
+        /// <see cref="GetScopedServices{T}()"/> creates it.
+        /// </value>
         public IServiceScope DefaultScope { get; set; }
 
         /// <summary>
-        /// The <see cref="IHost"/> instance containing the test host.
+        /// Gets the host that the tests run against.
         /// </summary>
+        /// <value>
+        /// The host built from <see cref="TestHostBuilder"/>, or <see langword="null"/> until a setup method builds it.
+        /// </value>
         public IHost TestHost { get; internal set; }
 
         /// <summary>
-        /// The <see cref="IHostBuilder"/> instance used to configure the test host.
+        /// Gets the builder that configures the test host.
         /// </summary>
+        /// <value>
+        /// The builder created by <c>Host.CreateDefaultBuilder()</c>. Configure it before a setup method builds
+        /// <see cref="TestHost"/>.
+        /// </value>
         public IHostBuilder TestHostBuilder { get; internal set; }
 
         #endregion
@@ -38,7 +70,8 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="BreakdanceTestBase"/> instance. 
+        /// Called from constructors in derived classes to initialize the <see cref="BreakdanceTestBase"/> class with a default
+        /// <see cref="TestHostBuilder"/>.
         /// </summary>
         public BreakdanceTestBase()
         {
@@ -50,12 +83,15 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Public Methods
 
         /// <summary>
-        /// Method used by test assemblies to setup the environment asynchronously.
+        /// Asynchronously sets up the environment once for the test assembly, building <see cref="TestHost"/> if it has not been
+        /// built.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [AssemblyInitialize] with async Task return type.
-        /// With NUnit, use [OneTimeSetup] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[AssemblyInitialize]</c> or NUnit <c>[OneTimeSetUp]</c> method that returns <c>Task</c>. For
+        /// xUnit, see <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual Task AssemblySetupAsync()
         {
@@ -64,13 +100,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test assemblies to setup the environment.
+        /// Sets up the environment once for the test assembly by calling <see cref="AssemblySetupAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [AssemblyInitialize].
-        /// With NUnit, use [OneTimeSetup].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="AssemblySetupAsync"/> synchronously.
+        /// Call it from an MSTest <c>[AssemblyInitialize]</c> or NUnit <c>[OneTimeSetUp]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void AssemblySetup()
         {
@@ -78,12 +112,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test assemblies to clean up the environment asynchronously.
+        /// Asynchronously cleans up the environment once for the test assembly, stopping and disposing <see cref="TestHost"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [AssemblyCleanup] with async Task return type.
-        /// With NUnit, use [OneTimeTearDown] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[AssemblyCleanup]</c> or NUnit <c>[OneTimeTearDown]</c> method that returns <c>Task</c>. For
+        /// xUnit, see <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual async Task AssemblyTearDownAsync()
         {
@@ -91,13 +127,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test assemblies to clean up the environment.
+        /// Cleans up the environment once for the test assembly by calling <see cref="AssemblyTearDownAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [AssemblyCleanup].
-        /// With NUnit, use [OneTimeTearDown].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="AssemblyTearDownAsync"/> synchronously.
+        /// Call it from an MSTest <c>[AssemblyCleanup]</c> or NUnit <c>[OneTimeTearDown]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void AssemblyTearDown()
         {
@@ -105,12 +139,15 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to setup the environment asynchronously.
+        /// Asynchronously sets up the environment once for the test class, building <see cref="TestHost"/> if it has not been
+        /// built.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [ClassInitialize] with async Task return type.
-        /// With NUnit, use [OneTimeSetup] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[ClassInitialize]</c> or NUnit <c>[OneTimeSetUp]</c> method that returns <c>Task</c>. For
+        /// xUnit, see <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual Task ClassSetupAsync()
         {
@@ -119,13 +156,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to setup the environment.
+        /// Sets up the environment once for the test class by calling <see cref="ClassSetupAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [ClassInitialize].
-        /// With NUnit, use [OneTimeSetup].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="ClassSetupAsync"/> synchronously.
+        /// Call it from an MSTest <c>[ClassInitialize]</c> or NUnit <c>[OneTimeSetUp]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void ClassSetup()
         {
@@ -133,12 +168,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to clean up the environment asynchronously.
+        /// Asynchronously cleans up the environment once for the test class, stopping and disposing <see cref="TestHost"/>.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [ClassCleanup] with async Task return type.
-        /// With NUnit, use [OneTimeTearDown] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[ClassCleanup]</c> or NUnit <c>[OneTimeTearDown]</c> method that returns <c>Task</c>. For
+        /// xUnit, see <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual async Task ClassTearDownAsync()
         {
@@ -146,13 +183,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to clean up the environment.
+        /// Cleans up the environment once for the test class by calling <see cref="ClassTearDownAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [ClassCleanup].
-        /// With NUnit, use [OneTimeTearDown].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="ClassTearDownAsync"/> synchronously.
+        /// Call it from an MSTest <c>[ClassCleanup]</c> or NUnit <c>[OneTimeTearDown]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void ClassTearDown()
         {
@@ -160,7 +195,7 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Clean up disposable objects in the environment.
+        /// Releases the resources used by the current instance of the <see cref="BreakdanceTestBase"/> class.
         /// </summary>
         public void Dispose()
         {
@@ -170,8 +205,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Asynchronously clean up disposable objects in the environment.
+        /// Asynchronously releases the resources used by the current instance of the <see cref="BreakdanceTestBase"/> class.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose operation.
+        /// </returns>
         public async ValueTask DisposeAsync()
         {
             // Perform async cleanup.
@@ -184,31 +222,41 @@ namespace CloudNimble.Breakdance.Assemblies
             GC.SuppressFinalize(this);
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 
         /// <summary>
-        /// Get service of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets the service registered with the specified key from the services of <see cref="TestHost"/>.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The key of the service to get.</param>
-        /// <returns>A service object of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the service is registered with.</param>
+        /// <returns>
+        /// The service, or <see langword="null"/> when no service is registered with <paramref name="key"/> or
+        /// <see cref="TestHost"/> has not been built.
+        /// </returns>
         public virtual T GetKeyedService<T>(string key) where T : class => TestHost?.Services.GetKeyedService<T>(key);
 
         /// <summary>
-        /// Get services of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets every service registered with the specified key from the services of <see cref="TestHost"/>.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <param name="key">The </param>
-        /// <returns>An <see cref="IEnumerable{T}"/> of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="key">The key the services are registered with.</param>
+        /// <returns>
+        /// The services registered with <paramref name="key"/>, or <see langword="null"/> when <see cref="TestHost"/> has not
+        /// been built.
+        /// </returns>
         public virtual IEnumerable<T> GetKeyedServices<T>(string key) where T : class => TestHost?.Services.GetKeyedServices<T>(key);
 
 #endif
 
         /// <summary>
-        /// Get the requested service from the specified <see cref="IServiceScope"/>.
+        /// Gets a service from the specified scope.
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="scope">The scope to resolve the service from.</param>
+        /// <returns>
+        /// The service, or <see langword="null"/> when none is registered.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="scope"/> is <see langword="null"/>.</exception>
         public T GetScopedService<T>(IServiceScope scope) where T : class
         {
             Ensure.ArgumentNotNull(scope, nameof(scope));
@@ -216,10 +264,12 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Get the requested service from the default <see cref="IServiceScope"/> provided by Breakdance.
+        /// Gets a service from <see cref="DefaultScope"/>, creating the scope if it does not exist.
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The service, or <see langword="null"/> when none is registered.
+        /// </returns>
         public T GetScopedService<T>() where T : class
         {
             DefaultScope ??= TestHost.Services.CreateScope();
@@ -227,10 +277,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Get the requested service from the specified <see cref="IServiceScope"/>.
+        /// Gets every service of the specified type from the specified scope.
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <param name="scope">The scope to resolve the services from.</param>
+        /// <returns>
+        /// The registered services, which is empty when none is registered.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="scope"/> is <see langword="null"/>.</exception>
         public IEnumerable<T> GetScopedServices<T>(IServiceScope scope) where T : class
         {
             Ensure.ArgumentNotNull(scope, nameof(scope));
@@ -238,10 +292,12 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Get the requested service from the default <see cref="IServiceScope"/> provided by Breakdance.
+        /// Gets every service of the specified type from <see cref="DefaultScope"/>, creating the scope if it does not exist.
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered services, which is empty when none is registered.
+        /// </returns>
         public IEnumerable<T> GetScopedServices<T>() where T : class
         {
             DefaultScope ??= TestHost.Services.CreateScope();
@@ -249,22 +305,26 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Get service of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets a service from the services of <see cref="TestHost"/>.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>A service object of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The service, or <see langword="null"/> when none is registered or <see cref="TestHost"/> has not been built.
+        /// </returns>
         public virtual T GetService<T>() where T : class => TestHost?.Services.GetService<T>();
 
         /// <summary>
-        /// Get an enumeration of services of type <typeparamref name="T"/> from the System.IServiceProvider.
+        /// Gets every service of the specified type from the services of <see cref="TestHost"/>.
         /// </summary>
-        /// <typeparam name="T">The type of service object to get.</typeparam>
-        /// <returns>An enumeration of services of type <typeparamref name="T"/>.</returns>
+        /// <typeparam name="T">The type of service to get.</typeparam>
+        /// <returns>
+        /// The registered services, or <see langword="null"/> when <see cref="TestHost"/> has not been built.
+        /// </returns>
         public virtual IEnumerable<T> GetServices<T>() where T : class => TestHost?.Services.GetServices<T>();
 
         /// <summary>
-        /// Resets the test host by disposing of the current TestHost and initializing a new default TestHostBuilder.
-        /// This prepares the environment for a fresh test setup.
+        /// Disposes <see cref="TestHost"/> and replaces <see cref="TestHostBuilder"/> with a new default builder, so the next
+        /// setup method builds a fresh host.
         /// </summary>
         public void ResetTestHostBuilder()
         {
@@ -274,10 +334,10 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Sets the <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to the <see cref="Thread.CurrentPrincipal" />.
+        /// Sets <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to return <see cref="Thread.CurrentPrincipal"/>.
         /// </summary>
         /// <remarks>
-        /// This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+        /// Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
         /// </remarks>
         public static void SetClaimsPrincipalSelectorToThreadPrincipal()
         {
@@ -285,14 +345,24 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Sets the <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to the <see cref="Thread.CurrentPrincipal" /> and sets the latter to a new ClaimsIdentity with the specified claims.
+        /// Sets <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to return <see cref="Thread.CurrentPrincipal"/>, and sets
+        /// <see cref="Thread.CurrentPrincipal"/> to a new principal with the specified claims.
         /// </summary>
-        /// <param name="claims">The Claims to set for the test run.</param>
-        /// <param name="authenticationType">If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests".</param>
-        /// <param name="nameType">The ClaimType to specify for the Name claim. Defaults to <see cref="ClaimTypes.NameIdentifier"/>.</param>
-        /// <param name="roleType">The ClaimType to specify for Role claims. Defaults to <see cref="ClaimTypes.Role"/>.</param>
+        /// <param name="claims">The claims of the principal's identity.</param>
+        /// <param name="authenticationType">The authentication type of the identity. The default is <c>BreakdanceTests</c>.</param>
+        /// <param name="nameType">The claim type that holds the identity's name. The default is <see cref="ClaimTypes.NameIdentifier"/>.</param>
+        /// <param name="roleType">The claim type that holds the identity's roles. The default is <see cref="ClaimTypes.Role"/>.</param>
+        /// <example>
+        /// <code>
+        /// BreakdanceTestBase.SetClaimsPrincipalSelectorToThreadPrincipal(new List&lt;Claim&gt;
+        /// {
+        ///     new(ClaimTypes.NameIdentifier, "user@example.com"),
+        ///     new(ClaimTypes.Role, "Administrator"),
+        /// });
+        /// </code>
+        /// </example>
         /// <remarks>
-        /// This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+        /// Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
         /// </remarks>
         public static void SetClaimsPrincipalSelectorToThreadPrincipal(List<Claim> claims, string authenticationType = "BreakdanceTests", string nameType = ClaimTypes.NameIdentifier, string roleType = ClaimTypes.Role)
         {
@@ -301,14 +371,15 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Sets the <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to the <see cref="Thread.CurrentPrincipal" /> and sets the latter to a new ClaimsIdentity with the specified claim.
+        /// Sets <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to return <see cref="Thread.CurrentPrincipal"/>, and sets
+        /// <see cref="Thread.CurrentPrincipal"/> to a new principal with the specified claim.
         /// </summary>
-        /// <param name="claim">The Claims to set for the test run.</param>
-        /// <param name="authenticationType">If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests".</param>
-        /// <param name="nameType">The ClaimType to specify for the Name claim. Defaults to <see cref="ClaimTypes.NameIdentifier"/>.</param>
-        /// <param name="roleType">The ClaimType to specify for Role claims. Defaults to <see cref="ClaimTypes.Role"/>.</param>
+        /// <param name="claim">The only claim of the principal's identity.</param>
+        /// <param name="authenticationType">The authentication type of the identity. The default is <c>BreakdanceTests</c>.</param>
+        /// <param name="nameType">The claim type that holds the identity's name. The default is <see cref="ClaimTypes.NameIdentifier"/>.</param>
+        /// <param name="roleType">The claim type that holds the identity's roles. The default is <see cref="ClaimTypes.Role"/>.</param>
         /// <remarks>
-        /// This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+        /// Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
         /// </remarks>
         public static void SetClaimsPrincipalSelectorToThreadPrincipal(Claim claim, string authenticationType = "BreakdanceTests", string nameType = ClaimTypes.NameIdentifier, string roleType = ClaimTypes.Role)
         {
@@ -317,14 +388,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Sets the <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to a new ClaimsIdentity with the specified claims.
+        /// Sets <see cref="Thread.CurrentPrincipal"/> to a new principal with the specified claims.
         /// </summary>
-        /// <param name="claims">The Claims to set for the test run.</param>
-        /// <param name="authenticationType">If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests".</param>
-        /// <param name="nameType">The ClaimType to specify for the Name claim. Defaults to <see cref="ClaimTypes.NameIdentifier"/>.</param>
-        /// <param name="roleType">The ClaimType to specify for Role claims. Defaults to <see cref="ClaimTypes.Role"/>.</param>
+        /// <param name="claims">The claims of the principal's identity.</param>
+        /// <param name="authenticationType">The authentication type of the identity. The default is <c>BreakdanceTests</c>.</param>
+        /// <param name="nameType">The claim type that holds the identity's name. The default is <see cref="ClaimTypes.NameIdentifier"/>.</param>
+        /// <param name="roleType">The claim type that holds the identity's roles. The default is <see cref="ClaimTypes.Role"/>.</param>
         /// <remarks>
-        /// This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+        /// Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
         /// </remarks>
         public static void SetThreadPrincipal(List<Claim> claims, string authenticationType = "BreakdanceTests", string nameType = ClaimTypes.NameIdentifier, string roleType = ClaimTypes.Role)
         {
@@ -332,14 +403,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Sets the <see cref="ClaimsPrincipal.ClaimsPrincipalSelector"/> to a new ClaimsIdentity with the specified claim.
+        /// Sets <see cref="Thread.CurrentPrincipal"/> to a new principal with the specified claim.
         /// </summary>
-        /// <param name="claim">The Claims to set for the test run.</param>
-        /// <param name="authenticationType">If needed, the AuthenticationType of the ClaimsIdentity. Defaults to "BreakdanceTests".</param>
-        /// <param name="nameType">The ClaimType to specify for the Name claim. Defaults to <see cref="ClaimTypes.NameIdentifier"/>.</param>
-        /// <param name="roleType">The ClaimType to specify for Role claims. Defaults to <see cref="ClaimTypes.Role"/>.</param>
+        /// <param name="claim">The only claim of the principal's identity.</param>
+        /// <param name="authenticationType">The authentication type of the identity. The default is <c>BreakdanceTests</c>.</param>
+        /// <param name="nameType">The claim type that holds the identity's name. The default is <see cref="ClaimTypes.NameIdentifier"/>.</param>
+        /// <param name="roleType">The claim type that holds the identity's roles. The default is <see cref="ClaimTypes.Role"/>.</param>
         /// <remarks>
-        /// This is used in non-ASP.NET Core testing situations where you're not going to pull the Identity from a request-specific DI Container.
+        /// Use it in tests outside ASP.NET Core, where the identity does not come from a request's dependency injection container.
         /// </remarks>
         public static void SetThreadPrincipal(Claim claim, string authenticationType = "BreakdanceTests", string nameType = ClaimTypes.NameIdentifier, string roleType = ClaimTypes.Role)
         {
@@ -347,12 +418,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to setup the environment asynchronously.
+        /// Asynchronously sets up the environment before each test, building <see cref="TestHost"/> if it has not been built.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [TestInitialize] with async Task return type.
-        /// With NUnit, use [Setup] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[TestInitialize]</c> or NUnit <c>[SetUp]</c> method that returns <c>Task</c>. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual Task TestSetupAsync()
         {
@@ -361,13 +434,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to setup the environment.
+        /// Sets up the environment before each test by calling <see cref="TestSetupAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestInitialize].
-        /// With NUnit, use [Setup].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="TestSetupAsync"/> synchronously.
+        /// Call it from an MSTest <c>[TestInitialize]</c> or NUnit <c>[SetUp]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void TestSetup()
         {
@@ -375,12 +446,14 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to clean up the environment asynchronously.
+        /// Asynchronously cleans up the environment after each test. The base implementation does nothing.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation.
+        /// </returns>
         /// <remarks>
-        /// With MSTest, use [TestCleanup] with async Task return type.
-        /// With NUnit, use [TearDown] with async Task return type.
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
+        /// Call it from an MSTest <c>[TestCleanup]</c> or NUnit <c>[TearDown]</c> method that returns <c>Task</c>. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual Task TestTearDownAsync()
         {
@@ -388,13 +461,11 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Method used by test classes to clean up the environment.
+        /// Cleans up the environment after each test by calling <see cref="TestTearDownAsync"/> synchronously.
         /// </summary>
         /// <remarks>
-        /// With MSTest, use [TestCleanup].
-        /// With NUnit, use [TearDown].
-        /// With xUnit, good luck: https://xunit.net/docs/shared-context
-        /// This method calls <see cref="TestTearDownAsync"/> synchronously.
+        /// Call it from an MSTest <c>[TestCleanup]</c> or NUnit <c>[TearDown]</c> method. For xUnit, see
+        /// <see href="https://xunit.net/docs/shared-context">Shared Context between Tests</see>.
         /// </remarks>
         public virtual void TestTearDown()
         {
@@ -406,7 +477,7 @@ namespace CloudNimble.Breakdance.Assemblies
         #region Private Methods
 
         /// <summary>
-        /// Makes sure that we always have a working Host.
+        /// Builds <see cref="TestHost"/> from <see cref="TestHostBuilder"/> if it has not been built.
         /// </summary>
         internal void EnsureTestHost()
         {
@@ -414,27 +485,33 @@ namespace CloudNimble.Breakdance.Assemblies
         }
 
         /// <summary>
-        /// Removes references to all <see cref="BreakdanceTestBase"/> resources.
+        /// Disposes <see cref="DefaultScope"/> and <see cref="TestHost"/>, and releases the references the instance holds.
         /// </summary>
-        /// <param name="disposing">Whether or not we are actively disposing of resources.</param>
+        /// <param name="disposing"><see langword="true"/> to release both managed and unmanaged resources; <see langword="false"/> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
         {
             if (!disposedValue)
             {
                 if (disposing)
                 {
+                    DefaultScope?.Dispose();
                     TestHost?.Dispose();
                 }
 
                 TestHostBuilder = null;
                 TestHost = null;
+                DefaultScope = null;
                 disposedValue = true;
             }
         }
 
         /// <summary>
-        /// Asynchronously removes references to all <see cref="BreakdanceTestBase"/> resources.
+        /// Asynchronously stops and disposes <see cref="TestHost"/>, disposes <see cref="DefaultScope"/>, and releases the
+        /// references the instance holds.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose operation.
+        /// </returns>
         protected virtual async ValueTask DisposeAsyncCore()
         {
             if (!disposedValue)

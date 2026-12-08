@@ -1,0 +1,89 @@
+name: Build, test, coverage
+description: Restore and build the solution, test every project and target framework this OS can run with named coverage, check each Cobertura file, and optionally pack.
+
+inputs:
+  version:
+    description: Package version stamped on the build. Empty keeps the version in Directory.Build.props.
+    required: false
+    default: ''
+  pack:
+    description: Pack nupkgs into ./artifacts when true (Windows CI only).
+    required: false
+    default: 'false'
+  configuration:
+    description: Build configuration.
+    required: false
+    default: 'Release'
+  frameworks:
+    description: The .NET target frameworks to test, separated by commas. Empty tests every target framework. .NET Framework targets always run on Windows.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: User npm prefix (Linux and macOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        # The Azurite tests' build installs Azurite globally with npm, which must not need root. npm fails with ENOENT
+        # when the prefix folder doesn't exist yet.
+        mkdir -p "$HOME/.npm-global"
+        echo "NPM_CONFIG_PREFIX=$HOME/.npm-global" >> "$GITHUB_ENV"
+        echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
+    - name: Restore dependencies
+      shell: pwsh
+      working-directory: ${{ github.workspace }}/src
+      run: dotnet restore CloudNimble.Breakdance.slnx
+
+    - name: Build solution
+      shell: pwsh
+      working-directory: ${{ github.workspace }}/src
+      run: |
+        # Not --no-restore: solution-level restore can silently skip projects with analyzer ProjectReferences, and letting
+        # build restore them costs only seconds once the packages are cached.
+        $buildArgs = @(
+          'build', 'CloudNimble.Breakdance.slnx',
+          '--configuration', '${{ inputs.configuration }}'
+        )
+        $version = '${{ inputs.version }}'
+        if (-not [string]::IsNullOrWhiteSpace($version))
+        {
+          $buildArgs += "-p:Version=$version"
+          $buildArgs += "-p:PackageVersion=$version"
+        }
+        & dotnet @buildArgs
+        if ($LASTEXITCODE -ne 0)
+        {
+          exit $LASTEXITCODE
+        }
+
+    - name: Test with named coverage
+      shell: pwsh
+      run: pwsh -File '${{ github.workspace }}/scripts/collect-coverage.ps1' -Configuration '${{ inputs.configuration }}' -NoBuild -Frameworks '${{ inputs.frameworks }}'
+
+    - name: Coverage check
+      shell: pwsh
+      run: pwsh -File '${{ github.workspace }}/scripts/check-coverage.ps1'
+
+    - name: Pack
+      if: ${{ inputs.pack == 'true' }}
+      shell: pwsh
+      run: |
+        $packArgs = @(
+          'pack', 'src/CloudNimble.Breakdance.slnx',
+          '--configuration', '${{ inputs.configuration }}',
+          '--no-build',
+          '--output', './artifacts'
+        )
+        $version = '${{ inputs.version }}'
+        if (-not [string]::IsNullOrWhiteSpace($version))
+        {
+          $packArgs += "-p:PackageVersion=$version"
+        }
+        & dotnet @packArgs
+        if ($LASTEXITCODE -ne 0)
+        {
+          exit $LASTEXITCODE
+        }

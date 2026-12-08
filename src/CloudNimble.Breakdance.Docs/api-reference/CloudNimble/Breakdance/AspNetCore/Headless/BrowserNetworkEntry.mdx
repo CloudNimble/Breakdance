@@ -1,0 +1,330 @@
+---
+title: BrowserNetworkEntry
+description: "Represents one network request captured from the Starling session. This class cannot be inherited."
+icon: lock
+tag: "SEALED"
+keywords: ['BrowserNetworkEntry', 'CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry', 'CloudNimble.Breakdance.AspNetCore.Headless', 'class', 'System.IEquatable<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry>']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.AspNetCore.Headless.dll
+
+**Namespace:** CloudNimble.Breakdance.AspNetCore.Headless
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry
+```
+
+## Summary
+
+Represents one network request captured from the Starling session. This class cannot be inherited.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+Represents one network request captured from the Starling session. This class cannot be inherited.
+
+#### Syntax
+
+```csharp
+public BrowserNetworkEntry(string Url, string Method, System.Net.HttpStatusCode? StatusCode, System.TimeSpan Duration, string Error)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Url` | `string` | The URL of the request. |
+| `Method` | `string` | The HTTP method of the request. |
+| `StatusCode` | `System.Net.HttpStatusCode?` | The HTTP status code of the response, written to the JSON file as its number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete. |
+| `Duration` | `System.TimeSpan` | The time the request took to complete. |
+| `Error` | `string?` | The transport or CORS error, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not fail. |
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public Object()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Duration
+
+The time the request took to complete.
+
+#### Syntax
+
+```csharp
+public System.TimeSpan Duration { get; init; }
+```
+
+#### Property Value
+
+Type: `System.TimeSpan`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Error
+
+The transport or CORS error, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not fail.
+
+#### Syntax
+
+```csharp
+public string Error { get; init; }
+```
+
+#### Property Value
+
+Type: `string?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Method
+
+The HTTP method of the request.
+
+#### Syntax
+
+```csharp
+public string Method { get; init; }
+```
+
+#### Property Value
+
+Type: `string`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StatusCode
+
+The HTTP status code of the response, written to the JSON file as its number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete.
+
+#### Syntax
+
+```csharp
+public System.Net.HttpStatusCode? StatusCode { get; init; }
+```
+
+#### Property Value
+
+Type: `System.Net.HttpStatusCode?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
+
+The URL of the request.
+
+#### Syntax
+
+```csharp
+public string Url { get; init; }
+```
+
+#### Property Value
+
+Type: `string`
+
+## Methods
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Deconstruct
+
+#### Syntax
+
+```csharp
+public void Deconstruct(out string Url, out string Method, out System.Net.HttpStatusCode? StatusCode, out System.TimeSpan Duration, out string Error)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `Url` | `string` | - |
+| `Method` | `string` | - |
+| `StatusCode` | `System.Net.HttpStatusCode?` | - |
+| `Duration` | `System.TimeSpan` | - |
+| `Error` | `string?` | - |
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals
+
+#### Syntax
+
+```csharp
+public bool Equals(CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry other)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `other` | `CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual bool Equals(object obj)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Equals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool Equals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetHashCode <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual int GetHashCode()
+```
+
+#### Returns
+
+Type: `int`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetType <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public System.Type GetType()
+```
+
+#### Returns
+
+Type: `System.Type`
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> MemberwiseClone <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+protected internal object MemberwiseClone()
+```
+
+#### Returns
+
+Type: `object`
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReferenceEquals <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public static bool ReferenceEquals(object objA, object objB)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `objA` | `object?` | - |
+| `objB` | `object?` | - |
+
+#### Returns
+
+Type: `bool`
+
+### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="blue">Override</Badge>
+
+#### Syntax
+
+```csharp
+public override string ToString()
+```
+
+#### Returns
+
+Type: `string`
+
+### <Icon icon="code-fork" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ToString <Badge color="gray">Inherited</Badge> <Badge color="orange">Virtual</Badge>
+
+<Note>Inherited from `object`</Note>
+
+#### Syntax
+
+```csharp
+public virtual string ToString()
+```
+
+#### Returns
+
+Type: `string?`
+
+## Related APIs
+
+- System.IEquatable&lt;CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry&gt;
+

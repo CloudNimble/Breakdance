@@ -3,8 +3,25 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Tools Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'ColorConsole']
+keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunner', 'ColorConsole', 'DirectoryBuildTargetsChange', 'DirectoryBuildTargetsWriter', 'PackageUpgrader', 'Program', 'SolutionLocator', 'TestRunnerDetector']
 ---
+
+## Summary
+
+`CloudNimble.Breakdance.Tools` is the `dotnet breakdance` command-line tool. Install it with:
+
+```bash
+dotnet tool install --global Breakdance
+```
+
+| Command | Does |
+|---|---|
+| `dotnet breakdance generate` | Runs every baseline generator in the solution through `dotnet test`, once, in each test application on its own runtime |
+| `dotnet breakdance upgrade` | Removes the obsolete `[BreakdanceTestAssembly]` items from project files, moves every class off `BreakdanceMSTestBase`, then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies |
+
+`generate` takes `-path` (a solution file, or the folder that holds exactly one; the current folder by default) and
+`-config` (the build configuration; `Debug` by default). It reads `global.json` to choose Microsoft.Testing.Platform or
+VSTest mode. See [Generating baselines](/guides/baselines#generating-baselines).
 
 ## Types
 
@@ -12,5 +29,17 @@ keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'ColorConsole']
 
 | Name | Summary |
 | ---- | ------- |
-| [ColorConsole](/api-reference/CloudNimble/Breakdance/Tools/ColorConsole) | Console Color Helper class that provides coloring to individual commands |
+| [BaselineGenerationRunner](/api-reference/CloudNimble/Breakdance/Tools/BaselineGenerationRunner) | Provides a method that generates the baselines of the Breakdance test projects in a solution by running `dotnet test`  on it once. This class cannot be inherited. |
+| [ColorConsole](/api-reference/CloudNimble/Breakdance/Tools/ColorConsole) | Provides methods that write colored text to the console. This class cannot be inherited. |
+| [DirectoryBuildTargetsWriter](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter) | Provides methods that add, update, or remove the Breakdance block in a solution's `Directory.Build.targets`. This class  cannot be inherited. When baselines are generated with `-p:BreakdanceGenerate=true`, as `dotnet breakdance generate`  does in VSTest mode, the block keeps test projects that do not use Breakdance from running their tests. VSTest mode still builds them. |
+| [PackageUpgrader](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader) | Provides methods that move a solution off what Breakdance 10 replaced: `Breakdance.Extensions.MSTest2`, which  generated code replaces, and the `[BreakdanceTestAssembly]` marker, which nothing reads anymore. This class cannot  be inherited. |
+| [Program](/api-reference/CloudNimble/Breakdance/Tools/Program) | Provides the entry point of the `dotnet breakdance` command-line tool, with its `generate` and `upgrade`  commands. This class cannot be inherited. |
+| [SolutionLocator](/api-reference/CloudNimble/Breakdance/Tools/SolutionLocator) | Provides a method that finds the solution `dotnet breakdance generate` runs `dotnet test` on.  This class cannot be inherited. |
+| [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector) | Provides a method that determines whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way  the .NET SDK does. This class cannot be inherited. |
+
+### <Icon icon="list-ol" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Enums
+
+| Name | Summary |
+| ---- | ------- |
+| [DirectoryBuildTargetsChange](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsChange) | Specifies what [DirectoryBuildTargetsWriter.Write](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#write) or [DirectoryBuildTargetsWriter.Remove](/api-reference/CloudNimble/Breakdance/Tools/DirectoryBuildTargetsWriter#remove)  did to the `Directory.Build.targets` file. |
 

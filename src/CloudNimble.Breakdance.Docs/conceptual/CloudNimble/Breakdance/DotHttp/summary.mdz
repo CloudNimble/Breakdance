@@ -1,5 +1,10 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Summary
+`CloudNimble.Breakdance.DotHttp` runs API tests written in Visual Studio's `.http` file format. `DotHttpFileParser`
+reads requests, variables, and environments; `DotHttpTestBase` sends them, chains responses into later requests, and
+`DotHttpAssertions` checks the results. A source generator turns `.http` files into tests and reports mistakes in them
+at build time. See [Request snapshots](/guides/web/snapshots/requests).
 
-Describe the purpose and overview of `CloudNimble.Breakdance.DotHttp` here.
-
+<Note>
+  `.http` file diagnostics use the `BREAK4xxx` ids in the `Breakdance.Http` category. `DOTHTTP001` through `DOTHTTP005`
+  are retired: update `NoWarn`, `.editorconfig`, and `#pragma` entries to the new ids listed in
+  [HTTP files](/guides/analyzers#http-files).
+</Note>

@@ -6,7 +6,7 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Provides smart assertion helpers for HTTP responses that go beyond simple status code checking.
+    /// Provides assertions for HTTP responses that check more than the status code. This class cannot be inherited.
     /// </summary>
     /// <example>
     /// <code>
@@ -23,7 +23,8 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Detects common API error patterns like 200 OK responses that contain error payloads.
+    /// The assertions catch common API failures that a status code hides, such as a <c>200 OK</c> response
+    /// whose body carries an error payload. Each failure throws <see cref="DotHttpAssertionException"/>.
     /// </remarks>
     public static class DotHttpAssertions
     {
@@ -31,7 +32,7 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Constants
 
         /// <summary>
-        /// The default maximum length for body preview in error messages.
+        /// Specifies the default number of body characters that a failure message includes.
         /// </summary>
         public const int DefaultMaxBodyPreviewLength = 500;
 
@@ -40,11 +41,17 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Validates that the response body contains the specified text.
+        /// Asynchronously asserts that the response body contains the specified text.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="expectedText">The text that should be present in the body.</param>
-        /// <param name="maxBodyPreviewLength">Maximum length of body content to include in error messages.</param>
+        /// <param name="response">The HTTP response to check.</param>
+        /// <param name="expectedText">The text that the body must contain. The comparison is ordinal and case-sensitive.</param>
+        /// <param name="maxBodyPreviewLength">The number of body characters to include in the failure message. The default is <see cref="DefaultMaxBodyPreviewLength"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="DotHttpAssertionException">
+        /// The body does not contain <paramref name="expectedText"/>. This exception is stored into the returned task.
+        /// </exception>
         /// <example>
         /// <code>
         /// await DotHttpAssertions.AssertBodyContainsAsync(response, "\"success\":true");
@@ -66,10 +73,15 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Validates that the response Content-Type matches the expected value.
+        /// Asserts that the media type of the response <c>Content-Type</c> header matches the expected value.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="expectedContentType">The expected Content-Type (e.g., "application/json").</param>
+        /// <param name="response">The HTTP response to check.</param>
+        /// <param name="expectedContentType">The expected media type, such as <c>application/json</c>. The comparison ignores case.</param>
+        /// <exception cref="DotHttpAssertionException">
+        /// The response has no <c>Content-Type</c> header.
+        /// -or-
+        /// The media type does not match <paramref name="expectedContentType"/>.
+        /// </exception>
         /// <example>
         /// <code>
         /// DotHttpAssertions.AssertContentType(response, "application/json");
@@ -93,11 +105,16 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Validates that the response contains a specific header.
+        /// Asserts that the response has the specified header and, optionally, the specified value.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="headerName">The expected header name.</param>
-        /// <param name="expectedValue">Optional expected header value.</param>
+        /// <param name="response">The HTTP response to check. Both response headers and content headers are searched.</param>
+        /// <param name="headerName">The name of the header that must be present.</param>
+        /// <param name="expectedValue">The value the header must have, compared without regard to case; or <see langword="null"/> to check only that the header is present. Multiple values are joined with <c>", "</c> before the comparison.</param>
+        /// <exception cref="DotHttpAssertionException">
+        /// The header is not present.
+        /// -or-
+        /// <paramref name="expectedValue"/> is not <see langword="null"/> and does not match the header value.
+        /// </exception>
         /// <example>
         /// <code>
         /// DotHttpAssertions.AssertHeader(response, "X-Request-Id");
@@ -134,10 +151,16 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Validates that the response body does not contain error patterns.
+        /// Asynchronously asserts that the response body contains no common error pattern.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="maxBodyPreviewLength">Maximum length of body content to include in error messages.</param>
+        /// <param name="response">The HTTP response to check.</param>
+        /// <param name="maxBodyPreviewLength">The number of body characters to include in the failure message. The default is <see cref="DefaultMaxBodyPreviewLength"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="DotHttpAssertionException">
+        /// The body contains an error pattern, such as an <c>"error":</c> field or <c>"success":false</c>. This exception is stored into the returned task.
+        /// </exception>
         /// <example>
         /// <code>
         /// await DotHttpAssertions.AssertNoErrorsInBodyAsync(response);
@@ -153,11 +176,17 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Validates that the response status code matches the expected value.
+        /// Asynchronously asserts that the response status code matches the expected value.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="expectedStatusCode">The expected status code.</param>
-        /// <param name="maxBodyPreviewLength">Maximum length of body content to include in error messages.</param>
+        /// <param name="response">The HTTP response to check.</param>
+        /// <param name="expectedStatusCode">The expected numeric status code, such as 201.</param>
+        /// <param name="maxBodyPreviewLength">The number of body characters to include in the failure message. The default is <see cref="DefaultMaxBodyPreviewLength"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="DotHttpAssertionException">
+        /// The status code does not match <paramref name="expectedStatusCode"/>. This exception is stored into the returned task.
+        /// </exception>
         /// <example>
         /// <code>
         /// await DotHttpAssertions.AssertStatusCodeAsync(response, 201); // Created
@@ -176,16 +205,20 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Validates that the response meets common API contract expectations.
+        /// Asynchronously asserts that the response meets common API contract expectations.
         /// </summary>
-        /// <param name="response">The HTTP response to validate.</param>
-        /// <param name="checkStatusCode">Whether to check the status code for success. Default is true.</param>
-        /// <param name="checkContentType">Whether to verify Content-Type is present when body exists. Default is true.</param>
-        /// <param name="checkBodyForErrors">Whether to check for error patterns in the response body. Default is true.</param>
-        /// <param name="logResponseOnFailure">Whether to include the response body in failure messages. Default is true.</param>
-        /// <param name="maxBodyPreviewLength">Maximum length of body content to include in error messages. Default is 500.</param>
-        /// <returns>A task that completes when validation is done.</returns>
-        /// <exception cref="DotHttpAssertionException">Thrown when an assertion fails.</exception>
+        /// <param name="response">The HTTP response to check.</param>
+        /// <param name="checkStatusCode"><see langword="true"/> to require a success status code; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</param>
+        /// <param name="checkContentType"><see langword="true"/> to require a <c>Content-Type</c> header when the response has content; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</param>
+        /// <param name="checkBodyForErrors"><see langword="true"/> to scan the body of a successful response for error patterns; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</param>
+        /// <param name="logResponseOnFailure"><see langword="true"/> to include a body preview in failure messages; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</param>
+        /// <param name="maxBodyPreviewLength">The number of body characters to include in the failure message. The default is <see cref="DefaultMaxBodyPreviewLength"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous assertion.
+        /// </returns>
+        /// <exception cref="DotHttpAssertionException">
+        /// One of the enabled checks fails. This exception is stored into the returned task.
+        /// </exception>
         /// <example>
         /// <code>
         /// var response = await httpClient.SendAsync(request);
@@ -237,13 +270,17 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Checks for common error patterns in response body content.
+        /// Throws when the response body contains a common error pattern.
         /// </summary>
-        /// <param name="body">The response body content.</param>
-        /// <param name="statusCode">The HTTP status code.</param>
-        /// <param name="maxBodyPreviewLength">Maximum length for body preview in error messages.</param>
+        /// <param name="body">The response body. A <see langword="null"/> or whitespace body passes.</param>
+        /// <param name="statusCode">The HTTP status code, quoted in the failure message.</param>
+        /// <param name="maxBodyPreviewLength">The number of body characters to include in the failure message, or 0 to leave the body out.</param>
+        /// <exception cref="DotHttpAssertionException">
+        /// <paramref name="body"/> contains an error pattern.
+        /// </exception>
         /// <remarks>
-        /// Detects patterns like "error":", "errors":", "success":false, etc.
+        /// The patterns include JSON <c>"error":</c>, <c>"errors":</c>, <c>"fault":</c>, <c>"success":false</c>, and <c>"status":"error"</c>,
+        /// and XML <c>&lt;error&gt;</c> elements. The search ignores case.
         /// </remarks>
         internal static void CheckForErrorPatterns(string body, System.Net.HttpStatusCode statusCode, int maxBodyPreviewLength)
         {
@@ -283,11 +320,14 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Gets a preview of the response body for error messages.
+        /// Asynchronously reads a preview of the response body for a failure message.
         /// </summary>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="maxLength">Maximum preview length.</param>
-        /// <returns>A truncated body preview string.</returns>
+        /// <param name="response">The HTTP response to read.</param>
+        /// <param name="maxLength">The maximum number of body characters in the preview.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the truncated body, <c>(empty)</c> when there is no body,
+        /// or <c>(unable to read body)</c> when reading fails.
+        /// </returns>
         internal static async Task<string> GetBodyPreviewAsync(HttpResponseMessage response, int maxLength)
         {
             // On .NET Framework 4.8, HttpResponseMessage.Content is null by default.
@@ -310,11 +350,14 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Truncates a string to the specified maximum length.
+        /// Truncates a string to the specified length.
         /// </summary>
         /// <param name="value">The string to truncate.</param>
-        /// <param name="maxLength">Maximum length.</param>
-        /// <returns>The truncated string with "..." suffix if truncated.</returns>
+        /// <param name="maxLength">The maximum number of characters to keep.</param>
+        /// <returns>
+        /// <paramref name="value"/> unchanged when it fits; the first <paramref name="maxLength"/> characters followed by <c>...</c> when it does not;
+        /// or <c>(empty)</c> when it is <see langword="null"/> or empty.
+        /// </returns>
         internal static string Truncate(string value, int maxLength)
         {
             if (string.IsNullOrEmpty(value))

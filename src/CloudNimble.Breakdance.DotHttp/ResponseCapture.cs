@@ -9,7 +9,8 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Captures HTTP responses from named requests for use in request chaining.
+    /// Stores the responses of named requests and resolves the references that chained requests make to them.
+    /// This class cannot be inherited.
     /// </summary>
     /// <example>
     /// <code>
@@ -22,8 +23,10 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// Supports `{{name.response.body.$.path}}` for JSONPath, `{{name.response.body./xpath}}` for XPath,
-    /// and `{{name.response.headers.HeaderName}}` for header extraction.
+    /// A reference takes one of these forms: <c>{{name.response.body.$.path}}</c> for a JSONPath query,
+    /// <c>{{name.response.body./xpath}}</c> for an XPath query, <c>{{name.response.body.*}}</c> for the whole body,
+    /// <c>{{name.response.headers.HeaderName}}</c> for a header, and <c>{{name.request.body...}}</c> for the request body.
+    /// Request names are matched without regard to case.
     /// </remarks>
     public sealed partial class ResponseCapture
     {
@@ -37,11 +40,14 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Public Methods
 
         /// <summary>
-        /// Captures a response for later reference.
+        /// Asynchronously stores a response so that later requests can reference it.
         /// </summary>
-        /// <param name="name">The request name (from # @name directive).</param>
-        /// <param name="response">The HTTP response.</param>
-        /// <param name="requestBody">The original request body (for `{{name.request.body}}` references).</param>
+        /// <param name="name">The request name from its <c># @name</c> directive. A <see langword="null"/> or empty name stores nothing.</param>
+        /// <param name="response">The HTTP response to store. Its body is read, and its response and content headers are copied.</param>
+        /// <param name="requestBody">The body of the request that produced the response, for <c>{{name.request.body...}}</c> references; or <see langword="null"/>.</param>
+        /// <returns>
+        /// A task that represents the asynchronous capture.
+        /// </returns>
         /// <example>
         /// <code>
         /// var capture = new ResponseCapture();
@@ -49,6 +55,9 @@ namespace CloudNimble.Breakdance.DotHttp
         /// await capture.CaptureAsync("createUser", response, requestBodyJson);
         /// </code>
         /// </example>
+        /// <remarks>
+        /// A second capture under the same name replaces the first.
+        /// </remarks>
         public async Task CaptureAsync(string name, HttpResponseMessage response, string requestBody = null)
         {
             if (string.IsNullOrEmpty(name))
@@ -85,7 +94,7 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Clears all captured responses.
+        /// Removes every stored response.
         /// </summary>
         /// <example>
         /// <code>
@@ -100,10 +109,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Gets the captured response body for a named request.
+        /// Gets the stored response body of a named request.
         /// </summary>
-        /// <param name="name">The request name.</param>
-        /// <returns>The response body, or null if not captured.</returns>
+        /// <param name="name">The request name, matched without regard to case.</param>
+        /// <returns>
+        /// The response body, or <see langword="null"/> when no response is stored under <paramref name="name"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// var capture = new ResponseCapture();
@@ -117,10 +128,12 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Checks if a captured response exists for the given name.
+        /// Determines whether a response is stored for the specified request.
         /// </summary>
-        /// <param name="name">The request name.</param>
-        /// <returns>True if the response has been captured.</returns>
+        /// <param name="name">The request name, matched without regard to case.</param>
+        /// <returns>
+        /// <see langword="true"/> if a response is stored under <paramref name="name"/>; otherwise, <see langword="false"/>.
+        /// </returns>
         /// <example>
         /// <code>
         /// if (capture.HasResponse("login"))
@@ -135,10 +148,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves all response references in a string.
+        /// Replaces every response reference in a string with its value.
         /// </summary>
-        /// <param name="input">The input string containing response references.</param>
-        /// <returns>The resolved string.</returns>
+        /// <param name="input">The text, which may contain response references.</param>
+        /// <returns>
+        /// The text with its references resolved, or <paramref name="input"/> unchanged when it is <see langword="null"/> or empty.
+        /// A reference to a request that has no stored response is left as written.
+        /// </returns>
         /// <example>
         /// <code>
         /// var url = "https://api.example.com/users/{{login.response.body.$.userId}}";
@@ -156,10 +172,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Resolves a response reference to its actual value.
+        /// Resolves one response reference to its value.
         /// </summary>
-        /// <param name="reference">The full reference string (e.g., `"{{login.response.body.$.token}}"`).</param>
-        /// <returns>The resolved value, or the original reference if not found.</returns>
+        /// <param name="reference">The whole reference, braces included, such as <c>{{login.response.body.$.token}}</c>.</param>
+        /// <returns>
+        /// The referenced value; an empty string when a body query finds nothing; or <paramref name="reference"/> unchanged
+        /// when it is not a reference, its request has no stored response, or its header is missing.
+        /// </returns>
         /// <example>
         /// <code>
         /// var capture = new ResponseCapture();
@@ -225,13 +244,15 @@ namespace CloudNimble.Breakdance.DotHttp
         #region Internal Methods
 
         /// <summary>
-        /// Evaluates a JSONPath expression against JSON content.
+        /// Evaluates a JSONPath expression against a JSON document.
         /// </summary>
-        /// <param name="json">The JSON string to evaluate.</param>
-        /// <param name="path">The JSONPath expression (e.g., "$.user.name").</param>
-        /// <returns>The extracted value, or empty string if not found.</returns>
+        /// <param name="json">The JSON text to query.</param>
+        /// <param name="path">The JSONPath expression, which starts with <c>$.</c>, such as <c>$.user.name</c>.</param>
+        /// <returns>
+        /// The value found, or an empty string when the path matches nothing or <paramref name="json"/> is empty or malformed.
+        /// </returns>
         /// <remarks>
-        /// Supports basic JSONPath including property access and array indexers (e.g., $.items[0].id).
+        /// Only property access and single array indexers, such as <c>$.items[0].id</c>, are supported.
         /// </remarks>
         internal string EvaluateJsonPath(string json, string path)
         {
@@ -292,11 +313,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Evaluates a simple JSON property path without the $. prefix.
+        /// Evaluates a property path that lacks the <c>$.</c> prefix against a JSON document.
         /// </summary>
-        /// <param name="json">The JSON string to evaluate.</param>
-        /// <param name="propertyPath">The property path (e.g., "user.name").</param>
-        /// <returns>The extracted value, or empty string if not found.</returns>
+        /// <param name="json">The JSON text to query.</param>
+        /// <param name="propertyPath">The property path, such as <c>user.name</c>.</param>
+        /// <returns>
+        /// The value found, or an empty string when the path matches nothing.
+        /// </returns>
         internal string EvaluateSimpleJsonPath(string json, string propertyPath)
         {
             // Handle simple property paths without $. prefix
@@ -304,11 +327,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Evaluates an XPath expression against XML content.
+        /// Evaluates an XPath expression against an XML document.
         /// </summary>
-        /// <param name="xml">The XML string to evaluate.</param>
+        /// <param name="xml">The XML text to query.</param>
         /// <param name="path">The XPath expression.</param>
-        /// <returns>The extracted value, or empty string if not found.</returns>
+        /// <returns>
+        /// The inner text of the first matching node, or an empty string when nothing matches or <paramref name="xml"/> is empty or malformed.
+        /// </returns>
         internal string EvaluateXPath(string xml, string path)
         {
             if (string.IsNullOrEmpty(xml))
@@ -330,10 +355,13 @@ namespace CloudNimble.Breakdance.DotHttp
         }
 
         /// <summary>
-        /// Gets the string representation of a JSON element.
+        /// Converts a JSON element to the string that substitution uses.
         /// </summary>
-        /// <param name="element">The JSON element.</param>
-        /// <returns>The string value.</returns>
+        /// <param name="element">The JSON element to convert.</param>
+        /// <returns>
+        /// The string value of a string; <c>true</c> or <c>false</c> for a Boolean; an empty string for <c>null</c>;
+        /// or the raw JSON text for a number, object, or array.
+        /// </returns>
         internal string GetJsonElementValue(JsonElement element)
         {
             switch (element.ValueKind)
@@ -360,11 +388,14 @@ namespace CloudNimble.Breakdance.DotHttp
         // Pattern constants - single source of truth for both GeneratedRegex and compiled Regex
         private const string ResponseReferencePattern = @"\{\{(\w+)\.(response|request)\.(body|headers)\.([^}]+)\}\}";
 
-#if NET7_0_OR_GREATER
+#if NET10_0_OR_GREATER
         /// <summary>
-        /// Regex pattern for response variable references.
-        /// Matches: {{name.response.body.$.path}} or {{name.response.headers.HeaderName}}
+        /// Gets the regular expression that matches response references, such as <c>{{name.response.body.$.path}}</c>
+        /// or <c>{{name.response.headers.HeaderName}}</c>.
         /// </summary>
+        /// <returns>
+        /// The source-generated regular expression.
+        /// </returns>
         [GeneratedRegex(ResponseReferencePattern, RegexOptions.CultureInvariant)]
         private static partial Regex ResponseReferenceRegex();
 #else

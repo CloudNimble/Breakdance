@@ -4,7 +4,7 @@ namespace CloudNimble.Breakdance.DotHttp
 {
 
     /// <summary>
-    /// Exception thrown when a DotHttp assertion fails.
+    /// The exception that is thrown when an HTTP response fails a <see cref="DotHttpAssertions"/> check.
     /// </summary>
     /// <example>
     /// <code>
@@ -19,8 +19,8 @@ namespace CloudNimble.Breakdance.DotHttp
     /// </code>
     /// </example>
     /// <remarks>
-    /// This exception is thrown by <see cref="DotHttpAssertions"/> methods when
-    /// HTTP response validation fails.
+    /// Every <see cref="DotHttpAssertions"/> method throws this exception rather than a test-framework exception,
+    /// so the same assertions work under any test framework.
     /// </remarks>
     public class DotHttpAssertionException : Exception
     {

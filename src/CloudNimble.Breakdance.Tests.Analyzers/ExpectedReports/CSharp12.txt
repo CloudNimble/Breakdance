@@ -1,0 +1,166 @@
+------------------------------------------------------------
+Lib.dll
+------------------------------------------------------------
+
+public delegate void Lib.Changed(object sender, string? name)
+
+public ref struct Lib.Cursor
+{
+
+	public int Position
+
+}
+
+public interface Lib.IShape
+{
+
+	double Area { get; }
+
+}
+
+public class Lib.Outer<T> where T : struct
+{
+
+	public Outer()
+
+}
+
+public class Lib.Outer<T>.Inner
+{
+
+	public Inner()
+
+}
+
+protected class Lib.Outer<T>.Nested
+{
+
+	public Nested()
+
+}
+
+public readonly struct Lib.Pair : System.IEquatable<Lib.Pair>
+{
+
+	public Pair(int Left, int Right)
+
+	public int Left { get; init; }
+
+	public int Right { get; init; }
+
+	public void Deconstruct(out int Left, out int Right)
+
+	public bool Equals(Lib.Pair other)
+
+	public override bool Equals(object obj)
+
+	public override int GetHashCode()
+
+	public override string ToString()
+
+	public static bool operator ==(Lib.Pair left, Lib.Pair right)
+
+	public static bool operator !=(Lib.Pair left, Lib.Pair right)
+
+}
+
+public record Lib.Point
+{
+
+	protected Point(Lib.Point original)
+
+	public Point(int X, int Y)
+
+	protected virtual System.Type EqualityContract { get; }
+
+	public int X { get; init; }
+
+	public int Y { get; init; }
+
+	public void Deconstruct(out int X, out int Y)
+
+	public override bool Equals(object? obj)
+
+	public virtual bool Equals(Lib.Point? other)
+
+	public override int GetHashCode()
+
+	protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+
+	public override string ToString()
+
+	public static bool operator ==(Lib.Point? left, Lib.Point? right)
+
+	public static bool operator !=(Lib.Point? left, Lib.Point? right)
+
+}
+
+[return: System.Diagnostics.CodeAnalysis.MaybeNullAttribute]
+public delegate T Lib.Produce<T>([System.Diagnostics.CodeAnalysis.DisallowNullAttribute] T seed)
+
+public abstract class Lib.Shape : Lib.IShape, System.IComparable<Lib.Shape>
+{
+
+	protected Shape()
+
+	public abstract double Area { get; }
+
+	public int CompareTo(Lib.Shape? other)
+
+	protected internal virtual void Draw()
+
+}
+
+public enum Lib.Size : byte
+{
+
+	Small = 1
+
+	Large = 2
+
+}
+
+public sealed class Lib.Square : Lib.Shape
+{
+
+	public static readonly string Name
+
+	public const int Sides = 4
+
+	public Square(double side)
+
+	public override double Area { get; }
+
+	public required string Label { get; set; }
+
+	public double Side { get; init; }
+
+	public string this[int index] { get; }
+
+	public event System.EventHandler? Resized
+
+	public static Lib.Square operator +(Lib.Square left, double right)
+
+	public static explicit operator double(Lib.Square square)
+
+}
+
+public static class Lib.Tools
+{
+
+	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute("text")]
+	public static string? Echo(string? text, [System.Runtime.CompilerServices.CallerMemberNameAttribute] string caller = "")
+
+	[System.ObsoleteAttribute("Use Pick.")]
+	public static void Old()
+
+	public static T Pick<T, TKey>(System.Collections.Generic.IEnumerable<T> items, TKey key, int count = 3, string? label = null, Lib.Size size = Lib.Size.Large, params int[] values) where T : class, new() where TKey : notnull
+
+	public static void Refs(ref int a, in int b, out int c, ref readonly int d, scoped System.Span<int> e)
+
+	public static bool TryRead(string key, [System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out string? value)
+
+	public static int Twice(this int value)
+
+}
+

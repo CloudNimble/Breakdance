@@ -1,5 +1,27 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+<Warning>
+  `BreakdanceMSTestBase` is obsolete ([BREAK7001](/guides/analyzers#break7001)). Derive from
+  `BreakdanceTestBase` and use the generated `CurrentTestContext` instead.
+</Warning>
 
-Describe how to use `BreakdanceMSTestBase` here.
+The BREAK7001 code fix derives the class from `BreakdanceTestBase`, replaces reads of the inherited `TestContext` with
+`CurrentTestContext` across the project, and fixes the `using` directives:
 
+```csharp
+// Before
+using CloudNimble.Breakdance.Extensions.MSTest2;
+
+public class OrdersTests : BreakdanceMSTestBase
+{
+    public void Read() => TestContext.WriteLine(TestContext.TestName);
+}
+
+// After
+using CloudNimble.Breakdance.Assemblies;
+
+public class OrdersTests : BreakdanceTestBase
+{
+    public void Read() => CurrentTestContext.WriteLine(CurrentTestContext.TestName);
+}
+```
+
+`dotnet breakdance upgrade` applies the fix to the whole solution and replaces the package.

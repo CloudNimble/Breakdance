@@ -1,0 +1,25 @@
+Put `[BreakdancePublicApi<T>]`, or `[BreakdancePublicApi(typeof(T))]`, on a test class to guard the public API of the
+assembly that declares `T`. Breakdance generates a baseline writer for `Baselines/<tfm>/<assembly>.txt` and a test, in
+your test framework, that fails when the assembly's public API no longer matches the baseline. Run
+`dotnet breakdance generate` to write the baseline.
+
+```csharp
+[TestClass]
+[BreakdancePublicApi<Widget>(Filter = "MyLibrary.Models.*")]
+public class PublicApiTests
+{
+}
+```
+
+`Filter` is `Assembly` (every public type, the default) or a comma-separated list of full type names in which `*`
+matches any characters.
+
+| Project targets | Use |
+|---|---|
+| No .NET Framework target | `[BreakdancePublicApi<T>]` ([BREAK3101](/guides/analyzers#break3101) reports the other form) |
+| Any .NET Framework target | `[BreakdancePublicApi(typeof(T))]`, because a generic attribute on an MSTest test class hides every test in the assembly on .NET Framework ([BREAK3100](/guides/analyzers#break3100)) |
+
+You can also mark the `ProjectReference` with `BreakdancePublicApi="Assembly"` instead of using an attribute. See
+[Public API baselines](/guides/baselines#public-api-baselines). When an assembly is marked both ways, the
+`ProjectReference` metadata wins and the attribute's `Filter` is ignored. The metadata accepts the same values as
+`Filter`; see [Project reference metadata](/guides/baselines#project-reference-metadata).

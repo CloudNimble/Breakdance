@@ -31,7 +31,8 @@ See [Microsoft documentation](https://learn.microsoft.com/dotnet/api/system.web.
 
 <Note>Extension method from `System.Web.Http.Breakdance_WebApi_HttpConfigurationExtensions`</Note>
 
-Creates a new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) for a given [HttpConfiguration](/api-reference/System/Web/Http/HttpConfiguration), and returns a new [HttpClient](/api-reference/System/Net/Http/HttpClient) that uses said [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver).
+Creates a new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) for a configuration and returns a new [HttpClient](/api-reference/System/Net/Http/HttpClient) that sends
+requests to it.
 
 #### Syntax
 
@@ -43,19 +44,23 @@ public static System.Net.Http.HttpClient GetTestableHttpClient(System.Web.Http.H
 
 | Name | Type | Description |
 |------|------|-------------|
-| `config` | `System.Web.Http.HttpConfiguration` | The [HttpConfiguration](/api-reference/System/Web/Http/HttpConfiguration) to use with the internal [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver). |
+| `config` | `System.Web.Http.HttpConfiguration` | The configuration of the in-memory [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver). Its [IncludeErrorDetailPolicy](https://learn.microsoft.com/dotnet/api/system.web.http.httpconfiguration.includeerrordetailpolicy) is set to [Always](https://learn.microsoft.com/dotnet/api/system.web.http.includeerrordetailpolicy.always). |
 
 #### Returns
 
 Type: `System.Net.Http.HttpClient`
-An [HttpClient](/api-reference/System/Net/Http/HttpClient) whose configuration is bonded to an [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) so developers don't have to manually configure all of the elements required to
-            successfully test the API.
+An [HttpClient](/api-reference/System/Net/Http/HttpClient) bound to an [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver), so developers don't have to manually configure all of
+the elements required to successfully test the API.
+
+#### Remarks
+
+Each call creates a new client, because a test run may test several APIs.
 
 ### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetTestableHttpServer <Badge color="green">Extension</Badge>
 
 <Note>Extension method from `System.Web.Http.Breakdance_WebApi_HttpConfigurationExtensions`</Note>
 
-Gets a new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) instance for a given [HttpConfiguration](/api-reference/System/Web/Http/HttpConfiguration), suitable for use in unit tests.
+Gets a new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) for a configuration, suitable for use in unit tests.
 
 #### Syntax
 
@@ -67,10 +72,10 @@ public static System.Web.Http.HttpServer GetTestableHttpServer(System.Web.Http.H
 
 | Name | Type | Description |
 |------|------|-------------|
-| `config` | `System.Web.Http.HttpConfiguration` | - |
+| `config` | `System.Web.Http.HttpConfiguration` | The configuration of the server. |
 
 #### Returns
 
 Type: `System.Web.Http.HttpServer`
-A new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) instance whose InnerHandler allows for automatic HTTP redirects.
+A new [HttpServer](https://learn.microsoft.com/dotnet/api/system.web.http.httpserver) whose inner handler follows HTTP redirects automatically.
 

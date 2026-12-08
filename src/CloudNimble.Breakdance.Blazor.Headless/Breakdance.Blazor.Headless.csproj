@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<RootNamespace>CloudNimble.Breakdance.Blazor.Headless</RootNamespace>
+		<AssemblyName>CloudNimble.Breakdance.Blazor.Headless</AssemblyName>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<Title>Breakdance for Blazor Headless</Title>
+		<Summary>
+			Kestrel-hosted Blazor tests driven by Starling.Engine PageSession. Server, WebAssembly, or Auto via
+			UseClientAssembly. Testers type and click without managing the browser.
+		</Summary>
+		<Description>
+			$(Summary)
+
+			Commonly used types:
+			CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTestBase
+		</Description>
+		<PackageTags>$(PackageTags)blazor;headless;starling;starlingbrowser;playwright;wasm;webassembly;blazor-wasm;circuit;interactive-server;e2e;screenshot;kestrel;</PackageTags>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="[11.*, 12.0.0)">
+			<ExcludeAssets>contentFiles;build;buildTransitive;analyzers</ExcludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.AspNetCore.Headless\Breakdance.AspNetCore.Headless.csproj" />
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="Scripts\Breakdance.Blazor.Headless.lib.module.js" LogicalName="Breakdance.Blazor.Headless.lib.module.js" />
+	</ItemGroup>
+
+</Project>

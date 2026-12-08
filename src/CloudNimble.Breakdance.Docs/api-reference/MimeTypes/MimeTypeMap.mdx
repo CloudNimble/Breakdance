@@ -1,9 +1,9 @@
 ---
 title: MimeTypeMap
-description: "Class MimeTypeMap."
+description: "Provides methods that map file extensions to media types and media types to file extensions. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
-keywords: ['MimeTypeMap', 'MimeTypes.MimeTypeMap', 'MimeTypes', 'class', 'System.Object']
+keywords: ['MimeTypeMap', 'MimeTypes.MimeTypeMap', 'MimeTypes', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['MimeTypeMap', 'MimeTypes.MimeTypeMap', 'MimeTypes', 'class', 'System
 **Assembly:** CloudNimble.Breakdance.Assemblies.dll
 
 **Namespace:** MimeTypes
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,13 +20,21 @@ MimeTypes.MimeTypeMap
 
 ## Summary
 
-Class MimeTypeMap.
+Provides methods that map file extensions to media types and media types to file extensions. This class cannot be
+inherited.
+
+## Examples
+
+```csharp
+var mimeType = MimeTypeMap.GetMimeType("snapshot.json");     // "application/json"
+var extension = MimeTypeMap.GetExtension("application/json"); // ".json"
+```
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetExtension
 
-Gets the extension from the provided MINE type.
+Gets the file extension that matches a media type.
 
 #### Syntax
 
@@ -40,24 +46,27 @@ public static string GetExtension(string mimeType, bool throwErrorIfNotFound = t
 
 | Name | Type | Description |
 |------|------|-------------|
-| `mimeType` | `string` | Type of the MIME. |
-| `throwErrorIfNotFound` | `bool` | if set to `true`, throws error if extension's not found. |
+| `mimeType` | `string` | The media type, such as `application/json`, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `throwErrorIfNotFound` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to throw when the media type is not registered; [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) to return an empty string. The default is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
 
 #### Returns
 
 Type: `string`
-The extension.
+The file extension, including the leading period, or an empty string when *mimeType* is
+[`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or, with *throwErrorIfNotFound* set to [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool), is not
+registered.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` |  |
-| `ArgumentException` |  |
+| `ArgumentException` | *mimeType* starts with a period.
+-or-
+*mimeType* is not registered and *throwErrorIfNotFound* is [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> GetMimeType
 
-Gets the type of the MIME from the provided string.
+Gets the media type that matches the extension of a file name.
 
 #### Syntax
 
@@ -69,22 +78,22 @@ public static string GetMimeType(string str)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `str` | `string` | The filename or extension. |
+| `str` | `string` | The file name, path, URL, or extension, with or without a leading period. A query string is ignored. |
 
 #### Returns
 
 Type: `string`
-The MIME type.
+The media type, or `application/octet-stream` when the extension is not registered.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` |  |
+| `ArgumentNullException` | *str* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TryGetMimeType
 
-Tries to get the type of the MIME from the provided string.
+Tries to get the media type that matches the extension of a file name.
 
 #### Syntax
 
@@ -96,17 +105,17 @@ public static bool TryGetMimeType(string str, out string mimeType)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `str` | `string` | The filename or extension. |
-| `mimeType` | `string` | The variable to store the MIME type. |
+| `str` | `string` | The file name, path, URL, or extension, with or without a leading period. A query string is ignored. |
+| `mimeType` | `string` | When this method returns, contains the media type, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when the extension is not registered. This parameter is treated as uninitialized. |
 
 #### Returns
 
 Type: `bool`
-The MIME type.
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the extension is registered; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `ArgumentNullException` |  |
+| `ArgumentNullException` | *str* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
 

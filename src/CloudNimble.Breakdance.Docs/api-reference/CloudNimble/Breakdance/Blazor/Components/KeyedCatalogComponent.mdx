@@ -1,0 +1,84 @@
+---
+title: KeyedCatalogComponent
+description: "Represents a probe component that resolves a keyed service, so component vendors can verify keyed dependency injection through Breakdance and bUnit."
+icon: code-branch
+keywords: ['KeyedCatalogComponent', 'CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent<TService>', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.KeyedCatalogComponent<TService>
+```
+
+## Summary
+
+Represents a probe component that resolves a keyed service, so component vendors can verify keyed dependency injection through Breakdance and bUnit.
+
+## Remarks
+
+The component renders `catalog` when the service resolves and `missing` otherwise.
+
+## Type Parameters
+
+- `TService` - The type of the keyed service to resolve.
+
+## Examples
+
+```csharp
+TestSetup();
+BUnitTestContext.Services.AddKeyedSingleton<MyCatalog>(KeyedCatalogComponent<MyCatalog>.ServiceKey);
+var cut = Render<KeyedCatalogComponent<MyCatalog>>();
+cut.Instance.Catalog.Should().NotBeNull();
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public KeyedCatalogComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Catalog
+
+Gets the keyed service resolved during initialization.
+
+#### Syntax
+
+```csharp
+public TService Catalog { get; private set; }
+```
+
+#### Property Value
+
+Type: `TService?`
+The service registered under [KeyedCatalogComponent`1.ServiceKey](/api-reference/CloudNimble/Breakdance/Blazor/Components/KeyedCatalogComponent#servicekey), or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when none is registered.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Services
+
+Gets or sets the service provider used to resolve the keyed service.
+
+#### Syntax
+
+```csharp
+public System.IServiceProvider Services { get; set; }
+```
+
+#### Property Value
+
+Type: `System.IServiceProvider`
+The injected [IServiceProvider](/api-reference/System/IServiceProvider).
+

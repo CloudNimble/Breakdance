@@ -1,9 +1,9 @@
 ---
 title: ColorConsole
-description: "Console Color Helper class that provides coloring to individual commands"
+description: "Provides methods that write colored text to the console. This class cannot be inherited."
 icon: bolt
 tag: "STATIC"
-keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNimble.Breakdance.Tools', 'class', 'System.Object']
+keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNimble.Breakdance.Tools', 'class']
 ---
 
 ## Definition
@@ -11,8 +11,6 @@ keywords: ['ColorConsole', 'CloudNimble.Breakdance.Tools.ColorConsole', 'CloudNi
 **Assembly:** Breakdance.Tools.dll
 
 **Namespace:** CloudNimble.Breakdance.Tools
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -22,30 +20,34 @@ CloudNimble.Breakdance.Tools.ColorConsole
 
 ## Summary
 
-Console Color Helper class that provides coloring to individual commands
+Provides methods that write colored text to the console. This class cannot be inherited.
+
+## Remarks
+
+Each method restores the previous foreground color after it writes.
 
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Write
 
-Write with color
+Writes text, without a line break, in the specified color.
 
 #### Syntax
 
 ```csharp
-public static void Write(string text, System.Nullable<System.ConsoleColor> color = null)
+public static void Write(string text, System.ConsoleColor? color = null)
 ```
 
 #### Parameters
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | - |
-| `color` | `System.Nullable<System.ConsoleColor>` | - |
+| `text` | `string` | The text to write. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes nothing. |
+| `color` | `System.ConsoleColor?` | The foreground color, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the current color. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Write
 
-Writes out a line with color specified as a string
+Writes text, without a line break, in the color with the specified name.
 
 #### Syntax
 
@@ -57,30 +59,39 @@ public static void Write(string text, string color)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to write |
-| `color` | `string` | A console color. Must match ConsoleColors collection names (case insensitive) |
+| `text` | `string` | The text to write. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes nothing. |
+| `color` | `string` | The name of a [ConsoleColor](https://learn.microsoft.com/dotnet/api/system.consolecolor) value, compared without regard to case. An empty or unknown name uses the current color. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteEmbeddedColorLine
 
-Allows a string to be written with embedded color values using:
-            This is [red]Red[/red] text and this is [cyan]Blue[/cyan] text
+Writes a line of text in which `[color]...[/color]` blocks are written in the named color.
 
 #### Syntax
 
 ```csharp
-public static void WriteEmbeddedColorLine(string text, System.Nullable<System.ConsoleColor> baseTextColor = null)
+public static void WriteEmbeddedColorLine(string text, System.ConsoleColor? baseTextColor = null)
 ```
 
 #### Parameters
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to display |
-| `baseTextColor` | `System.Nullable<System.ConsoleColor>` | Base text color |
+| `text` | `string` | The text to write. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes an empty line. |
+| `baseTextColor` | `System.ConsoleColor?` | The color of the text outside the blocks, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the current color. |
+
+#### Examples
+
+```csharp
+ColorConsole.WriteEmbeddedColorLine("This is [red]red[/red] text and this is [cyan]cyan[/cyan] text.");
+```
+
+#### Remarks
+
+Color names are [ConsoleColor](https://learn.microsoft.com/dotnet/api/system.consolecolor) names, compared without regard to case. A block with an unknown name is written in the current color.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteError
 
-Write a Error Line - Red
+Writes an error line in red.
 
 #### Syntax
 
@@ -92,11 +103,11 @@ public static void WriteError(string text)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to write out |
+| `text` | `string` | The text to write. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteInfo
 
-Write a Info Line - dark cyan
+Writes an informational line in dark cyan.
 
 #### Syntax
 
@@ -108,28 +119,28 @@ public static void WriteInfo(string text)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to write out |
+| `text` | `string` | The text to write. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteLine
 
-WriteLine with color
+Writes a line of text in the specified color.
 
 #### Syntax
 
 ```csharp
-public static void WriteLine(string text, System.Nullable<System.ConsoleColor> color = null)
+public static void WriteLine(string text, System.ConsoleColor? color = null)
 ```
 
 #### Parameters
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | - |
-| `color` | `System.Nullable<System.ConsoleColor>` | - |
+| `text` | `string` | The text to write. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes an empty line. |
+| `color` | `System.ConsoleColor?` | The foreground color, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the current color. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteLine
 
-Writes out a line with a specific color as a string
+Writes a line of text in the color with the specified name.
 
 #### Syntax
 
@@ -141,12 +152,12 @@ public static void WriteLine(string text, string color)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to write |
-| `color` | `string` | A console color. Must match ConsoleColors collection names (case insensitive) |
+| `text` | `string` | The text to write. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes an empty line. |
+| `color` | `string` | The name of a [ConsoleColor](https://learn.microsoft.com/dotnet/api/system.consolecolor) value, compared without regard to case. An empty or unknown name uses the current color. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteSuccess
 
-Write a Success Line - green
+Writes a success line in green.
 
 #### Syntax
 
@@ -158,11 +169,11 @@ public static void WriteSuccess(string text)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to write out |
+| `text` | `string` | The text to write. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteWarning
 
-Write a Warning Line - Yellow
+Writes a warning line in dark yellow.
 
 #### Syntax
 
@@ -174,28 +185,33 @@ public static void WriteWarning(string text)
 
 | Name | Type | Description |
 |------|------|-------------|
-| `text` | `string` | Text to Write out |
+| `text` | `string` | The text to write. |
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> WriteWrappedHeader
 
-Writes a line of header text wrapped in a in a pair of lines of dashes:
-            ----------- 
-            Header Text 
-            ----------- 
-            and allows you to specify a color for the header. The dashes are colored
+Writes a header line between two rules of the same length.
 
 #### Syntax
 
 ```csharp
-public static void WriteWrappedHeader(string headerText, char wrapperChar = '-', System.ConsoleColor headerColor = 14, System.ConsoleColor dashColor = 8)
+public static void WriteWrappedHeader(string headerText, char wrapperChar = '-', System.ConsoleColor headerColor = Yellow, System.ConsoleColor dashColor = DarkGray)
 ```
 
 #### Parameters
 
 | Name | Type | Description |
 |------|------|-------------|
-| `headerText` | `string` | Header text to display |
-| `wrapperChar` | `char` | wrapper character (-) |
-| `headerColor` | `System.ConsoleColor` | Color for header text (yellow) |
-| `dashColor` | `System.ConsoleColor` | Color for dashes (gray) |
+| `headerText` | `string` | The header text. A [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) or empty text writes nothing. |
+| `wrapperChar` | `char` | The character the rules are made of. The default is `-`. |
+| `headerColor` | `System.ConsoleColor` | The color of the header text. The default is [Yellow](https://learn.microsoft.com/dotnet/api/system.consolecolor.yellow). |
+| `dashColor` | `System.ConsoleColor` | The color of the rules. The default is [DarkGray](https://learn.microsoft.com/dotnet/api/system.consolecolor.darkgray). |
+
+#### Examples
+
+```csharp
+ColorConsole.WriteWrappedHeader("Header Text");
+// -----------
+// Header Text
+// -----------
+```
 

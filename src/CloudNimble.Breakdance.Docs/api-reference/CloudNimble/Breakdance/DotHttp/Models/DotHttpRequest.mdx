@@ -2,7 +2,7 @@
 title: DotHttpRequest
 description: "Represents a single HTTP request parsed from a .http file."
 icon: file-brackets-curly
-keywords: ['DotHttpRequest', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest', 'CloudNimble.Breakdance.DotHttp.Models', 'class', 'System.Object']
+keywords: ['DotHttpRequest', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpRequest', 'CloudNimble.Breakdance.DotHttp.Models', 'class']
 ---
 
 ## Definition
@@ -10,8 +10,6 @@ keywords: ['DotHttpRequest', 'CloudNimble.Breakdance.DotHttp.Models.DotHttpReque
 **Assembly:** CloudNimble.Breakdance.DotHttp.dll
 
 **Namespace:** CloudNimble.Breakdance.DotHttp.Models
-
-**Inheritance:** System.Object
 
 ## Syntax
 
@@ -25,8 +23,8 @@ Represents a single HTTP request parsed from a .http file.
 
 ## Remarks
 
-Supports all standard HTTP methods, request chaining via response variable references,
-            file-based request bodies, and request-level variable overrides.
+A request can use any standard HTTP method, chain to earlier responses through response references,
+load its body from a file, and override file-level variables.
 
 ## Examples
 
@@ -61,7 +59,7 @@ public Object()
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Body
 
-Gets or sets the request body content for POST, PUT, and PATCH requests.
+Gets or sets the inline request body.
 
 #### Syntax
 
@@ -72,15 +70,16 @@ public string Body { get; set; }
 #### Property Value
 
 Type: `string`
+The body text, which may contain `{{variable}}` references resolved at run time; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null)
+when the request has no inline body.
 
 #### Remarks
 
-May contain {{variable}} references that are resolved at runtime.
-            For file references, this will be null and [DotHttpRequest.BodyFilePath](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpRequest#bodyfilepath) will be set.
+When the body comes from a file, this property is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) and [DotHttpRequest.BodyFilePath](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpRequest#bodyfilepath) is set.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> BodyFilePath
 
-Gets or sets the file path for request body when using file reference syntax.
+Gets or sets the path of the file that supplies the request body.
 
 #### Syntax
 
@@ -91,6 +90,7 @@ public string BodyFilePath { get; set; }
 #### Property Value
 
 Type: `string`
+The path from the `< path` body syntax, relative to the .http file; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) for an inline body.
 
 #### Examples
 
@@ -98,17 +98,16 @@ Type: `string`
 POST {{baseUrl}}/upload
 Content-Type: application/octet-stream
 
-&lt; ./path/to/file.bin
+< ./path/to/file.bin
 ```
 
 #### Remarks
 
-When set, the body content should be loaded from this file path at runtime.
-             The path is relative to the .http file location.
+The body is read from the file at run time.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Comments
 
-Gets or sets the comments and documentation that appeared before this request.
+Gets or sets the comment lines that precede the request line.
 
 #### Syntax
 
@@ -119,15 +118,11 @@ public System.Collections.Generic.List<string> Comments { get; set; }
 #### Property Value
 
 Type: `System.Collections.Generic.List<string>`
-
-#### Remarks
-
-Comments are parsed from lines starting with # or // that precede the request line.
-            The comment markers are preserved for accurate representation.
+The text of each `#` or `//` comment line, after its comment marker. The default is an empty list.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> DependsOn
 
-Gets or sets the names of requests this request depends on for chaining.
+Gets or sets the names of the requests whose responses this request references.
 
 #### Syntax
 
@@ -138,6 +133,7 @@ public System.Collections.Generic.List<string> DependsOn { get; set; }
 #### Property Value
 
 Type: `System.Collections.Generic.List<string>`
+The request names, which must run before this request. The default is an empty list.
 
 #### Examples
 
@@ -147,7 +143,7 @@ Type: `System.Collections.Generic.List<string>`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HasResponseReferences
 
-Gets a value indicating whether this request references variables from previous responses.
+Gets or sets a value that indicates whether the request references an earlier request's response.
 
 #### Syntax
 
@@ -158,16 +154,12 @@ public bool HasResponseReferences { get; set; }
 #### Property Value
 
 Type: `bool`
-
-#### Examples
-
-```csharp
-// True when the request contains syntax like {{login.response.body.$.token}}
-```
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the request contains a reference such as `{{login.response.body.$.token}}`;
+otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool). The default is [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Headers
 
-Gets or sets the request headers as key-value pairs.
+Gets or sets the request headers.
 
 #### Syntax
 
@@ -178,15 +170,12 @@ public System.Collections.Generic.Dictionary<string, string> Headers { get; set;
 #### Property Value
 
 Type: `System.Collections.Generic.Dictionary<string, string>`
-
-#### Remarks
-
-Headers are stored with case-insensitive keys per RFC 7230.
-            Header values may contain {{variable}} references that are resolved at runtime.
+The header values, keyed by header name without regard to case as RFC 7230 requires. Values may contain
+`{{variable}}` references resolved at run time. The default is an empty dictionary.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> HttpVersion
 
-Gets or sets the HTTP version (HTTP/1.1, HTTP/2, HTTP/3).
+Gets or sets the HTTP version named on the request line.
 
 #### Syntax
 
@@ -197,14 +186,11 @@ public string HttpVersion { get; set; }
 #### Property Value
 
 Type: `string`
-
-#### Remarks
-
-Optional. When not specified, the default HTTP version is used.
+The version, such as `HTTP/1.1`, `HTTP/2`, or `HTTP/3`; or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) to use the default version.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsFileBody
 
-Gets a value indicating whether the request body should be loaded from a file.
+Gets a value that indicates whether the request body comes from a file.
 
 #### Syntax
 
@@ -215,10 +201,11 @@ public bool IsFileBody { get; }
 #### Property Value
 
 Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if [DotHttpRequest.BodyFilePath](/api-reference/CloudNimble/Breakdance/DotHttp/Models/DotHttpRequest#bodyfilepath) is set; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> LineNumber
 
-Gets or sets the line number in the source file where this request begins.
+Gets or sets the line in the .http file where the request begins.
 
 #### Syntax
 
@@ -229,14 +216,11 @@ public int LineNumber { get; set; }
 #### Property Value
 
 Type: `int`
-
-#### Remarks
-
-Used for diagnostics and error reporting.
+The one-based line number, used in diagnostics.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Method
 
-Gets or sets the HTTP method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, TRACE, CONNECT).
+Gets or sets the HTTP method.
 
 #### Syntax
 
@@ -247,10 +231,12 @@ public string Method { get; set; }
 #### Property Value
 
 Type: `string`
+The method, such as `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`,
+`TRACE`, or `CONNECT`.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Name
 
-Gets or sets the optional name for the request, parsed from "# @name RequestName" comment.
+Gets or sets the name of the request.
 
 #### Syntax
 
@@ -261,14 +247,15 @@ public string Name { get; set; }
 #### Property Value
 
 Type: `string`
+The name from a `# @name RequestName` comment, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when the request has none.
 
 #### Remarks
 
-Used for generating test method names and for referencing in request chaining.
+The source generator derives the test method name from it, and other requests use it to reference this request's response.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SeparatorTitle
 
-Gets or sets the text that appeared after the ### separator on the same line.
+Gets or sets the text that follows the `###` separator on the same line.
 
 #### Syntax
 
@@ -279,6 +266,7 @@ public string SeparatorTitle { get; set; }
 #### Property Value
 
 Type: `string`
+The separator title, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when the separator has none.
 
 #### Examples
 
@@ -289,7 +277,7 @@ GET {{baseUrl}}/users
 
 #### Remarks
 
-This text is used for generating descriptive test method names when @name is not specified.
+When the request has no `# @name`, the source generator derives the test method name from the separator title.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
 
@@ -304,10 +292,7 @@ public string Url { get; set; }
 #### Property Value
 
 Type: `string`
-
-#### Remarks
-
-May contain {{variable}} references that are resolved at runtime.
+The URL, which may contain `{{variable}}` references resolved at run time.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Variables
 
@@ -322,6 +307,7 @@ public System.Collections.Generic.Dictionary<string, string> Variables { get; se
 #### Property Value
 
 Type: `System.Collections.Generic.Dictionary<string, string>`
+The variable values, keyed by variable name without regard to case. The default is an empty dictionary.
 
 #### Examples
 
@@ -333,7 +319,7 @@ GET {{baseUrl}}/users
 #### Remarks
 
 Variables defined after a request separator (###) but before the next request line
-            apply only to that request and override file-level variables with the same name.
+apply only to that request and override file-level variables with the same name.
 
 ## Methods
 

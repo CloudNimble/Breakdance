@@ -1,0 +1,150 @@
+------------------------------------------------------------
+Lib.dll
+------------------------------------------------------------
+
+public record Lib.Cat
+{
+
+	protected Cat(Lib.Cat original)
+
+	public Cat(string Name)
+
+	protected virtual System.Type EqualityContract { get; }
+
+	public string Name { get; init; }
+
+	public void Deconstruct(out string Name)
+
+	public override bool Equals(object? obj)
+
+	public virtual bool Equals(Lib.Cat? other)
+
+	public override int GetHashCode()
+
+	protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+
+	public override string ToString()
+
+	public static bool operator ==(Lib.Cat? left, Lib.Cat? right)
+
+	public static bool operator !=(Lib.Cat? left, Lib.Cat? right)
+
+}
+
+public sealed class Lib.Circle : Lib.Shape
+{
+
+	public Circle()
+
+}
+
+public class Lib.Counter
+{
+
+	public Counter()
+
+	public void Lists(params System.Collections.Generic.List<string> values)
+
+	public void Spans(params System.ReadOnlySpan<int> values)
+
+	public void operator +=(int value)
+
+	public void operator checked -=(int value)
+
+	public void operator ++()
+
+	public void operator -=(int value)
+
+}
+
+public record Lib.Dog
+{
+
+	protected Dog(Lib.Dog original)
+
+	public Dog(string Name)
+
+	protected virtual System.Type EqualityContract { get; }
+
+	public string Name { get; init; }
+
+	public void Deconstruct(out string Name)
+
+	public override bool Equals(object? obj)
+
+	public virtual bool Equals(Lib.Dog? other)
+
+	public override int GetHashCode()
+
+	protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+
+	public override string ToString()
+
+	public static bool operator ==(Lib.Dog? left, Lib.Dog? right)
+
+	public static bool operator !=(Lib.Dog? left, Lib.Dog? right)
+
+}
+
+[System.Runtime.CompilerServices.InlineArrayAttribute(4)]
+public struct Lib.Four
+{
+
+}
+
+public static class Lib.Helpers
+{
+
+	public static int Classic(this string text)
+
+	[System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute(1)]
+	public static void Preferred(this string text)
+
+	public static int Put<T>(this System.Collections.Generic.List<T> list, int value) where T : class
+
+	extension([System.Diagnostics.CodeAnalysis.NotNullAttribute] string? text)
+	{
+
+		[System.ObsoleteAttribute("Use Length.")]
+		public int Twice { get; }
+
+	}
+
+	extension<T>(System.Collections.Generic.List<T> list) where T : class
+	{
+
+		public T First { get; }
+
+		public T this[System.Index index] { get; }
+
+		public void AddTwice(T item)
+
+		[return: System.Diagnostics.CodeAnalysis.NotNullAttribute]
+		public static System.Collections.Generic.List<T> Empty()
+
+		public void Put(T item)
+
+		public void Put([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Regex")] string text)
+
+	}
+
+}
+
+public union Lib.Pet(Lib.Cat, Lib.Dog)
+{
+
+	public Pet(Lib.Cat value)
+
+	public Pet(Lib.Dog value)
+
+	public readonly object? Value { get; }
+
+}
+
+public closed class Lib.Shape
+{
+
+	protected Shape()
+
+}
+

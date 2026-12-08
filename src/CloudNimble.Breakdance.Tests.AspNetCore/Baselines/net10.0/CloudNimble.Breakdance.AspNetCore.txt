@@ -1,0 +1,106 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.AspNetCore.dll
+------------------------------------------------------------
+
+public class CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
+{
+
+	public AspNetCoreBreakdanceTestBase()
+
+	public Microsoft.Extensions.Hosting.IHostBuilder TestHostBuilder { get; }
+
+	public Microsoft.AspNetCore.TestHost.TestServer TestServer { get; }
+
+	public void AddApis(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> options = null, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> app = null)
+
+	public void AddMinimalMvc(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> options = null, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> app = null)
+
+	public void AddRazorPages(System.Action<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions> options = null, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> app = null)
+
+	public void AddViews(System.Action<Microsoft.AspNetCore.Mvc.MvcOptions> options = null, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> app = null)
+
+	public override void AssemblySetup()
+
+	public override System.Threading.Tasks.Task AssemblySetupAsync()
+
+	public System.Net.Http.HttpClient GetHttpClient(System.Net.Http.Headers.AuthenticationHeaderValue authHeader, string routePrefix = "api/tests/")
+
+	public System.Net.Http.HttpClient GetHttpClient(string routePrefix = "api/tests/")
+
+	public override T GetKeyedService<T>(string key) where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetKeyedServices<T>(string key) where T : class
+
+	public override T GetService<T>() where T : class
+
+	public override System.Collections.Generic.IEnumerable<T> GetServices<T>() where T : class
+
+	public override void TestSetup()
+
+	public override System.Threading.Tasks.Task TestSetupAsync()
+
+	public override void TestTearDown()
+
+}
+
+public class CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase<TStartup> : CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase where TStartup : class
+{
+
+	public AspNetCoreBreakdanceTestBase()
+
+}
+
+public static class CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers
+{
+
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer()
+
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration)
+
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder)
+
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder, System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder> configuration)
+
+	public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer> GetTestableHttpServerAsync()
+
+	public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer> GetTestableHttpServerAsync(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration)
+
+	public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer> GetTestableHttpServerAsync(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder)
+
+	public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer> GetTestableHttpServerAsync(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder, System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder> configuration)
+
+}
+
+public static class CloudNimble.Breakdance.AspNetCore.HttpClientHelpers
+{
+
+	public static System.Net.Http.HttpRequestMessage GetTestableHttpRequestMessage(System.Net.Http.HttpMethod httpMethod, string host = "http://localhost/", string routePrefix = "api/tests/", string resource = "", string acceptHeader = "application/json", object payload = null, System.Text.Json.JsonSerializerOptions jsonSerializerSettings = null)
+
+}
+
+public static class CloudNimble.Breakdance.AspNetCore.WebApiConstants
+{
+
+	public const string DefaultAcceptHeader = "application/json"
+
+	public const string Localhost = "http://localhost/"
+
+	public const string RouteName = "api/tests"
+
+	public const string RoutePrefix = "api/tests/"
+
+}
+
+public static class Microsoft.Extensions.Hosting.BreakdanceHostBuilderExtensions
+{
+
+	public static Microsoft.Extensions.Hosting.IHostBuilder Configure(this Microsoft.Extensions.Hosting.IHostBuilder builder, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> configure)
+
+	public static Microsoft.Extensions.Hosting.IHostBuilder UseStartup<TStartup>(this Microsoft.Extensions.Hosting.IHostBuilder builder) where TStartup : class
+
+}
+

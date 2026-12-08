@@ -1,0 +1,51 @@
+------------------------------------------------------------
+CloudNimble.Breakdance.WebApi.dll
+------------------------------------------------------------
+
+public static class CloudNimble.Breakdance.WebApi.HttpClientHelpers
+{
+
+	public static System.Net.Http.HttpRequestMessage GetTestableHttpRequestMessage(System.Net.Http.HttpMethod httpMethod, string host = "http://localhost/", string routePrefix = "api/tests/", string resource = "", string acceptHeader = "application/json", object payload = null, Newtonsoft.Json.JsonSerializerSettings jsonSerializerSettings = null)
+
+}
+
+public static class CloudNimble.Breakdance.WebApi.WebApiConstants
+{
+
+	public const string DefaultAcceptHeader = "application/json"
+
+	public const string Localhost = "http://localhost/"
+
+	public const string RouteName = "api/tests"
+
+	public const string RoutePrefix = "api/tests/"
+
+}
+
+public static class CloudNimble.Breakdance.WebApi.WebApiTestHelpers
+{
+
+	public static System.Web.Http.HttpConfiguration GetTestableConfiguration()
+
+	public static System.Net.Http.HttpClient GetTestableHttpClient()
+
+	public static System.Web.Http.HttpServer GetTestableHttpServer()
+
+}
+
+public static class System.Net.Http.Breakdance_WebApi_HttpClientExtensions
+{
+
+	public static System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> ExecuteTestRequest(this System.Net.Http.HttpClient httpClient, System.Net.Http.HttpMethod httpMethod, string host = "http://localhost/", string routePrefix = "api/tests/", string resource = null, string acceptHeader = "application/json", object payload = null, Newtonsoft.Json.JsonSerializerSettings jsonSerializerSettings = null)
+
+}
+
+public static class System.Web.Http.Breakdance_WebApi_HttpConfigurationExtensions
+{
+
+	public static System.Net.Http.HttpClient GetTestableHttpClient(this System.Web.Http.HttpConfiguration config)
+
+	public static System.Web.Http.HttpServer GetTestableHttpServer(this System.Web.Http.HttpConfiguration config)
+
+}
+

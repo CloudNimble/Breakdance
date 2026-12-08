@@ -1,0 +1,65 @@
+---
+title: Test context
+description: "Reach the current test's context from any class, typed to your test framework."
+icon: circle-info
+---
+
+Breakdance generates a `CurrentTestContext` property in every test project. It returns the context of the test that is
+running, typed to the project's test framework, and any code in the project reaches it by name: test classes, base classes,
+and helpers that derive from nothing.
+
+| Framework | `CurrentTestContext` is |
+|---|---|
+| MSTest 3.10 and later | `Microsoft.VisualStudio.TestTools.UnitTesting.TestContext` |
+| NUnit | `NUnit.Framework.TestContext` |
+| xUnit v3 | `Xunit.ITestContext` |
+| TUnit | `TUnit.Core.TestContext` |
+
+```csharp
+[TestClass]
+public class OrdersTests : AspNetCoreBreakdanceTestBase
+{
+    [TestMethod]
+    public async Task GetOrder_ReturnsOk()
+    {
+        var response = await TestServer.CreateClient().GetAsync("/orders/1");
+
+        await CurrentTestContext.LogAndReturnMessageContentAsync(response);
+        CurrentTestContext.TestName.Should().Be(nameof(GetOrder_ReturnsOk));
+    }
+}
+```
+
+There is nothing to declare: no `TestContext` property, no constructor parameter, no special base class, and no `using`.
+It works in tests that run in parallel, after an `await`, and inside `Task.Run`, and it is set while a test, its setup and its
+cleanup run. In MSTest there is no current test during class and assembly setup, so reading it there throws.
+
+## Logging responses
+
+`LogAndReturnMessageContentAsync` writes the content of an `HttpResponseMessage` to the test's output and returns it, so a
+test can log a response before it fails on the status code. It is generated whenever the project references `System.Net.Http`,
+as `Assemblies_TestContextExtensions` in your test framework's namespace, so any file that imports the framework can call it.
+
+## When nothing is generated
+
+- The project references no supported test framework, or more than one.
+- The project uses xUnit v2, which has no current-test API. Pass `ITestOutputHelper` in yourself.
+- The project uses MSTest older than 3.10.
+
+## Upgrading from Breakdance.Extensions.MSTest2
+
+<Warning>
+  `BreakdanceMSTestBase` ([BREAK7001](/guides/analyzers#break7001)) and the package's
+  `LogAndReturnMessageContentAsync` (`CS0618`) are obsolete. Derive from `BreakdanceTestBase` and use the generated
+  `CurrentTestContext` instead.
+</Warning>
+
+The generated code replaces both. Run:
+
+```bash
+dotnet breakdance upgrade
+```
+
+It moves every class off `BreakdanceMSTestBase`, then replaces `Breakdance.Extensions.MSTest2` with `Breakdance.Assemblies`, at
+the same version, in every project file under the solution's folder. Existing calls to `LogAndReturnMessageContentAsync` compile
+unchanged. A reference in an imported file such as `Directory.Build.props` is not changed; replace it there.

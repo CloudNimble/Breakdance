@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>CloudNimble.Breakdance.Analyzers</RootNamespace>
+        <AssemblyName>CloudNimble.Breakdance.Analyzers</AssemblyName>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <!-- Ships inside the Breakdance.Assemblies package (analyzers/dotnet/cs), not as its own package. -->
+        <IsPackable>false</IsPackable>
+        <!-- The code fix needs Microsoft.CodeAnalysis.Workspaces, which the command-line compiler does not load. A generator or
+             analyzer in this assembly therefore must never touch a Workspaces type; only the code fix, which only the IDE runs,
+             may. Verified: a command-line build of a consumer still loads the generators. -->
+        <NoWarn>$(NoWarn);RS1038</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
+    </ItemGroup>
+
+    <!-- Release tracking for the diagnostic IDs; without these files RS2008 fails the build. -->
+    <ItemGroup>
+        <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+        <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\.editorconfig" Link=".editorconfig" />
+    </ItemGroup>
+
+</Project>

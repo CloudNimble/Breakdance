@@ -2,12 +2,11 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
+using System.Globalization;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -32,13 +31,15 @@ namespace CloudNimble.Breakdance.Azurite
         private static readonly Regex _portFromErrorRegex =
             new(@"127\.0\.0\.1:(\d{1,5})", RegexOptions.Compiled);
 
-        private Process _process;
+        // The current start attempt, or the last one. It is kept after it stops so its output stays readable.
+        private AzuriteProcess _process;
         private readonly AzuriteConfiguration _config;
         private bool _isRunning;
         private bool _disposed;
-        private StringBuilder _outputBuffer = new();
-        private StringBuilder _errorBuffer = new();
-        private TaskCompletionSource<bool> _portsDetected = new();
+
+        // Completed from the thread that reads Azurite's output. Continuations must not run on that thread,
+        // or the code awaiting startup would take it over and stall output reading.
+        private TaskCompletionSource<bool> _portsDetected = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _successfulServicesCount = 0;
         private readonly Random _random = new();
         private int? _attemptingBlobPort;
@@ -51,72 +52,100 @@ namespace CloudNimble.Breakdance.Azurite
         private const string DefaultAccountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
         private const string StorageApiVersion = "2020-10-02";
 
+        // First Azurite release where azurite-table reports its bound port (Azure/Azurite#2643).
+        // Keep in sync with AzuriteMinimumVersion in Breakdance.Azurite.targets and package.json.
+        private const string MinimumAzuriteVersion = "3.38.0";
+
         #endregion
 
         #region Properties
 
         /// <summary>
-        /// Gets the port number for the Blob service, or null if not started.
+        /// Gets the port of the Blob service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? BlobPort { get; private set; }
 
         /// <summary>
-        /// Gets the port number for the Queue service, or null if not started.
+        /// Gets the port of the Queue service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? QueuePort { get; private set; }
 
         /// <summary>
-        /// Gets the port number for the Table service, or null if not started.
+        /// Gets the port of the Table service.
         /// </summary>
+        /// <value>
+        /// The port number, or <see langword="null"/> if the service has not started.
+        /// </value>
         public int? TablePort { get; private set; }
 
         /// <summary>
-        /// Gets the HTTP endpoint URL for the Blob service.
-        /// Returns null if Blob service was not requested or not started.
+        /// Gets the HTTP endpoint URL of the Blob service.
         /// </summary>
+        /// <value>
+        /// The endpoint URL, or <see langword="null"/> if the Blob service was not requested or has not started.
+        /// </value>
         public string BlobEndpoint => _config.Services.HasFlag(AzuriteServiceType.Blob) && BlobPort.HasValue
             ? $"http://127.0.0.1:{BlobPort}"
             : null;
 
         /// <summary>
-        /// Gets the HTTP endpoint URL for the Queue service.
-        /// Returns null if Queue service was not requested or not started.
+        /// Gets the HTTP endpoint URL of the Queue service.
         /// </summary>
+        /// <value>
+        /// The endpoint URL, or <see langword="null"/> if the Queue service was not requested or has not started.
+        /// </value>
         public string QueueEndpoint => _config.Services.HasFlag(AzuriteServiceType.Queue) && QueuePort.HasValue
             ? $"http://127.0.0.1:{QueuePort}"
             : null;
 
         /// <summary>
-        /// Gets the HTTP endpoint URL for the Table service.
-        /// Returns null if Table service was not requested or not started.
+        /// Gets the HTTP endpoint URL of the Table service.
         /// </summary>
+        /// <value>
+        /// The endpoint URL, or <see langword="null"/> if the Table service was not requested or has not started.
+        /// </value>
         public string TableEndpoint => _config.Services.HasFlag(AzuriteServiceType.Table) && TablePort.HasValue
             ? $"http://127.0.0.1:{TablePort}"
             : null;
 
         /// <summary>
-        /// Gets whether the Azurite instance is currently running.
+        /// Gets a value that indicates whether the Azurite instance is running.
         /// </summary>
-        public bool IsRunning => _isRunning && _process != null && !_process.HasExited;
+        /// <value>
+        /// <see langword="true"/> if the instance has started and its process has not exited; otherwise, <see langword="false"/>.
+        /// </value>
+        public bool IsRunning => _isRunning && _process is { HasExited: false };
 
         /// <summary>
         /// Gets the standard output captured from the Azurite process.
         /// </summary>
-        public string StandardOutput => _outputBuffer.ToString();
+        /// <value>
+        /// The captured output, or an empty string if no process has been started.
+        /// </value>
+        public string StandardOutput => _process?.StandardOutput ?? string.Empty;
 
         /// <summary>
         /// Gets the standard error captured from the Azurite process.
         /// </summary>
-        public string StandardError => _errorBuffer.ToString();
+        /// <value>
+        /// The captured error output, or an empty string if no process has been started.
+        /// </value>
+        public string StandardError => _process?.StandardError ?? string.Empty;
 
         #endregion
 
         #region Constructors
 
         /// <summary>
-        /// Creates a new <see cref="AzuriteInstance"/> with the specified configuration.
+        /// Initializes a new instance of the <see cref="AzuriteInstance"/> class with the specified configuration.
         /// </summary>
-        /// <param name="configuration">The configuration options.</param>
+        /// <param name="configuration">The configuration options, or <see langword="null"/> to use the defaults.</param>
         public AzuriteInstance(AzuriteConfiguration configuration = null)
         {
             _config = configuration ?? new AzuriteConfiguration();
@@ -127,10 +156,17 @@ namespace CloudNimble.Breakdance.Azurite
         #region Public Methods
 
         /// <summary>
-        /// Starts the Azurite instance asynchronously.
-        /// Includes automatic retry logic for port conflicts when <see cref="AzuriteConfiguration.AutoAssignPorts"/> is true.
+        /// Asynchronously starts the Azurite instance, retrying on port conflicts when <see cref="AzuriteConfiguration.AutoAssignPorts"/> is <see langword="true"/>.
         /// </summary>
-        /// <returns>A task that completes when Azurite is ready to accept connections.</returns>
+        /// <returns>
+        /// A task that completes when Azurite is ready to accept connections.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Azurite could not be started, including when every port tried was in use or reserved. This exception is stored into the returned task.
+        /// </exception>
+        /// <remarks>
+        /// Calling it on a running instance does nothing. If startup fails, the process is stopped and its captured output is kept for diagnostics.
+        /// </remarks>
         public async Task StartAsync()
         {
             // If already running, no need to start
@@ -198,94 +234,80 @@ namespace CloudNimble.Breakdance.Azurite
                     // Brief delay before retry
                     await Task.Delay(50);
                 }
+                catch
+                {
+                    // StopAsync ignores an instance that never finished starting, so a process
+                    // left running here would hold its ports until the test host exits.
+                    // The captured output is kept for diagnostics.
+                    if (_process is not null)
+                    {
+                        await _process.StopAsync();
+                    }
+
+                    ResetRunState();
+                    throw;
+                }
             }
         }
 
         /// <summary>
-        /// Starts the Azurite process (internal helper for retry logic).
+        /// Asynchronously starts one attempt of the Azurite process, as a helper for the retry logic.
         /// </summary>
+        /// <returns>
+        /// A task that completes when the process has been started.
+        /// </returns>
         private async Task StartProcessAsync()
         {
-            // Build command arguments
-            var args = BuildArguments();
-
-            // Determine which Azurite command to use based on services requested
-            var command = GetAzuriteCommand();
-
-            // Get working directory
-            var workingDirectory = GetAzuriteDirectory();
+            // Finding Azurite runs npm, so it is done once per process rather than once per instance.
+            var installation = await AzuriteInstallation.LocateAsync();
+            var scriptPath = installation.GetScriptPath(GetAzuriteCommand());
 
             // Calculate appropriate Node.js heap size:
             // - If ExtentMemoryLimitMB is set, add 128MB overhead for Azurite's internal structures
             // - Otherwise, use 256MB default (sufficient for basic in-memory operations)
+            // The limit prevents OOM errors when multiple Azurite instances run in parallel (e.g., parallel tests).
             var heapSizeMB = _config.ExtentMemoryLimitMB.HasValue
                 ? _config.ExtentMemoryLimitMB.Value + 128
                 : 256;
 
-            // Set NODE_OPTIONS to limit Node.js heap size to prevent OOM errors
-            // when multiple Azurite instances run in parallel (e.g., parallel tests)
-            var nodeOptions = $"--max-old-space-size={heapSizeMB}";
-            var fullCommand = $"set NODE_OPTIONS={nodeOptions} && npx {command} {args}";
-
-            // Build the window title for process identification
+            // The title makes the instance identifiable in process listings.
             var instanceName = string.IsNullOrWhiteSpace(_config.InstanceName) ? "Unknown" : _config.InstanceName;
-            var windowTitle = $"Breakdance.Azurite - {instanceName}";
+            var processTitle = $"Breakdance.Azurite - {instanceName}";
 
-            // Use cmd.exe /k (instead of /c) to keep cmd.exe alive.
-            // This maintains the process tree so Kill(entireProcessTree: true) works correctly.
-            // With /c, cmd.exe exits immediately after spawning npx, orphaning the Node processes.
-            _process = new Process
+            // Azurite is started as a single node process, with no command interpreter or npx in front of it.
+            // Stopping it is then one reliable kill; a kill of a cmd -> npx -> cmd -> node tree leaves node running.
+            var startInfo = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/k title {windowTitle} && {fullCommand}",
-                    WorkingDirectory = workingDirectory,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    RedirectStandardInput = true,
-                    StandardOutputEncoding = Encoding.UTF8,
-                    StandardErrorEncoding = Encoding.UTF8
-                }
+                FileName = "node",
+                WorkingDirectory = installation.WorkingDirectory
             };
-
-            // Log the command for debugging
-            _outputBuffer.AppendLine($"[DEBUG] Starting process: cmd.exe /k title {windowTitle} && {fullCommand}");
-            _outputBuffer.AppendLine($"[DEBUG] Working directory: {workingDirectory}");
-            _outputBuffer.AppendLine($"[DEBUG] Instance name: {instanceName}");
-
-            // Capture output and parse ports
-            _process.OutputDataReceived += (sender, e) =>
+            startInfo.ArgumentList.Add($"--max-old-space-size={heapSizeMB}");
+            startInfo.ArgumentList.Add($"--title={processTitle}");
+            startInfo.ArgumentList.Add(scriptPath);
+            foreach (var argument in BuildArguments())
             {
-                if (!string.IsNullOrEmpty(e.Data))
-                {
-                    _outputBuffer.AppendLine(e.Data);
-                    ParsePortFromOutput(e.Data);
-                }
-            };
+                startInfo.ArgumentList.Add(argument);
+            }
 
-            _process.ErrorDataReceived += (sender, e) =>
-            {
-                if (!string.IsNullOrEmpty(e.Data))
-                    _errorBuffer.AppendLine(e.Data);
-            };
+            // Detection state belongs to one attempt. The previous attempt has stopped and drained by now.
+            _process?.Dispose();
+            _successfulServicesCount = 0;
+            _portsDetected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            _process.Start();
-
-            // Assign the process to a Windows Job Object so it's automatically killed
-            // when the parent .NET process exits (for any reason: crash, Ctrl+C, debugger detach, etc.)
-            WindowsJobObject.AssignProcess(_process);
-
-            _process.BeginOutputReadLine();
-            _process.BeginErrorReadLine();
+            _process = AzuriteProcess.Start(
+                startInfo,
+                ParsePortFromOutput,
+                $"[DEBUG] Starting process: {startInfo.FileName} {string.Join(" ", startInfo.ArgumentList)}",
+                $"[DEBUG] Working directory: {startInfo.WorkingDirectory}",
+                $"[DEBUG] Instance name: {instanceName}");
         }
 
         /// <summary>
-        /// Stops the Azurite instance asynchronously.
+        /// Asynchronously stops the Azurite instance. It does nothing if the instance is not running.
         /// </summary>
-        /// <returns>A task that completes when Azurite has stopped.</returns>
+        /// <returns>
+        /// A task that completes when Azurite has stopped.
+        /// </returns>
         public async Task StopAsync()
         {
             if (!_isRunning || _process == null)
@@ -293,79 +315,27 @@ namespace CloudNimble.Breakdance.Azurite
 
             try
             {
-                if (!_process.HasExited)
-                {
-                    // Try graceful shutdown first
-                    try
-                    {
-                        // Send Ctrl+C to the process to initiate graceful shutdown
-                        // For cmd.exe /k, we need to send an exit command through stdin
-                        try
-                        {
-                            await _process.StandardInput.WriteLineAsync("exit");
-                            await _process.StandardInput.FlushAsync();
-                        }
-                        catch
-                        {
-                            // Ignore errors writing to stdin
-                        }
-
-                        _process.StandardInput.Close();
-
-                        // Wait up to 3 seconds for graceful exit
-                        var gracefulCts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-                        await _process.WaitForExitAsync(gracefulCts.Token);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        // Graceful shutdown timed out, will force kill below
-                    }
-                    catch
-                    {
-                        // Ignore errors during graceful shutdown, will force kill below
-                    }
-
-                    // Force kill entire process tree if still running
-                    if (!_process.HasExited)
-                    {
-                        try
-                        {
-                            _process.Kill(entireProcessTree: true);
-
-                            // Wait up to 5 seconds for force kill to complete
-                            var forceCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                            await _process.WaitForExitAsync(forceCts.Token);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            // Process still running after force kill - log but continue
-                        }
-                        catch
-                        {
-                            // Ignore kill errors
-                        }
-                    }
-                }
+                await _process.StopAsync();
             }
             finally
             {
-                _isRunning = false;
-                BlobPort = null;
-                QueuePort = null;
-                TablePort = null;
-                _attemptingBlobPort = null;
-                _attemptingQueuePort = null;
-                _attemptingTablePort = null;
+                ResetRunState();
             }
         }
 
         /// <summary>
-        /// Gets a connection string for the Development Storage account.
-        /// Only includes endpoints for services that were requested.
+        /// Gets a connection string for the development storage account that includes endpoints only for the requested services.
         /// </summary>
-        /// <param name="accountName">The account name. Defaults to "devstoreaccount1".</param>
-        /// <param name="accountKey">The account key. Defaults to the well-known development key.</param>
-        /// <returns>A connection string that can be used with Azure Storage SDKs.</returns>
+        /// <param name="accountName">The account name. The default is <c>devstoreaccount1</c>.</param>
+        /// <param name="accountKey">The account key. The default is the well-known development key.</param>
+        /// <returns>
+        /// A connection string that can be used with the Azure Storage SDKs.
+        /// </returns>
+        /// <example>
+        /// <code>
+        /// var client = new BlobServiceClient(instance.GetConnectionString());
+        /// </code>
+        /// </example>
         public string GetConnectionString(
             string accountName = "devstoreaccount1",
             string accountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==")
@@ -389,7 +359,7 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Disposes the Azurite instance and releases all resources.
+        /// Stops the Azurite instance and releases the resources used by the current instance of the <see cref="AzuriteInstance"/> class.
         /// </summary>
         public void Dispose()
         {
@@ -398,8 +368,11 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Asynchronously disposes the Azurite instance and releases all resources.
+        /// Asynchronously stops the Azurite instance and releases the resources used by the current instance of the <see cref="AzuriteInstance"/> class.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         public async ValueTask DisposeAsync()
         {
             await DisposeAsyncCore().ConfigureAwait(false);
@@ -412,10 +385,21 @@ namespace CloudNimble.Breakdance.Azurite
         #region Storage Cleanup Methods
 
         /// <summary>
-        /// Clears all messages from a queue. Does nothing if the queue doesn't exist.
+        /// Asynchronously clears all messages from a queue. It does nothing if the queue does not exist.
         /// </summary>
         /// <param name="queueName">The name of the queue to clear.</param>
-        /// <returns>A task that completes when the operation finishes.</returns>
+        /// <returns>
+        /// A task that completes when the operation finishes.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="queueName"/> is <see langword="null"/>, empty, or white space. This exception is stored into the returned task.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The Queue service is not running.
+        /// -or-
+        /// The service rejects the request with a status other than Not Found.
+        /// This exception is stored into the returned task.
+        /// </exception>
         public async Task ClearQueueMessagesAsync(string queueName)
         {
             if (string.IsNullOrWhiteSpace(queueName))
@@ -437,10 +421,21 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes a queue. Does nothing if the queue doesn't exist.
+        /// Asynchronously deletes a queue. It does nothing if the queue does not exist.
         /// </summary>
         /// <param name="queueName">The name of the queue to delete.</param>
-        /// <returns>A task that completes when the operation finishes.</returns>
+        /// <returns>
+        /// A task that completes when the operation finishes.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="queueName"/> is <see langword="null"/>, empty, or white space. This exception is stored into the returned task.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The Queue service is not running.
+        /// -or-
+        /// The service rejects the request with a status other than Not Found.
+        /// This exception is stored into the returned task.
+        /// </exception>
         public async Task DeleteQueueAsync(string queueName)
         {
             if (string.IsNullOrWhiteSpace(queueName))
@@ -462,9 +457,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Lists all queues in the storage account.
+        /// Asynchronously lists all queues in the storage account.
         /// </summary>
-        /// <returns>A list of queue names.</returns>
+        /// <returns>
+        /// A task object that, when awaited, produces the names of the queues.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Queue service is not running. This exception is stored into the returned task.
+        /// </exception>
         public async Task<List<string>> ListQueuesAsync()
         {
             if (QueueEndpoint == null)
@@ -492,9 +492,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes all queues in the storage account.
+        /// Asynchronously deletes all queues in the storage account.
         /// </summary>
-        /// <returns>A task that completes when all queues are deleted.</returns>
+        /// <returns>
+        /// A task that completes when all queues are deleted.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Queue service is not running, or a queue could not be deleted. This exception is stored into the returned task.
+        /// </exception>
         public async Task ClearAllQueuesAsync()
         {
             var queues = await ListQueuesAsync().ConfigureAwait(false);
@@ -505,10 +510,21 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes a blob container. Does nothing if the container doesn't exist.
+        /// Asynchronously deletes a blob container. It does nothing if the container does not exist.
         /// </summary>
         /// <param name="containerName">The name of the container to delete.</param>
-        /// <returns>A task that completes when the operation finishes.</returns>
+        /// <returns>
+        /// A task that completes when the operation finishes.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="containerName"/> is <see langword="null"/>, empty, or white space. This exception is stored into the returned task.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The Blob service is not running.
+        /// -or-
+        /// The service rejects the request with a status other than Not Found.
+        /// This exception is stored into the returned task.
+        /// </exception>
         public async Task DeleteBlobContainerAsync(string containerName)
         {
             if (string.IsNullOrWhiteSpace(containerName))
@@ -530,9 +546,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Lists all blob containers in the storage account.
+        /// Asynchronously lists all blob containers in the storage account.
         /// </summary>
-        /// <returns>A list of container names.</returns>
+        /// <returns>
+        /// A task object that, when awaited, produces the names of the containers.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Blob service is not running. This exception is stored into the returned task.
+        /// </exception>
         public async Task<List<string>> ListBlobContainersAsync()
         {
             if (BlobEndpoint == null)
@@ -560,9 +581,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes all blob containers in the storage account.
+        /// Asynchronously deletes all blob containers in the storage account.
         /// </summary>
-        /// <returns>A task that completes when all containers are deleted.</returns>
+        /// <returns>
+        /// A task that completes when all containers are deleted.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Blob service is not running, or a container could not be deleted. This exception is stored into the returned task.
+        /// </exception>
         public async Task ClearAllBlobContainersAsync()
         {
             var containers = await ListBlobContainersAsync().ConfigureAwait(false);
@@ -573,10 +599,21 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes a table. Does nothing if the table doesn't exist.
+        /// Asynchronously deletes a table. It does nothing if the table does not exist.
         /// </summary>
         /// <param name="tableName">The name of the table to delete.</param>
-        /// <returns>A task that completes when the operation finishes.</returns>
+        /// <returns>
+        /// A task that completes when the operation finishes.
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="tableName"/> is <see langword="null"/>, empty, or white space. This exception is stored into the returned task.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The Table service is not running.
+        /// -or-
+        /// The service rejects the request with a status other than Not Found.
+        /// This exception is stored into the returned task.
+        /// </exception>
         public async Task DeleteTableAsync(string tableName)
         {
             if (string.IsNullOrWhiteSpace(tableName))
@@ -607,9 +644,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Lists all tables in the storage account.
+        /// Asynchronously lists all tables in the storage account.
         /// </summary>
-        /// <returns>A list of table names.</returns>
+        /// <returns>
+        /// A task object that, when awaited, produces the names of the tables.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Table service is not running. This exception is stored into the returned task.
+        /// </exception>
         public async Task<List<string>> ListTablesAsync()
         {
             if (TableEndpoint == null)
@@ -654,9 +696,14 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Deletes all tables in the storage account.
+        /// Asynchronously deletes all tables in the storage account.
         /// </summary>
-        /// <returns>A task that completes when all tables are deleted.</returns>
+        /// <returns>
+        /// A task that completes when all tables are deleted.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// The Table service is not running, or a table could not be deleted. This exception is stored into the returned task.
+        /// </exception>
         public async Task ClearAllTablesAsync()
         {
             var tables = await ListTablesAsync().ConfigureAwait(false);
@@ -673,7 +720,9 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Gets the appropriate Azurite command based on which services are requested.
         /// </summary>
-        /// <returns>The Azurite command to execute (azurite, azurite-blob, azurite-queue, or azurite-table).</returns>
+        /// <returns>
+        /// The Azurite command to run: <c>azurite</c>, <c>azurite-blob</c>, <c>azurite-queue</c>, or <c>azurite-table</c>.
+        /// </returns>
         private string GetAzuriteCommand()
         {
             // Use service-specific commands when only one service is requested
@@ -681,97 +730,98 @@ namespace CloudNimble.Breakdance.Azurite
             {
                 AzuriteServiceType.Blob => "azurite-blob",
                 AzuriteServiceType.Queue => "azurite-queue",
-                // NOTE: Table-only mode is disabled due to a bug in Azurite where azurite-table
-                // reports port 0 in its output instead of the actual bound port when using dynamic ports.
-                // See: https://github.com/Azure/Azurite - table/main.ts uses config.port instead of server.getHttpServerAddress()
-                // Once this is fixed upstream, uncomment the line below:
-                // AzuriteServiceType.Table => "azurite-table",
-                AzuriteServiceType.Table => throw new NotSupportedException(
-                    "Table-only mode is not currently supported due to an Azurite bug. " +
-                    "Please use AzuriteServiceType.All instead, which starts all services including Table. " +
-                    "See: https://github.com/Azure/Azurite/issues for the upstream bug."),
+                AzuriteServiceType.Table => "azurite-table",
                 _ => "azurite" // Default to all services
             };
         }
 
         /// <summary>
-        /// Parses port information from Azurite's standard output.
-        /// Azurite outputs two types of messages:
-        /// 1. "Azurite Blob service is starting on 127.0.0.1:PORT" - BEFORE port is bound (uses config port, may be 0)
-        /// 2. "Azurite Blob service successfully listens on http://127.0.0.1:PORT" - AFTER port is bound (uses actual port)
-        ///
-        /// We track "attempting" ports from the "starting" messages for retry logic,
-        /// and set actual ports from the "successfully" messages.
+        /// Parses port information from a line of Azurite's standard output.
         /// </summary>
         /// <param name="output">A line of output from Azurite.</param>
+        /// <remarks>
+        /// <para>
+        /// Every service (Blob, Queue, and Table) writes two kinds of messages:
+        /// </para>
+        /// <list type="number">
+        /// <item><description><c>Azurite Table service is starting on 127.0.0.1:PORT</c>, before the port is bound. It shows the configured port, which may be 0.</description></item>
+        /// <item><description><c>Azurite Table service successfully listens on http://127.0.0.1:PORT</c>, after the port is bound. It shows the actual port.</description></item>
+        /// </list>
+        /// <para>
+        /// The "attempting" ports from the "starting" messages are tracked for the retry logic, and the actual ports are set
+        /// from the "successfully" messages. A "successfully" message without a bound port fails the startup, because the
+        /// service would be unreachable.
+        /// </para>
+        /// </remarks>
         private void ParsePortFromOutput(string output)
         {
-            try
+            // Runs on the thread reading Azurite's output. AzuriteProcess records anything thrown here
+            // in the captured standard error and keeps reading.
+
+            // Determine which service this message is about
+            string serviceType = null;
+            if (output.Contains("Blob", StringComparison.OrdinalIgnoreCase))
+                serviceType = "Blob";
+            else if (output.Contains("Queue", StringComparison.OrdinalIgnoreCase))
+                serviceType = "Queue";
+            else if (output.Contains("Table", StringComparison.OrdinalIgnoreCase))
+                serviceType = "Table";
+
+            if (serviceType == null)
+                return;
+
+            // Parse the port from this line - support multiple URL formats
+            int? parsedPort = ParsePortFromLine(output);
+
+            // Check for "starting on" messages - these set the "attempting" port for retry logic
+            // The port here may be 0 if using dynamic port assignment
+            if (output.Contains("is starting on", StringComparison.OrdinalIgnoreCase))
             {
-                // Determine which service this message is about
-                string serviceType = null;
-                if (output.Contains("Blob", StringComparison.OrdinalIgnoreCase))
-                    serviceType = "Blob";
-                else if (output.Contains("Queue", StringComparison.OrdinalIgnoreCase))
-                    serviceType = "Queue";
-                else if (output.Contains("Table", StringComparison.OrdinalIgnoreCase))
-                    serviceType = "Table";
-
-                if (serviceType == null)
-                    return;
-
-                // Parse the port from this line - support multiple URL formats
-                int? parsedPort = ParsePortFromLine(output);
-
-                // Check for "starting on" messages - these set the "attempting" port for retry logic
-                // The port here may be 0 if using dynamic port assignment
-                if (output.Contains("is starting on", StringComparison.OrdinalIgnoreCase))
+                if (parsedPort.HasValue)
                 {
-                    if (parsedPort.HasValue)
+                    switch (serviceType)
                     {
-                        switch (serviceType)
-                        {
-                            case "Blob": _attemptingBlobPort = parsedPort; break;
-                            case "Queue": _attemptingQueuePort = parsedPort; break;
-                            case "Table": _attemptingTablePort = parsedPort; break;
-                        }
-                    }
-                }
-                // Check for "success" messages - these set the actual port (service is now listening)
-                else if (output.Contains("success", StringComparison.OrdinalIgnoreCase))
-                {
-                    _successfulServicesCount++;
-
-                    // Only set port if it's a valid port (not 0)
-                    // Port 0 means the OS assigned a port, but the message still shows 0
-                    // This happens with azurite-table due to an upstream bug
-                    if (parsedPort.HasValue && parsedPort.Value > 0)
-                    {
-                        switch (serviceType)
-                        {
-                            case "Blob": BlobPort = parsedPort; break;
-                            case "Queue": QueuePort = parsedPort; break;
-                            case "Table": TablePort = parsedPort; break;
-                        }
-                    }
-
-                    // Check if all expected services are successfully listening
-                    int expectedServices = 0;
-                    if (_config.Services.HasFlag(AzuriteServiceType.Blob)) expectedServices++;
-                    if (_config.Services.HasFlag(AzuriteServiceType.Queue)) expectedServices++;
-                    if (_config.Services.HasFlag(AzuriteServiceType.Table)) expectedServices++;
-
-                    if (_successfulServicesCount >= expectedServices)
-                    {
-                        _portsDetected.TrySetResult(true);
+                        case "Blob": _attemptingBlobPort = parsedPort; break;
+                        case "Queue": _attemptingQueuePort = parsedPort; break;
+                        case "Table": _attemptingTablePort = parsedPort; break;
                     }
                 }
             }
-            catch (Exception ex)
+            // Check for "success" messages - these set the actual port (service is now listening)
+            else if (output.Contains("success", StringComparison.OrdinalIgnoreCase))
             {
-                // Log parsing errors but don't throw - we're in an event handler
-                _errorBuffer.AppendLine($"Exception parsing Azurite output: {ex.Message}");
-                _errorBuffer.AppendLine($"Output line: {output}");
+                // Every service reports the port it actually bound. Azurite older than
+                // MinimumAzuriteVersion echoed the configured port for azurite-table instead,
+                // so an OS-assigned port came back as 0 and the service could not be reached.
+                if (parsedPort is not > 0)
+                {
+                    _portsDetected.TrySetException(new InvalidOperationException(
+                        $"Azurite did not report the port the {serviceType} service is listening on. " +
+                        $"Breakdance requires Azurite {MinimumAzuriteVersion} or later; " +
+                        $"upgrade with: npm install -g azurite@latest\n" +
+                        $"Output line: {output}"));
+                    return;
+                }
+
+                switch (serviceType)
+                {
+                    case "Blob": BlobPort = parsedPort; break;
+                    case "Queue": QueuePort = parsedPort; break;
+                    case "Table": TablePort = parsedPort; break;
+                }
+
+                _successfulServicesCount++;
+
+                // Check if all expected services are successfully listening
+                int expectedServices = 0;
+                if (_config.Services.HasFlag(AzuriteServiceType.Blob)) expectedServices++;
+                if (_config.Services.HasFlag(AzuriteServiceType.Queue)) expectedServices++;
+                if (_config.Services.HasFlag(AzuriteServiceType.Table)) expectedServices++;
+
+                if (_successfulServicesCount >= expectedServices)
+                {
+                    _portsDetected.TrySetResult(true);
+                }
             }
         }
 
@@ -779,7 +829,9 @@ namespace CloudNimble.Breakdance.Azurite
         /// Parses a port number from a line of Azurite output.
         /// </summary>
         /// <param name="output">The output line to parse.</param>
-        /// <returns>The parsed port number, or null if not found.</returns>
+        /// <returns>
+        /// The parsed port number, or <see langword="null"/> if the line contains none.
+        /// </returns>
         private int? ParsePortFromLine(string output)
         {
             // Format 1: "http://127.0.0.1:10000" or "https://..."
@@ -808,8 +860,10 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Builds the command-line arguments for Azurite.
         /// </summary>
-        /// <returns>The arguments string.</returns>
-        private string BuildArguments()
+        /// <returns>
+        /// The arguments, one entry per argument, unquoted.
+        /// </returns>
+        private List<string> BuildArguments()
         {
             var args = new List<string>();
 
@@ -818,11 +872,15 @@ namespace CloudNimble.Breakdance.Azurite
                 args.Add("--inMemoryPersistence");
 
                 if (_config.ExtentMemoryLimitMB.HasValue)
-                    args.Add($"--extentMemoryLimit {_config.ExtentMemoryLimitMB.Value}");
+                {
+                    args.Add("--extentMemoryLimit");
+                    args.Add(_config.ExtentMemoryLimitMB.Value.ToString(CultureInfo.InvariantCulture));
+                }
             }
             else if (!string.IsNullOrWhiteSpace(_config.Location))
             {
-                args.Add($"--location \"{_config.Location}\"");
+                args.Add("--location");
+                args.Add(_config.Location);
             }
 
             if (_config.Silent)
@@ -838,85 +896,39 @@ namespace CloudNimble.Breakdance.Azurite
                 args.Add("--disableTelemetry");
 
             if (!string.IsNullOrWhiteSpace(_config.DebugLogPath))
-                args.Add($"--debug \"{_config.DebugLogPath}\"");
+            {
+                args.Add("--debug");
+                args.Add(_config.DebugLogPath);
+            }
 
             // Only specify ports if explicitly configured
             if (_config.BlobPort.HasValue)
-                args.Add($"--blobPort {_config.BlobPort.Value}");
+            {
+                args.Add("--blobPort");
+                args.Add(_config.BlobPort.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
             if (_config.QueuePort.HasValue)
-                args.Add($"--queuePort {_config.QueuePort.Value}");
+            {
+                args.Add("--queuePort");
+                args.Add(_config.QueuePort.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
             if (_config.TablePort.HasValue)
-                args.Add($"--tablePort {_config.TablePort.Value}");
+            {
+                args.Add("--tablePort");
+                args.Add(_config.TablePort.Value.ToString(CultureInfo.InvariantCulture));
+            }
 
-            return string.Join(" ", args);
+            return args;
         }
 
         /// <summary>
-        /// Gets the directory containing the Azurite node_modules, or null if using global install.
+        /// Asynchronously waits for the Azurite services to be ready to accept connections.
         /// </summary>
-        /// <returns>The directory path where node_modules exists, or null if Azurite is globally installed.</returns>
-        private string GetAzuriteDirectory()
-        {
-            try
-            {
-                // Check if Azurite is globally installed
-                using (var globalCheck = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = "/c npm list -g azurite --depth=0",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                }))
-                {
-                    globalCheck?.WaitForExit();
-
-                    if (globalCheck?.ExitCode == 0)
-                    {
-                        // Azurite is globally installed, npx will find it automatically
-                        // Return current directory as working directory
-                        return Environment.CurrentDirectory;
-                    }
-                }
-
-                // Fall back to checking for local node_modules
-                var assemblyLocation = typeof(AzuriteInstance).Assembly.Location;
-                var assemblyDir = Path.GetDirectoryName(assemblyLocation);
-                var nodeModulesPath = Path.Combine(assemblyDir, "node_modules");
-
-                // Verify node_modules exists
-                if (!Directory.Exists(nodeModulesPath))
-                {
-                    throw new DirectoryNotFoundException(
-                        $"Azurite not found. Neither global install nor local node_modules found.\n" +
-                        $"Please install Azurite globally: npm install -g azurite\n" +
-                        $"Or ensure the Breakdance.Azurite NuGet package build target ran successfully.");
-                }
-
-                // Verify azurite package exists within node_modules
-                var azuritePackagePath = Path.Combine(nodeModulesPath, "azurite");
-                if (!Directory.Exists(azuritePackagePath))
-                {
-                    throw new DirectoryNotFoundException(
-                        $"Azurite package not found at '{azuritePackagePath}'.\n" +
-                        $"Please install Azurite globally: npm install -g azurite");
-                }
-
-                // Return the assembly directory since npx will look for azurite in node_modules
-                return assemblyDir;
-            }
-            catch (Exception ex) when (!(ex is DirectoryNotFoundException || ex is InvalidOperationException))
-            {
-                throw new InvalidOperationException(
-                    $"Failed to determine Azurite directory: {ex.Message}", ex);
-            }
-        }
-
-        /// <summary>
-        /// Waits for Azurite services to be ready to accept connections.
-        /// </summary>
-        /// <returns>A task that completes when services are ready.</returns>
+        /// <returns>
+        /// A task that completes when the services are ready.
+        /// </returns>
         private async Task WaitForReadyAsync()
         {
             var timeout = TimeSpan.FromSeconds(_config.StartupTimeoutSeconds);
@@ -934,6 +946,11 @@ namespace CloudNimble.Breakdance.Azurite
                 // Check if process has exited
                 if (_process.HasExited)
                 {
+                    // Azurite exits when it cannot bind a port, and the reason is in its last lines of output.
+                    // Those may not have been read yet, so wait for them and classify again before giving up.
+                    await _process.WaitForOutputDrainAsync();
+                    CheckForFatalErrors();
+
                     throw new InvalidOperationException(
                         $"Azurite process exited unexpectedly with code {_process.ExitCode}.\n" +
                         $"Output: {StandardOutput}\n" +
@@ -952,16 +969,21 @@ namespace CloudNimble.Breakdance.Azurite
                     $"Error: {StandardError}");
             }
 
+            // Surfaces a startup failure reported by the output parser.
+            await portsDetectionTask;
+
             // Ports detected from STDOUT - Azurite is ready!
             // The "service is starting at" messages from Azurite indicate the services are listening and ready.
             // No need for additional HTTP polling which adds unnecessary delay.
         }
 
         /// <summary>
-        /// Assigns random ports to the configuration if AutoAssignPorts is enabled and ports aren't set.
-        /// Ports are picked independently per service in the 20000-30000 range, skipping any port
-        /// already in the process-wide EACCES blocklist and any port already chosen this call.
+        /// Assigns random ports to the configuration when <see cref="AzuriteConfiguration.AutoAssignPorts"/> is enabled and ports are not set.
         /// </summary>
+        /// <remarks>
+        /// Ports are picked independently per service in the 20000-30000 range, skipping any port
+        /// already in the process-wide EACCES blocklist and any port already chosen in this call.
+        /// </remarks>
         private void AssignPortsIfNeeded()
         {
             if (!_config.AutoAssignPorts) return;
@@ -982,9 +1004,12 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Nulls the single <c>_config.{Blob,Queue,Table}Port</c> field whose value matches
-        /// <paramref name="port"/>, if any. Returns true if a match was found and cleared.
+        /// Sets to <see langword="null"/> the single <c>_config.{Blob,Queue,Table}Port</c> field whose value matches <paramref name="port"/>, if any.
         /// </summary>
+        /// <param name="port">The port to clear.</param>
+        /// <returns>
+        /// <see langword="true"/> if a matching field was found and cleared; otherwise, <see langword="false"/>.
+        /// </returns>
         private bool NullMatchingConfigPort(int port)
         {
             if (_config.BlobPort == port) { _config.BlobPort = null; return true; }
@@ -996,9 +1021,15 @@ namespace CloudNimble.Breakdance.Azurite
         /// <summary>
         /// Picks a random port from the auto-assign range, skipping ports in the static
         /// EACCES blocklist and ports already chosen in <paramref name="alreadyPickedThisCall"/>.
-        /// Falls through to a possibly-conflicting port after a paranoid attempt cap so the
-        /// caller can surface a real bind error rather than spin forever.
         /// </summary>
+        /// <param name="alreadyPickedThisCall">The ports already chosen during the current assignment.</param>
+        /// <returns>
+        /// A port number in the auto-assign range.
+        /// </returns>
+        /// <remarks>
+        /// After a paranoid attempt cap, it falls through to a possibly conflicting port, so the
+        /// caller can surface a real bind error rather than spin forever.
+        /// </remarks>
         private int PickRandomPort(HashSet<int> alreadyPickedThisCall)
         {
             const int MaxAttempts = 100;
@@ -1016,52 +1047,48 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Cleans up a failed process and resets state for retry.
+        /// Asynchronously cleans up a failed process and resets the state for a retry.
         /// </summary>
+        /// <returns>
+        /// A task that completes when the cleanup finishes.
+        /// </returns>
         private async Task CleanupFailedProcessAsync()
         {
-            // Kill the failed process
-            if (_process != null)
+            // Wait until the failed process is gone and its output has been read. Its ports are free after
+            // that, and nothing it wrote can arrive late and be mistaken for output of the next attempt.
+            // The next attempt replaces the process and its captured output.
+            if (_process is not null)
             {
-                try
-                {
-                    if (!_process.HasExited)
-                    {
-                        _process.Kill(entireProcessTree: true);
-                    }
-                }
-                catch
-                {
-                    // Ignore kill errors
-                }
-
-                _process.Dispose();
-                _process = null;
+                await _process.StopAsync();
             }
 
             // Note: config ports are NOT cleared here. The StartAsync retry catch decides
             // which port(s) to null based on what specifically failed, so working ports
             // can be reused on the next attempt.
-
-            // Reset port properties
-            BlobPort = null;
-            QueuePort = null;
-            TablePort = null;
-
-            // Reset detection state
-            _outputBuffer = new StringBuilder();
-            _errorBuffer = new StringBuilder();
-            _successfulServicesCount = 0;
-            _portsDetected = new TaskCompletionSource<bool>();
-
-            // Brief delay to ensure ports are released
-            await Task.Delay(100);
+            ResetRunState();
         }
 
         /// <summary>
-        /// Determines if an exception represents a retryable port conflict
-        /// (port already in use, or OS-reserved/permission-denied range).
+        /// Clears everything that describes a running instance, after its process has stopped.
         /// </summary>
+        private void ResetRunState()
+        {
+            _isRunning = false;
+            BlobPort = null;
+            QueuePort = null;
+            TablePort = null;
+            _attemptingBlobPort = null;
+            _attemptingQueuePort = null;
+            _attemptingTablePort = null;
+        }
+
+        /// <summary>
+        /// Determines whether an exception represents a retryable port conflict: a port already in use, or one in an OS-reserved, permission-denied range.
+        /// </summary>
+        /// <param name="ex">The exception to inspect.</param>
+        /// <returns>
+        /// <see langword="true"/> if the exception reports EADDRINUSE or EACCES; otherwise, <see langword="false"/>.
+        /// </returns>
         /// <remarks>
         /// EADDRINUSE is transient (another process holds the port). EACCES is stable for the
         /// process lifetime (Hyper-V/WinNAT reserved range). Both share the retry path; only
@@ -1076,18 +1103,24 @@ namespace CloudNimble.Breakdance.Azurite
             ex.Message.Contains("permission denied");
 
         /// <summary>
-        /// Determines if an exception represents an OS-level permission denial (EACCES) —
-        /// the failing port is in a reserved/excluded range and will reject any process for
+        /// Determines whether an exception represents an OS-level permission denial (EACCES), meaning
+        /// the failing port is in a reserved or excluded range and will reject any process for
         /// the lifetime of this run.
         /// </summary>
+        /// <param name="ex">The exception to inspect.</param>
+        /// <returns>
+        /// <see langword="true"/> if the exception reports EACCES; otherwise, <see langword="false"/>.
+        /// </returns>
         private static bool IsPermissionDenied(Exception ex) =>
             ex.Message.Contains("EACCES") || ex.Message.Contains("permission denied");
 
         /// <summary>
-        /// Extracts the failing port number from a Node "listen EACCES/EADDRINUSE ... 127.0.0.1:NNNNN"
-        /// style message. Returns null if the message format is unexpected.
+        /// Extracts the failing port number from a Node.js <c>listen EACCES/EADDRINUSE ... 127.0.0.1:NNNNN</c> style message.
         /// </summary>
-        /// <param name="text">The text to scan (typically an exception message containing Azurite stderr).</param>
+        /// <param name="text">The text to scan, typically an exception message that contains Azurite's standard error.</param>
+        /// <returns>
+        /// The failing port number, or <see langword="null"/> if the message format is unexpected.
+        /// </returns>
         private static int? ParseFailingPort(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -1096,9 +1129,17 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Checks for fatal errors in the output and error buffers and throws if found.
-        /// Port conflict errors (EADDRINUSE) are thrown separately so they can be retried at a higher level.
+        /// Checks the captured output and error text for fatal errors and throws an exception when one is found.
         /// </summary>
+        /// <exception cref="OutOfMemoryException">
+        /// The output reports that Node.js ran out of memory.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The output reports another fatal error, including a port conflict.
+        /// </exception>
+        /// <remarks>
+        /// Port conflict errors (EADDRINUSE) are thrown separately so they can be retried at a higher level.
+        /// </remarks>
         private void CheckForFatalErrors()
         {
             var errorOutput = StandardError;
@@ -1174,8 +1215,11 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Ensures the HTTP client is initialized.
+        /// Gets the HTTP client used for storage requests, creating it on first use.
         /// </summary>
+        /// <returns>
+        /// The shared HTTP client.
+        /// </returns>
         private HttpClient EnsureHttpClient()
         {
             _httpClient ??= new HttpClient();
@@ -1189,9 +1233,11 @@ namespace CloudNimble.Breakdance.Azurite
         /// <param name="canonicalizedResource">The canonicalized resource string.</param>
         /// <param name="date">The RFC1123 formatted date.</param>
         /// <param name="canonicalizedHeaders">The canonicalized headers string.</param>
-        /// <param name="contentLength">The content length (empty string for no body).</param>
-        /// <param name="contentType">The content type (empty string for no body).</param>
-        /// <returns>The authorization header value.</returns>
+        /// <param name="contentLength">The content length, or an empty string for no body.</param>
+        /// <param name="contentType">The content type, or an empty string for no body.</param>
+        /// <returns>
+        /// The authorization header value.
+        /// </returns>
         private string ComputeSharedKeySignature(
             HttpMethod method,
             string canonicalizedResource,
@@ -1240,13 +1286,17 @@ namespace CloudNimble.Breakdance.Azurite
 
         /// <summary>
         /// Computes the SharedKey authorization signature for Azure Table Storage REST API requests.
-        /// Table service uses a different (simpler) string-to-sign format than Blob/Queue.
         /// </summary>
         /// <param name="method">The HTTP method.</param>
         /// <param name="canonicalizedResource">The canonicalized resource string.</param>
         /// <param name="date">The RFC1123 formatted date.</param>
-        /// <param name="contentType">The content type (empty string for no body).</param>
-        /// <returns>The authorization header value.</returns>
+        /// <param name="contentType">The content type, or an empty string for no body.</param>
+        /// <returns>
+        /// The authorization header value.
+        /// </returns>
+        /// <remarks>
+        /// The Table service uses a different, simpler string-to-sign format than the Blob and Queue services.
+        /// </remarks>
         private string ComputeTableSharedKeySignature(
             HttpMethod method,
             string canonicalizedResource,
@@ -1275,14 +1325,16 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Sends an authenticated HTTP request to the Azure Storage REST API.
+        /// Asynchronously sends an authenticated HTTP request to the Azure Storage REST API.
         /// </summary>
         /// <param name="method">The HTTP method.</param>
         /// <param name="endpoint">The service endpoint URL.</param>
-        /// <param name="path">The resource path (can include query parameters like ?comp=list).</param>
-        /// <param name="additionalHeaders">Additional headers to include.</param>
-        /// <param name="useTableAuth">True to use Table service authentication format.</param>
-        /// <returns>The HTTP response.</returns>
+        /// <param name="path">The resource path, which can include query parameters such as <c>?comp=list</c>.</param>
+        /// <param name="additionalHeaders">The additional headers to include.</param>
+        /// <param name="useTableAuth"><see langword="true"/> to use the Table service authentication format; otherwise, <see langword="false"/>.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the HTTP response.
+        /// </returns>
         private async Task<HttpResponseMessage> SendStorageRequestAsync(
             HttpMethod method,
             string endpoint,
@@ -1380,9 +1432,9 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Disposes the instance.
+        /// Releases the resources used by the instance, stopping the Azurite process synchronously.
         /// </summary>
-        /// <param name="disposing">Whether to dispose managed resources.</param>
+        /// <param name="disposing"><see langword="true"/> to release both managed and unmanaged resources; <see langword="false"/> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
         {
             if (_disposed)
@@ -1390,7 +1442,9 @@ namespace CloudNimble.Breakdance.Azurite
 
             if (disposing)
             {
-                StopAsync().GetAwaiter().GetResult();
+                // A synchronous stop, so disposing never blocks a thread on asynchronous work.
+                _process?.Stop();
+                ResetRunState();
                 _process?.Dispose();
                 _httpClient?.Dispose();
             }
@@ -1399,8 +1453,11 @@ namespace CloudNimble.Breakdance.Azurite
         }
 
         /// <summary>
-        /// Asynchronously disposes managed resources.
+        /// Asynchronously releases the managed resources used by the instance.
         /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous dispose.
+        /// </returns>
         protected virtual async ValueTask DisposeAsyncCore()
         {
             if (_disposed)

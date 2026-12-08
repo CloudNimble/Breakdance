@@ -3,8 +3,55 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Blazor Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBase']
+keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBase', 'BlazorWebAppBreakdanceTestBase']
 ---
+
+## Summary
+
+`CloudNimble.Breakdance.Blazor` tests Razor components without a browser. `BlazorBreakdanceTestBase` hosts bUnit on
+Breakdance's `IHost`, so a component under test resolves the same services as the rest of your tests.
+`BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer and returns the static server-rendered HTML.
+To drive a live interactive circuit, use `CloudNimble.Breakdance.Blazor.Headless` instead.
+
+| You want to test | Use |
+|---|---|
+| One component in isolation, including `@onclick` and parameters | `BlazorBreakdanceTestBase` |
+| The HTML a Blazor Web App renders for a route | `BlazorWebAppBreakdanceTestBase` |
+| Typing, clicking, and hover on a live Interactive Server page | `BlazorHeadlessBreakdanceTestBase` |
+
+## Usage
+
+Install the package in your test project:
+
+```bash
+dotnet add package Breakdance.Blazor
+```
+
+Derive a test class from `BlazorBreakdanceTestBase`, call `TestSetupAsync` in setup and `TestTearDownAsync` in cleanup,
+then render components with `Render<TComponent>`:
+
+```csharp
+[TestClass]
+public class CounterTests : BlazorBreakdanceTestBase
+{
+    [TestInitialize]
+    public Task SetupAsync() => TestSetupAsync();
+
+    [TestCleanup]
+    public Task TearDownAsync() => TestTearDownAsync();
+
+    [TestMethod]
+    public void Counter_RendersTheHeading()
+    {
+        var counter = Render<Counter>();
+
+        counter.Find("h1").TextContent.Should().Be("Counter");
+    }
+}
+```
+
+The [Blazor Controls](/guides/web/blazor-controls) guide covers navigation, authorization, persistent state, renderer
+information, and time. The [Blazor Headless](/guides/web/blazor-headless) guide covers live circuits.
 
 ## Types
 
@@ -12,5 +59,7 @@ keywords: ['CloudNimble.Breakdance.Blazor', 'namespace', 'BlazorBreakdanceTestBa
 
 | Name | Summary |
 | ---- | ------- |
-| [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) | A base class for building BUnit unit tests for Blazor apps that automatically handles basic registration stuff for you. |
+| [BlazorBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorBreakdanceTestBase) | Provides a base for bUnit tests of Blazor components that hosts a `BunitContext` on top of the  [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) from [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase). |
+| [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) | Provides a base for Blazor Web App tests that hosts Razor Components on a [WebApplication](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.builder.webapplication) backed by an in-memory  [BlazorWebAppBreakdanceTestBase.TestServer](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase#testserver). |
+| [BlazorWebAppBreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Blazor/BlazorWebAppBreakdanceTestBase) | Provides a base for Blazor Web App tests that maps *TRoot* as the Razor Components root. |
 

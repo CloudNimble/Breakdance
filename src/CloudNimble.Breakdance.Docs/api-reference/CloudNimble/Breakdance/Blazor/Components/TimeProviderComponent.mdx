@@ -1,0 +1,64 @@
+---
+title: TimeProviderComponent
+description: "Represents a probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow), so component vendors can verify ..."
+icon: file-brackets-curly
+keywords: ['TimeProviderComponent', 'CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent', 'CloudNimble.Breakdance.Blazor.Components', 'class', 'Microsoft.AspNetCore.Components.ComponentBase']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Blazor.dll
+
+**Namespace:** CloudNimble.Breakdance.Blazor.Components
+
+**Inheritance:** Microsoft.AspNetCore.Components.ComponentBase
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Blazor.Components.TimeProviderComponent
+```
+
+## Summary
+
+Represents a probe component that renders [GetUtcNow](https://learn.microsoft.com/dotnet/api/system.timeprovider.getutcnow), so component vendors can verify a test clock.
+
+## Remarks
+
+The component renders the current UTC time in the round-trip (`O`) format, using the invariant culture.
+
+## Examples
+
+```csharp
+TestSetup();
+SetTimeProvider(TimeProvider.System);
+var cut = Render<TimeProviderComponent>();
+```
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public TimeProviderComponent()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Clock
+
+Gets or sets the clock the component reads.
+
+#### Syntax
+
+```csharp
+public System.TimeProvider Clock { get; set; }
+```
+
+#### Property Value
+
+Type: `System.TimeProvider`
+The [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) injected from the bUnit container or the test host.
+

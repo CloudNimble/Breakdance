@@ -1,182 +1,154 @@
-<h1 align="center">Breakdance - by CloudNimble</h1> 
-<br>
+# Breakdance
+
 <p align="center">
-  A testing framework for managing the dangerous dance of shipping public APIs. Built by @CloudNimble.
+  <img src="src/breakdance-logo.png" width="128" alt="Breakdance logo: a breakdancer above a city skyline">
 </p>
 
-<div align="center">
+A testing framework for managing the dangerous dance of shipping public APIs.
 
-<img src="https://cloud.githubusercontent.com/assets/1657085/26813617/6489768e-4a4d-11e7-8a49-3864333ebde9.png" alt="Breakdance Logo">
+[![Build and Deploy to NuGet](https://github.com/CloudNimble/Breakdance/actions/workflows/build-and-deploy.yml/badge.svg?branch=main)](https://github.com/CloudNimble/Breakdance/actions/workflows/build-and-deploy.yml)
+[![Breakdance.Assemblies on NuGet](https://img.shields.io/nuget/vpre/Breakdance.Assemblies?label=nuget&logo=nuget)](https://www.nuget.org/packages/Breakdance.Assemblies)
+[![Breakdance.Assemblies downloads](https://img.shields.io/nuget/dt/Breakdance.Assemblies?label=downloads&logo=nuget)](https://www.nuget.org/packages/Breakdance.Assemblies)
+[![MIT license](https://img.shields.io/github/license/CloudNimble/Breakdance)](LICENSE)
 
-<br>
+With most tools, you don't know you've broken someone until the GitHub issues arrive. Breakdance puts surface testing in your build, so a change to your public API breaks your build first, and you decide what to do about it before your users find out.
 
-[Website][website-link] &nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp; [Releases][release-link] &nbsp;&nbsp;&nbsp;| &nbsp;&nbsp;&nbsp; [Documentation][doc-link] &nbsp;&nbsp;&nbsp;
+## What it does
 
-[![Build Status][devops-rtm-build-img]][devops-rtm-build]
-[![Release Status][devops-rtm-release-img]][devops-rtm-release]
-[![Twitter][twitter-img]][twitter-intent]
+- **Baselines from real output.** Mark a method with `[BreakdanceBaseline]` and `dotnet breakdance generate` runs it in your test project, on each target framework's own runtime (.NET Framework 4.8 included), to write the files your tests compare against.
+- **Public API tests with no boilerplate.** Add `BreakdancePublicApi="Assembly"` to a `ProjectReference` and Breakdance generates the baseline writer and a test that fails when that assembly's public API changes. The report is written by the compiler from metadata, so nothing loads the assembly at run time.
+- **Tests against real hosts.** `BreakdanceTestBase` gives every test an `IHost` with configuration, logging, and dependency injection. Other packages add an in-memory ASP.NET Core `TestServer`, bUnit for Blazor components, live Kestrel pages driven by a headless browser engine, Azurite, `.http` files, and Roslyn analyzer and generator tests.
+- **One `CurrentTestContext` for every framework.** Breakdance generates a `CurrentTestContext` property typed to your test framework (MSTest 3.10 and later, NUnit, xUnit v3, TUnit), so no class needs a base class or a `TestContext` property to reach the running test.
+- **Build-time diagnostics.** Analyzers in Breakdance.Assemblies report misconfiguration at build time as `BREAK` diagnostics, several with a code fix.
 
-</div>
+Breakdance works with MSTest, NUnit, xUnit, and TUnit, on Microsoft.Testing.Platform and VSTest.
 
-## Introduction
-Managing breakage in public APIs is a HUGE pain in the ass. With the current tools, you never really know when you're going to break someone. And with NuGet
-making weak references mainstream, even Microsoft breaks people... sometimes without realizing it for months.
+## Packages
 
-It's time to change all that. Breakdance integrates surface testing into your build and deployment process, in just a few lines of code. Instead of waiting until GitHub issues break your inbox, Breakdance will break YOUR build first, forcing you to make critical decisions about how to keep your customers happy BEFORE they grab their pitchforks.
+| Package | Version | Downloads | Use it to |
+| --- | --- | --- | --- |
+| [Breakdance.Assemblies](src/CloudNimble.Breakdance.Assemblies/readme.md) | [![Breakdance.Assemblies version](https://img.shields.io/nuget/vpre/Breakdance.Assemblies?label=)](https://www.nuget.org/packages/Breakdance.Assemblies) | [![Breakdance.Assemblies downloads](https://img.shields.io/nuget/dt/Breakdance.Assemblies?label=)](https://www.nuget.org/packages/Breakdance.Assemblies) | Get `BreakdanceTestBase`, baselines, Public API tests, `CurrentTestContext`, response snapshots, and the analyzers. The test packages below build on it. |
+| [Breakdance](src/CloudNimble.Breakdance.Tools/readme.md) (tool) | [![Breakdance version](https://img.shields.io/nuget/vpre/Breakdance?label=)](https://www.nuget.org/packages/Breakdance) | [![Breakdance downloads](https://img.shields.io/nuget/dt/Breakdance?label=)](https://www.nuget.org/packages/Breakdance) | Run `dotnet breakdance generate` to write baselines, and `dotnet breakdance upgrade` to move a solution to 10.0. |
+| [Breakdance.AspNetCore](src/CloudNimble.Breakdance.AspNetCore/readme.md) | [![Breakdance.AspNetCore version](https://img.shields.io/nuget/vpre/Breakdance.AspNetCore?label=)](https://www.nuget.org/packages/Breakdance.AspNetCore) | [![Breakdance.AspNetCore downloads](https://img.shields.io/nuget/dt/Breakdance.AspNetCore?label=)](https://www.nuget.org/packages/Breakdance.AspNetCore) | Test ASP.NET Core apps and APIs on an in-memory `TestServer`. |
+| [Breakdance.AspNetCore.Headless](src/CloudNimble.Breakdance.AspNetCore.Headless/readme.md) | [![Breakdance.AspNetCore.Headless version](https://img.shields.io/nuget/vpre/Breakdance.AspNetCore.Headless?label=)](https://www.nuget.org/packages/Breakdance.AspNetCore.Headless) | [![Breakdance.AspNetCore.Headless downloads](https://img.shields.io/nuget/dt/Breakdance.AspNetCore.Headless?label=)](https://www.nuget.org/packages/Breakdance.AspNetCore.Headless) | Type, click, hover, and screenshot pages served by a live Kestrel host. |
+| [Breakdance.Blazor](src/CloudNimble.Breakdance.Blazor/readme.md) | [![Breakdance.Blazor version](https://img.shields.io/nuget/vpre/Breakdance.Blazor?label=)](https://www.nuget.org/packages/Breakdance.Blazor) | [![Breakdance.Blazor downloads](https://img.shields.io/nuget/dt/Breakdance.Blazor?label=)](https://www.nuget.org/packages/Breakdance.Blazor) | Render and test Razor components with bUnit on Breakdance's host. |
+| [Breakdance.Blazor.Headless](src/CloudNimble.Breakdance.Blazor.Headless/readme.md) | [![Breakdance.Blazor.Headless version](https://img.shields.io/nuget/vpre/Breakdance.Blazor.Headless?label=)](https://www.nuget.org/packages/Breakdance.Blazor.Headless) | [![Breakdance.Blazor.Headless downloads](https://img.shields.io/nuget/dt/Breakdance.Blazor.Headless?label=)](https://www.nuget.org/packages/Breakdance.Blazor.Headless) | Drive a live Blazor Interactive Server, WebAssembly, or Auto app. |
+| [Breakdance.Azurite](src/CloudNimble.Breakdance.Azurite/README.md) | [![Breakdance.Azurite version](https://img.shields.io/nuget/vpre/Breakdance.Azurite?label=)](https://www.nuget.org/packages/Breakdance.Azurite) | [![Breakdance.Azurite downloads](https://img.shields.io/nuget/dt/Breakdance.Azurite?label=)](https://www.nuget.org/packages/Breakdance.Azurite) | Run tests against Azure Blob, Queue, and Table storage in a managed Azurite instance. |
+| [Breakdance.DotHttp](src/CloudNimble.Breakdance.DotHttp/readme.md) | [![Breakdance.DotHttp version](https://img.shields.io/nuget/vpre/Breakdance.DotHttp?label=)](https://www.nuget.org/packages/Breakdance.DotHttp) | [![Breakdance.DotHttp downloads](https://img.shields.io/nuget/dt/Breakdance.DotHttp?label=)](https://www.nuget.org/packages/Breakdance.DotHttp) | Turn `.http` files into tests, with variables, environments, and request chaining. |
+| [Breakdance.Roslyn](src/CloudNimble.Breakdance.Roslyn/readme.md) | [![Breakdance.Roslyn version](https://img.shields.io/nuget/vpre/Breakdance.Roslyn?label=)](https://www.nuget.org/packages/Breakdance.Roslyn) | [![Breakdance.Roslyn downloads](https://img.shields.io/nuget/dt/Breakdance.Roslyn?label=)](https://www.nuget.org/packages/Breakdance.Roslyn) | Test analyzers, code fixes, and source generators with Microsoft.CodeAnalysis.Testing. |
+| [Breakdance.WebApi](src/CloudNimble.Breakdance.WebApi/readme.md) | [![Breakdance.WebApi version](https://img.shields.io/nuget/vpre/Breakdance.WebApi?label=)](https://www.nuget.org/packages/Breakdance.WebApi) | [![Breakdance.WebApi downloads](https://img.shields.io/nuget/dt/Breakdance.WebApi?label=)](https://www.nuget.org/packages/Breakdance.WebApi) | Test ASP.NET Web API 2 controllers on .NET Framework 4.8 in memory. |
+| Breakdance.Claude | | | Coming soon. |
+| [Breakdance.Extensions.MSTest2](src/CloudNimble.Breakdance.Extensions.MSTest2/readme.md) | [![Breakdance.Extensions.MSTest2 version](https://img.shields.io/nuget/vpre/Breakdance.Extensions.MSTest2?label=)](https://www.nuget.org/packages/Breakdance.Extensions.MSTest2) | [![Breakdance.Extensions.MSTest2 downloads](https://img.shields.io/nuget/dt/Breakdance.Extensions.MSTest2?label=)](https://www.nuget.org/packages/Breakdance.Extensions.MSTest2) | **Retired.** Use the generated `CurrentTestContext` in Breakdance.Assemblies instead. |
 
-### Components
-- **Breakdance.AspNetCore:**     ASP.NET Core assemblies.
-- **Breakdance.Assemblies:**     .NET assemblies.
-- **Breakdance.Blazor:**         Blazor assemblies.
-- **Breakdance.WebApi:**         WebApi services.
-- **Breakdance.OData:**          OData services.
-- **Breakdance.Restier:**        Restier-based OData services.
+## Install
 
-### Ecosystem
+Add Breakdance.Assemblies to your test project, plus any package from the table above:
 
-| Project | Release | Latest | Description |
-|---------|--------|--------|-------------|
-| [Breakdance.AspNetCore][bd-aspnetcore-nuget]    | [![bd-aspnetcore-rtm][bd-aspnetcore-rtm-nuget-img]][bd-aspnetcore-nuget] | [![bd-aspnetcore-ci][bd-aspnetcore-ci-nuget-img]][bd-aspnetcore-nuget] | ASP.NET Core assemblies.
-| [Breakdance.AspNetCore.SignalR][bd-aspnetcore-sigr-nuget]    | [![bd-aspnetcore-sigr-rtm][bd-aspnetcore-sigr-rtm-nuget-img]][bd-aspnetcore-sigr-nuget] | [![bd-aspnetcore-sigr-ci][bd-aspnetcore-sigr-ci-nuget-img]][bd-aspnetcore-sigr-nuget] | ASP.NET Core assemblies for SignalR
-| [Breakdance.Assemblies][bd-assemblies-nuget]    | [![bd-assemblies-rtm][bd-assemblies-rtm-nuget-img]][bd-assemblies-nuget] | [![bd-assemblies-ci][bd-assemblies-ci-nuget-img]][bd-assemblies-nuget] | .NET assemblies.
-| [Breakdance.Blazor][bd-blazor-nuget]    | [![bd-blazor-rtm][bd-blazor-rtm-nuget-img]][bd-blazor-nuget] | [![bd-blazor-ci][bd-blazor-ci-nuget-img]][bd-blazor-nuget] | Blazor assemblies.
-| [Breakdance.Extensions.MSTest2][bd-mstest-nuget]    | [![bd-mstest-rtm][bd-mstest-rtm-nuget-img]][bd-mstest-nuget] | [![bd-mstest-ci][bd-mstest-ci-nuget-img]][bd-mstest-nuget] | Microsoft Test assemblies.
-| [Breakdance.Tools][bd-tools-nuget]    | [![bd-tools-rtm][bd-tools-rtm-nuget-img]][bd-tools-nuget] | [![bd-tools-ci][bd-tools-ci-nuget-img]][bd-tools-nuget]  | CLI tools  for Breakdance.
-| [Breakdance.WebApi][bd-webapi-nuget]    | [![bd-webapi-rtm][bd-webapi-rtm-nuget-img]][bd-webapi-nuget] | [![bd-webapi-ci][bd-webapi-ci-nuget-img]][bd-webapi-nuget] | WebApi services.
-
-## Installation
-
-You can install Testier from NuGet by opening up Package Manager and typing `install-package CloudNimble.Breakdance -pre`. Please note that the current version 
-requires [CloudNimble's flavor of Restier](https://github.com/robertmclaws/RESTier), which we are currently shipping because Microsoft has not officially updated 
-their NuGet packages for quite some time.
-
-## Using Breakdance
-[TBD]
-
-### Assembly-Level Tests
-[TBD]
-
-### WebApi Tests
-[TBD]
-
-### WebApi OData Tests
-[TBD]
-
-### Restier Tests
-Because Restier uses a set of built-in conventions to reflect over your API and _automagically_ find the methods it needs, it can be difficult to know what methods the system is expecting to find.
-
-Testier uses a copy of the same convention lookup code, and the same method naming patterns, to generate a list of all possible method names. It can also generate a "Visibility Matrix" for your API, showing you which ones it expected, and which ones it found. That matrix looks something like this:
-
-```
---------------------------------------------------
-Function Name                            |   Found
---------------------------------------------------
-CanInsertPlayers                         |   False
-CanUpdatePlayers                         |   False
-CanDeletePlayers                         |   False
-OnInsertingPlayers                       |   False
-OnUpdatingPlayers                        |   False
-OnDeletingPlayers                        |   False
-OnFilterPlayer                           |   False
-OnInsertedPlayers                        |   False
-OnUpdatedPlayers                         |   False
-OnDeletedPlayers                         |   False
-CanInsertSports                          |   False
-CanUpdateSports                          |   False
-CanDeleteSports                          |   False
-OnInsertingSports                        |   False
-OnUpdatingSports                         |   False
-OnDeletingSports                         |   False
-OnFilterSport                            |    True
-OnInsertedSports                         |    True
-OnUpdatedSports                          |   False
-OnDeletedSports                          |   False
-CanInsertTeams                           |   False
-CanUpdateTeams                           |   False
-CanDeleteTeams                           |   False
-OnInsertingTeams                         |   False
-OnUpdatingTeams                          |   False
-OnDeletingTeams                          |   False
-OnFilterTeam                             |   False
-OnInsertedTeams                          |   False
-OnUpdatedTeams                           |   False
-OnDeletedTeams                           |   False
-CanExecuteTestMethod                     |   False
-OnExecutingTestMethod                    |   False
-OnExecutedTestMethod                     |   False
---------------------------------------------------
+```bash
+dotnet add package Breakdance.Assemblies
 ```
 
-The included unit tests show how to take this information, and build tests that compare a baseline against your current version. That way, if something changes, your tests break, and you're forced to understand what changed.
+Install the tool once to generate baselines:
 
-### Swagger Tests
-[TBD]
+```bash
+dotnet tool install --global Breakdance
+```
 
-## Known Issues
+Breakdance 10.0 requires the .NET 10 SDK or later and C# 14, the default for .NET 10 projects.
 
-- Testier can't currently map OData functions that are bound to datasets. If you know how to do this, please feel free to submit a PR.
+## Quickstart
 
-## Feedback
+Derive a test class from `BreakdanceTestBase`, register the real services your code uses, and build the host in setup:
 
-Feel free to send us feedback on [Twitter][twitter-link] or [file an issue][issues-link]. Feature requests are always welcome. If you wish to contribute, please take a quick look at the [contribution guidelines](./.github/CONTRIBUTING.md).
+```csharp
+using CloudNimble.Breakdance.Assemblies;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-## Code of Conduct
+[TestClass]
+public class WidgetTests : BreakdanceTestBase
+{
+    public WidgetTests()
+    {
+        TestHostBuilder.ConfigureServices(services => services.AddSingleton<WidgetService>());
+    }
 
-Please adhere to our [Code of Conduct](./CODE_OF_CONDUCT.md) during any interactions with 
-CloudNimble team members and community members. It is strictly enforced on all official CloudNimble
-repositories, websites, and resources. If you encounter someone violating
-these terms, please let us know via DM on [Twitter][twitter-link] or via email at opensource@nimbleapps.cloud and we will address it as soon as possible.
+    [TestInitialize]
+    public void Setup() => TestSetup();
 
-## Contributors
+    [TestCleanup]
+    public void TearDown() => TestTearDown();
 
-Thank you to all the people who have contributed to the project: [Source code Contributors][contri-link]
+    [TestMethod]
+    public void WidgetService_Resolves()
+    {
+        var service = GetService<WidgetService>();
 
-Please visit our [Contribution](./.github/CONTRIBUTING.md) document to start contributing to our project.
+        Assert.IsNotNull(service);
+        CurrentTestContext.WriteLine($"Resolved {service.GetType().Name}.");
+    }
+}
+```
 
-<!-- Base Link References -->
+`CurrentTestContext` is generated in your test project, so there is no `TestContext` property to declare.
 
-[website-link]: https://nimbleapps.cloud/
-[project-link]: https://github.com/CloudNimble/Breakdance/
-[release-link]: https://github.com/CloudNimble/Breakdance/releases
-[doc-link]: https://github.com/CloudNimble/Breakdance/tree/main/docs
-[contri-link]: https://github.com/CloudNimble/Breakdance/graphs/contributors
-[issues-link]: https://github.com/CloudNimble/Breakdance/issues
+### Guard a public API
 
-[twitter-link]: https://twitter.com/cloud_nimble
-[twitter-intent]:https://twitter.com/intent/tweet?via=cloud_nimble&text=Check%20out%20Breakdance%2C%20the%20framework%20for%20reliable%2C%20distributed%2C%20scalable%2C%20cross-platform%20event%20processing%20on%20.NET.&hashtags=dotnetcore%2Cazure
-[twitter-img]:https://img.shields.io/badge/share-on%20twitter-55acee.svg?style=for-the-badge&logo=twitter
+Mark the library's project reference in your test project:
 
-<!-- CI/CD Link References -->
+```xml
+<ProjectReference Include="..\MyLibrary\MyLibrary.csproj" BreakdancePublicApi="Assembly" />
+```
 
-[devops-rtm-build]:https://dev.azure.com/cloudnimble/Breakdance/_build/latest?definitionId=10
-[devops-rtm-release]:https://dev.azure.com/cloudnimble/Breakdance/_release?view=all&definitionId=2
+Then generate the baseline from the folder that holds your solution, and run your tests:
 
-[devops-rtm-build-img]:https://img.shields.io/azure-devops/build/cloudnimble/breakdance/10.svg?style=for-the-badge&logo=azuredevops
-[devops-rtm-release-img]:https://img.shields.io/azure-devops/release/cloudnimble/7f9e2e9c-c38f-43dd-a5f2-0b909c883db2/2/2.svg?style=for-the-badge&logo=azuredevops
+```bash
+dotnet breakdance generate
+dotnet test
+```
 
-<!-- Ecosystem Link References -->
+The tool writes `Baselines/<tfm>/MyLibrary.txt`, and the generated test fails whenever the library's public API no longer matches it. Commit the files under `Baselines`: developers generate them, and CI only runs the tests that read them.
 
-[bd-aspnetcore-nuget]: https://www.nuget.org/packages/Breakdance.AspNetCore
-[bd-aspnetcore-sigr-nuget]: https://www.nuget.org/packages/Breakdance.AspNetCore.SignalR
-[bd-assemblies-nuget]: https://www.nuget.org/packages/Breakdance.Assemblies
-[bd-blazor-nuget]: https://www.nuget.org/packages/Breakdance.Blazor
-[bd-mstest-nuget]: https://www.nuget.org/packages/Breakdance.Extensions.MSTest2
-[bd-tools-nuget]: https://www.nuget.org/packages/Breakdance.Tools
-[bd-webapi-nuget]: https://www.nuget.org/packages/Breakdance.WebApi
+To write a baseline of your own, put `[BreakdanceBaseline]` on a method. Breakdance passes the test project's folder to a `string` parameter, and the target framework to a parameter named `tfm`:
 
-<!-- Badges -->
-[bd-aspnetcore-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.AspNetCore?label=&logo=NuGet&style=for-the-badge
-[bd-aspnetcore-sigr-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.AspNetCore.SignalR?label=&logo=NuGet&style=for-the-badge
-[bd-assemblies-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.Assemblies?label=&logo=NuGet&style=for-the-badge
-[bd-blazor-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.Blazor?label=&logo=NuGet&style=for-the-badge
-[bd-mstest-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.Extensions.MSTest2?label=&logo=NuGet&style=for-the-badge
-[bd-tools-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.Tools?label=&logo=NuGet&style=for-the-badge
-[bd-webapi-rtm-nuget-img]: https://img.shields.io/nuget/v/Breakdance.WebApi?label=&logo=NuGet&style=for-the-badge
+```csharp
+[BreakdanceBaseline]
+public void WriteWidgetReport(string projectPath)
+{
+    var report = new WidgetService().GetReport();
+    Directory.CreateDirectory(Path.Combine(projectPath, "Baselines"));
+    File.WriteAllText(Path.Combine(projectPath, "Baselines", "WidgetReport.txt"), report);
+}
 
-[bd-aspnetcore-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.AspNetCore?label=&logo=NuGet&style=for-the-badge
-[bd-aspnetcore-sigr-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.AspNetCore.SignalR?label=&logo=NuGet&style=for-the-badge
-[bd-assemblies-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.Assemblies?label=&logo=NuGet&style=for-the-badge
-[bd-blazor-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.Blazor?label=&logo=NuGet&style=for-the-badge
-[bd-mstest-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.Extensions.MSTest2?label=&logo=NuGet&style=for-the-badge
-[bd-tools-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.Tools?label=&logo=NuGet&style=for-the-badge
-[bd-webapi-ci-nuget-img]: https://img.shields.io/nuget/vpre/Breakdance.WebApi?label=&logo=NuGet&style=for-the-badge
+[TestMethod]
+public void WidgetReport_MatchesBaseline()
+{
+    var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Baselines", "WidgetReport.txt"));
+
+    Assert.AreEqual(baseline, new WidgetService().GetReport());
+}
+```
+
+Breakdance copies everything under `Baselines` to the test output folder, so the test reads the file on any machine.
+
+## Upgrading to 10.0
+
+Run `dotnet breakdance upgrade` in the folder that holds your solution. It removes the obsolete `[BreakdanceTestAssembly]` items, moves classes off `BreakdanceMSTestBase`, and replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies at the same version. Run `dotnet breakdance generate` once afterwards, because Public API baselines written by the old reflection report no longer match. The [changelog](CHANGELOG.md) lists every breaking change, including the renumbered diagnostic IDs.
+
+## Resources
+
+- [Documentation](https://easyaf.nimbleapps.cloud/breakdance): guides and API reference.
+- [Quickstart](https://easyaf.nimbleapps.cloud/breakdance/quickstart): get up and running.
+- [Guides](https://easyaf.nimbleapps.cloud/breakdance/guides): web and API testing, snapshots, and Azure Storage.
+- [Changelog](CHANGELOG.md): breaking changes, features, and fixes for each release.
+- [Specs](specs): design notes for baseline generation, diagnostics, test context, and Roslyn testing.
+- [Issues](https://github.com/CloudNimble/Breakdance/issues): bug reports and feature requests.
+
+## Contributing
+
+Read the [contribution guidelines](.github/CONTRIBUTING.md) before you open a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md) in every CloudNimble space. Report conduct problems to <opensource@nimbleapps.cloud>. Thank you to everyone in the [contributors graph](https://github.com/CloudNimble/Breakdance/graphs/contributors).
+
+## License
+
+Breakdance is released under the [MIT License](LICENSE). Copyright © 2017-2026 CloudNimble, Inc.

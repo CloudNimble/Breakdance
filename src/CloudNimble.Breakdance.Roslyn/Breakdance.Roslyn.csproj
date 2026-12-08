@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<RootNamespace>CloudNimble.Breakdance.Roslyn</RootNamespace>
+		<AssemblyName>CloudNimble.Breakdance.Roslyn</AssemblyName>
+		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="[1.1.4, 2.0.0)" />
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="[1.1.4, 2.0.0)" />
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" Version="[1.1.4, 2.0.0)" />
+		<!-- 5.0 is the first Roslyn that parses C# 14, which Breakdance requires (BREAK0400). -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="[5.0.0, 6.0.0)" />
+		<!-- The testing packages reach 9.0.6 through NuGet.Packaging 7.0.x, which has known vulnerabilities (NU1903). -->
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="[10.0.15, 12.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<Title>Breakdance for Roslyn</Title>
+		<Summary>
+			Breakdance is a testing framework for managing the dangerous dance of shipping public APIs. This package makes testing
+			Roslyn analyzers, code fixes and source generators with Microsoft.CodeAnalysis.Testing simple: references from the
+			running runtime with no download, build properties, language versions, generator output and incremental caching checks.
+		</Summary>
+		<Description>
+			$(Summary)
+		</Description>
+		<PackageTags>$(PackageTags)roslyn;analyzers;source-generators;code-fix;codeanalysis;analyzer-testing;incremental-generators;csharp;</PackageTags>
+		<PackageReleaseNotes>
+		</PackageReleaseNotes>
+	</PropertyGroup>
+
+</Project>
