@@ -132,6 +132,12 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             // temporary test projects fail on purpose, and their results must not appear there as the job's own.
             startInfo.Environment.Remove("GITHUB_STEP_SUMMARY");
 
+            // TUnit also copies each run's report to a folder every test process in the job shares, and the next TUnit run
+            // merges whatever it finds there into its own summary. Removing GITHUB_STEP_SUMMARY does not stop that copy.
+            startInfo.Environment["TUNIT_AGGREGATE_REPORTS"] = "off";
+            startInfo.Environment["TUNIT_DISABLE_GITHUB_REPORTER"] = "true";
+            startInfo.Environment["TUNIT_DISABLE_HTML_REPORTER"] = "true";
+
             startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
             startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
             startInfo.Environment["UseSharedCompilation"] = "false";
