@@ -31,7 +31,7 @@ Represents one network request captured from the Starling session. This class ca
 #### Syntax
 
 ```csharp
-public BrowserNetworkEntry(string Url, string Method, int? StatusCode, System.TimeSpan Duration, string Error)
+public BrowserNetworkEntry(string Url, string Method, System.Net.HttpStatusCode? StatusCode, System.TimeSpan Duration, string Error)
 ```
 
 #### Parameters
@@ -40,7 +40,7 @@ public BrowserNetworkEntry(string Url, string Method, int? StatusCode, System.Ti
 |------|------|-------------|
 | `Url` | `string` | The URL of the request. |
 | `Method` | `string` | The HTTP method of the request. |
-| `StatusCode` | `int?` | The HTTP status code of the response, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete. |
+| `StatusCode` | `System.Net.HttpStatusCode?` | The HTTP status code of the response, written to the JSON file as its number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete. |
 | `Duration` | `System.TimeSpan` | The time the request took to complete. |
 | `Error` | `string?` | The transport or CORS error, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not fail. |
 
@@ -100,17 +100,17 @@ Type: `string`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StatusCode
 
-The HTTP status code of the response, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete.
+The HTTP status code of the response, written to the JSON file as its number, or [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) if the request did not complete.
 
 #### Syntax
 
 ```csharp
-public int? StatusCode { get; init; }
+public System.Net.HttpStatusCode? StatusCode { get; init; }
 ```
 
 #### Property Value
 
-Type: `int?`
+Type: `System.Net.HttpStatusCode?`
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Url
 
@@ -133,7 +133,7 @@ Type: `string`
 #### Syntax
 
 ```csharp
-public void Deconstruct(out string Url, out string Method, out int? StatusCode, out System.TimeSpan Duration, out string Error)
+public void Deconstruct(out string Url, out string Method, out System.Net.HttpStatusCode? StatusCode, out System.TimeSpan Duration, out string Error)
 ```
 
 #### Parameters
@@ -142,7 +142,7 @@ public void Deconstruct(out string Url, out string Method, out int? StatusCode, 
 |------|------|-------------|
 | `Url` | `string` | - |
 | `Method` | `string` | - |
-| `StatusCode` | `int?` | - |
+| `StatusCode` | `System.Net.HttpStatusCode?` | - |
 | `Duration` | `System.TimeSpan` | - |
 | `Error` | `string?` | - |
 

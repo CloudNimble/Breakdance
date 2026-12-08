@@ -73,6 +73,8 @@ public class CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakd
 
 	protected internal System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEntry>> ReadConsoleAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 
+	protected internal System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry>> ReadNetworkAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
 	public virtual System.Threading.Tasks.Task ReloadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 
 	public virtual System.Threading.Tasks.Task ResizeAsync(int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -137,7 +139,7 @@ public sealed record CloudNimble.Breakdance.AspNetCore.Headless.BrowserConsoleEn
 public sealed record CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry
 {
 
-	public BrowserNetworkEntry(string Url, string Method, int? StatusCode, System.TimeSpan Duration, string? Error)
+	public BrowserNetworkEntry(string Url, string Method, System.Net.HttpStatusCode? StatusCode, System.TimeSpan Duration, string? Error)
 
 	public System.TimeSpan Duration { get; init; }
 
@@ -145,11 +147,11 @@ public sealed record CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEn
 
 	public string Method { get; init; }
 
-	public int? StatusCode { get; init; }
+	public System.Net.HttpStatusCode? StatusCode { get; init; }
 
 	public string Url { get; init; }
 
-	public void Deconstruct(out string Url, out string Method, out int? StatusCode, out System.TimeSpan Duration, out string? Error)
+	public void Deconstruct(out string Url, out string Method, out System.Net.HttpStatusCode? StatusCode, out System.TimeSpan Duration, out string? Error)
 
 	public bool Equals(CloudNimble.Breakdance.AspNetCore.Headless.BrowserNetworkEntry? other)
 
@@ -190,6 +192,8 @@ public sealed class CloudNimble.Breakdance.AspNetCore.Headless.BrowserState
 	public double ScrollX { get; init; }
 
 	public double ScrollY { get; init; }
+
+	public System.Net.HttpStatusCode? StatusCode { get; init; }
 
 	public string? Title { get; init; }
 

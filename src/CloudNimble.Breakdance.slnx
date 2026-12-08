@@ -59,6 +59,7 @@
     <File Path="../specs/06-roslyn-testing.md" />
     <File Path="../specs/07-roslyn-versioned-analyzers.md" />
     <File Path="../specs/08-public-api-report.md" />
+    <File Path="../specs/09-headless.md" />
     <File Path="../specs/baseline-testing.md" />
   </Folder>
   <Folder Name="/Tests/">
@@ -69,8 +70,6 @@
     <Project Path="CloudNimble.Breakdance.Tests.Azurite/Breakdance.Tests.Azurite.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Blazor.Headless/Breakdance.Tests.Blazor.Headless.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Blazor.Headless.Client/Breakdance.Tests.Blazor.Headless.Client.csproj" />
-    <Project Path="CloudNimble.Breakdance.Tests.Blazor.Headless.Client.EhOff/Breakdance.Tests.Blazor.Headless.Client.EhOff.csproj" />
-    <Project Path="CloudNimble.Breakdance.Tests.Blazor.Headless.EhOff/Breakdance.Tests.Blazor.Headless.EhOff.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.Blazor/Breakdance.Tests.Blazor.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.DotHttp/Breakdance.Tests.DotHttp.csproj" />
     <Project Path="CloudNimble.Breakdance.Tests.MSTest/Breakdance.Tests.MSTest.csproj" />

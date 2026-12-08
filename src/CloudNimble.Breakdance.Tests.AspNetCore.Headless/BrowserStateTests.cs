@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -101,6 +102,8 @@ namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
             json.Should().Contain("\"ConsoleLog\":");
             json.Should().Contain("\"NetworkLog\":");
             json.Should().NotContain("\"Screenshot\":");
+            json.Should().Contain("\"StatusCode\": 200", "a status is written as its number");
+            json.Should().NotContain("\"OK\"", "a status is not written as its name");
 
             var restored = JsonSerializer.Deserialize<BrowserState>(json, BrowserState.JsonOptions);
             restored.Should().NotBeNull();
@@ -109,6 +112,8 @@ namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
             restored.ConsoleLog.Should().HaveCount(state.ConsoleLog.Count);
             restored.NetworkLog.Should().HaveCount(state.NetworkLog.Count);
             restored.Screenshot.Should().BeEmpty();
+            restored.StatusCode.Should().Be(HttpStatusCode.OK);
+            restored.NetworkLog[0].StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
         /// <summary>
@@ -200,7 +205,7 @@ namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
         {
             var state = new BrowserState
             {
-                NetworkLog = [new BrowserNetworkEntry("http://x", "GET", 404, TimeSpan.Zero, null)]
+                NetworkLog = [new BrowserNetworkEntry("http://x", "GET", HttpStatusCode.NotFound, TimeSpan.Zero, null)]
             };
             Action act = () => state.ShouldHaveNoErrors();
             act.Should().Throw<InvalidOperationException>().WithMessage("*404*");
@@ -243,7 +248,8 @@ namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
             {
                 Screenshot = [0x89, 0x50, 0x4E, 0x47],
                 ConsoleLog = [new BrowserConsoleEntry(DateTimeOffset.UtcNow, "Information", "ok")],
-                NetworkLog = [new BrowserNetworkEntry("http://x", "GET", 200, TimeSpan.FromMilliseconds(1), null)],
+                NetworkLog = [new BrowserNetworkEntry("http://x", "GET", HttpStatusCode.OK, TimeSpan.FromMilliseconds(1), null)],
+                StatusCode = HttpStatusCode.OK,
                 Url = "http://127.0.0.1:5000/",
                 Title = "Interactive tests",
                 ViewportWidth = 1024,

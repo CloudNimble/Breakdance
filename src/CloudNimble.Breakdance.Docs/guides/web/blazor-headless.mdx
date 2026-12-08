@@ -1,14 +1,14 @@
 ---
 title: Blazor Headless
 sidebarTitle: Blazor Headless
-description: "Drive a live Blazor app on loopback Kestrel with Starling. Interactive Server is the supported circuit path. WASM and Auto have limits. Type, click, hover, and capture BrowserState without managing a browser."
+description: "Drive a live Blazor app on loopback Kestrel with Starling, in Interactive Server, WebAssembly, or Auto. Type, click, hover, and capture BrowserState without managing a browser."
 icon: hand-pointer
 tag: .NET 11
 ---
 
 `Breakdance.Blazor.Headless` inherits `AspNetCoreHeadlessBreakdanceTestBase` from [ASP.NET Core Headless](/guides/web/aspnetcore-headless). Call `UseClientAssembly<T>(InteractiveMode)` to pick Server, WebAssembly, or Auto. Setup waits until that runtime is interactive. Tests then call `TypeAsync` and `ClickAsync`. They never see `PageSession`, `AdvanceAsync`, or WebSockets.
 
-Use this package when the behavior under test **needs a live interactive runtime**: `@oninput`, `@onclick`, SignalR `DispatchEvent`, CSS `:hover`, or a screenshot of the painted page. Interactive Server is the path that is product-ready today.
+Use this package when the behavior under test **needs a live interactive runtime**: `@oninput`, `@onclick`, SignalR `DispatchEvent`, CSS `:hover`, or a screenshot of the painted page. Interactive Server, WebAssembly, and Auto all run.
 
 <Note>
 Isolated controls belong on [Blazor Controls](/guides/web/blazor-controls) (bUnit). Static SSR HTML belongs on `BlazorWebAppBreakdanceTestBase` (TestServer). TestServer has no TCP port, so Starling cannot load it.
@@ -23,15 +23,14 @@ Blazor has four render modes. Headless drives a **live** page on Kestrel, so the
 | **Static SSR** | Paints the HTML Starling already fetched | Markup, titles, links, form fields. C# `@onclick` needs an interactive runtime ([why](#why-static-ssr-cannot-run-onclick)). |
 | **Interactive Server** | **Supported.** Circuit opens, `setListener` applies, type and click cross SignalR | Typeahead, `@onclick`, hover, screenshots, `CircuitProbe` |
 | **Interactive Auto** (cold visit) | **Supported as Server.** First visit opens a circuit | Same as Interactive Server |
-| **Interactive Auto** (WASM after cache) | Blocked by the same WASM EH gap as stock WASM | Setup stays on the Server circuit |
-| **Interactive WebAssembly** (stock .NET 10/11) | Setup **throws**. Mono asserts missing WASM exception handling; Wasmtime 44 has no `exnref` | Fail-fast: `WebAssembly_ReportsMissingExceptionHandling` |
-| **Interactive WebAssembly** (`WasmEnableExceptionHandling=false`) | **Supported** when the Client is rebuilt with EH off (`wasm-tools`). Stock templates and the in-suite typeahead both click through | App-side native rebuild. Headless has no runtime switch. Stock (EH-on) Client still fail-fasts (`WebAssembly_ReportsMissingExceptionHandling`) |
+| **Interactive Auto** (warm visit) | **Supported.** Once the cold visit has downloaded the runtime, a reload runs on WebAssembly | Same as Interactive WebAssembly |
+| **Interactive WebAssembly** | **Supported.** A stock Client boots Mono in the page; type and click stay in the page | Typeahead, `@onclick`, hover, screenshots. No circuit, so no `CircuitProbe` |
 
 bUnit (`BlazorBreakdanceTestBase`) simulates a renderer and can invoke `@onclick` for any of these modes. That is in-process, not a circuit or Mono. TestServer (`BlazorWebAppBreakdanceTestBase`) returns static SSR HTML over HTTP.
 
-Standalone `blazorwasm` has no SSR. Stock EH-on is a blank shell in Starling until WASM boots. A Blazor Web App with WASM still prerenders, so Home and Counter HTML appear even while `@onclick` is dead.
+Standalone `blazorwasm` has no SSR, so its page is an empty shell until WebAssembly boots. A Blazor Web App with WebAssembly prerenders, so its HTML appears first and `@onclick` works once the runtime is interactive. Setup waits for that either way.
 
-Starling tracking: [voltern-org/starling#331](https://github.com/voltern-org/starling/issues/331).
+WebAssembly needs Starling.Engine 0.6 or later, which this package requires. Earlier versions had no WebAssembly exception handling, so only a Client rebuilt with `<WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>` could boot. That rebuild is no longer needed.
 
 ## Why static SSR cannot run onclick
 
@@ -47,7 +46,7 @@ Use [Blazor Controls](/guides/web/blazor-controls#blazor-web-apps) for HTTP of t
 
 <Steps>
   <Step title="Target net11.0">
-    Starling.Engine 0.5 currently ships `net11.0` only. The Headless package matches that.
+    Starling.Engine 0.6 ships `net11.0` only. The Headless package matches that.
   </Step>
   <Step title="Install the package">
     ```bash
@@ -113,21 +112,38 @@ public TypeaheadTests()
 }
 ```
 
-`InteractiveMode.Auto` on a cold visit opens a Server circuit and drives events the same way. `InteractiveMode.WebAssembly` on a stock .NET 10/11 Client throws during setup (`Starling does not support WASM exception handling`).
+`InteractiveMode.WebAssembly` boots the Client's .NET runtime in the page. Setup waits until the page reports that it is interactive, then `TypeAsync` and `ClickAsync` drive it like any other mode:
 
-Starling's Wasmtime 44 has no WASM exception handling (`exnref`). Until [starling#331](https://github.com/voltern-org/starling/issues/331) lands, rebuild the **Client** (the `Microsoft.NET.Sdk.BlazorWebAssembly` project) with EH off. That is a native rebuild; it needs the `wasm-tools` workload:
-
-```xml
-<PropertyGroup>
-  <WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>
-</PropertyGroup>
+```csharp
+public TypeaheadTests()
+{
+    UseClientAssembly<Client._Imports>(InteractiveMode.WebAssembly);
+}
 ```
 
-```bash
-dotnet workload install wasm-tools
+`InteractiveMode.Auto` does what a browser does. A cold visit opens a Server circuit while the app's assemblies download in the background. A later `ReloadAsync` or `GoToAsync` runs the page on WebAssembly once that download has finished, and on a new Server circuit when it has not. Either way the call returns when the new page is interactive.
+
+To test the warm visit, the one a returning user gets, call `WaitForWebAssemblyReadyAsync` between the two visits. It returns when Blazor has recorded that every WebAssembly file is downloaded, and fails with the file's name when one does not download:
+
+```csharp
+[TestMethod]
+public async Task WarmVisit_RunsOnWebAssembly()
+{
+    Circuit.ShouldHaveOpened();
+
+    await WaitForWebAssemblyReadyAsync();
+    await ReloadAsync();
+
+    await TypeAsync("input[role='combobox']", "ap");
+    await ShouldSeeAsync("[data-option='Apple']");
+}
 ```
 
-Headless does not set this for you. The property bakes `dotnet.native.wasm` at compile time. A stock (EH-on) Client still fail-fasts; an EH-off Client boots Mono and `@onclick` runs (`WebAssembly_EhOff_TypeaheadSelectsApple`).
+<Note>
+  Your app needs no markup or startup code for any of this. While a test runs, Breakdance adds one small script to the hosted app as a [Blazor JS initializer](https://learn.microsoft.com/aspnet/core/blazor/fundamentals/startup#javascript-initializers), served at `/_breakdance/Breakdance.Blazor.Headless.lib.module.js`. Blazor calls it as each runtime starts, and it writes lines that start with `[Breakdance.Headless]` to the console, which is how the test knows the page is interactive and the download is done. You will see those lines in `ReadConsoleAsync` and that request in `ReadNetworkAsync`. The script renders nothing, and it exists only in the test host: nothing is added to your project or its published output.
+</Note>
+
+The Client needs no special build. A Client built with `<WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>` runs too.
 
 ## Circuit assertions
 

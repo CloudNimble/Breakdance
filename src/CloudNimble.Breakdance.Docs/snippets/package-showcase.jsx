@@ -34,7 +34,7 @@ export const PackageShowcase = () => {
     },
     {
       name: 'Breakdance.Blazor.Headless',
-      description: 'Drive a live Blazor Interactive Server circuit from a test',
+      description: 'Drive a live Blazor app (Server, WebAssembly, or Auto) from a test',
       icon: '🖥️'
     },
     {

@@ -268,9 +268,8 @@ bUnit `cut.Find("button").Click()` still invokes `@onclick` because bUnit keeps 
 | Isolated control (typeahead, field, auth fragment) | `BlazorBreakdanceTestBase` | bUnit + `IHost` (simulated renderer; `@onclick` runs in-process) |
 | Static SSR of a Web App, HTTP of pages and APIs | `BlazorWebAppBreakdanceTestBase<TRoot>` | TestServer (HTML and form POST; no live `@onclick`) |
 | Live Interactive Server circuit, real `blazor.web.js` | `BlazorHeadlessBreakdanceTestBase<TRoot>` | Kestrel + Starling |
-| Interactive Auto, cold visit | `BlazorHeadlessBreakdanceTestBase<TRoot>` with `InteractiveMode.Auto` | Same as Server |
-| Interactive WebAssembly (stock EH on) | Headless fail-fast (`WebAssembly_ReportsMissingExceptionHandling`) | See [What works](/guides/web/blazor-headless#what-works) |
-| Interactive WebAssembly (EH off) | Headless typeahead when the Client sets `<WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>` | `wasm-tools` native rebuild. See [Server, WebAssembly, and Auto](/guides/web/blazor-headless#server-webassembly-and-auto) |
+| Interactive Auto | `BlazorHeadlessBreakdanceTestBase<TRoot>` with `InteractiveMode.Auto` | Kestrel + Starling. Server on the cold visit, WebAssembly once the runtime has downloaded |
+| Interactive WebAssembly | `BlazorHeadlessBreakdanceTestBase<TRoot>` with `InteractiveMode.WebAssembly` | Kestrel + Starling. See [Server, WebAssembly, and Auto](/guides/web/blazor-headless#server-webassembly-and-auto) |
 
 ## Related resources
 

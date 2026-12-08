@@ -17,6 +17,12 @@ public class CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTest
 
 	protected override System.Threading.Tasks.Task AfterPageActionAsync(System.Threading.CancellationToken cancellationToken)
 
+	public override System.Threading.Tasks.Task BackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task ForwardAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
+	public override System.Threading.Tasks.Task GoToAsync(string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
 	protected override void OnConfiguringApp(Microsoft.AspNetCore.Builder.WebApplication application)
 
 	protected override void OnConfiguringHost(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder)
@@ -27,11 +33,15 @@ public class CloudNimble.Breakdance.Blazor.Headless.BlazorHeadlessBreakdanceTest
 
 	protected override void OnPageActionStarting()
 
+	public override System.Threading.Tasks.Task ReloadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+
 	public override System.Threading.Tasks.Task TypeAsync(string selector, string text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 
 	public void UseClientAssembly<TClient>(CloudNimble.Breakdance.Blazor.Headless.InteractiveMode mode) where TClient : class
 
 	public void UseRootComponent<TRoot>() where TRoot : Microsoft.AspNetCore.Components.IComponent
+
+	public System.Threading.Tasks.Task WaitForWebAssemblyReadyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 
 	public System.Threading.Tasks.Task WaitUntilInteractiveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 

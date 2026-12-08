@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
@@ -55,6 +56,29 @@ namespace CloudNimble.Breakdance.Tests.AspNetCore.Headless
             await ForwardAsync();
             await ShouldBeOnAsync("/other");
             await ShouldSeeAsync("[data-page='other']");
+        }
+
+        /// <summary>
+        /// A page the app answers normally reports status 200.
+        /// </summary>
+        [TestMethod]
+        public async Task GetCurrentStateAsync_OnAMappedPage_ReportsHttpStatus200()
+        {
+            await GoToAsync("/other");
+
+            (await GetCurrentStateAsync()).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        /// <summary>
+        /// A route the app does not map still loads, as it does in a browser, and the state carries the 404.
+        /// </summary>
+        [TestMethod]
+        public async Task GoToAsync_ToAnUnmappedRoute_LoadsThePage_AndReportsHttpStatus404()
+        {
+            await GoToAsync("/no-such-page");
+
+            await ShouldBeOnAsync("/no-such-page");
+            (await GetCurrentStateAsync()).StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         /// <summary>

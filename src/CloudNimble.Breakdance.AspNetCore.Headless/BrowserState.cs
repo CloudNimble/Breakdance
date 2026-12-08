@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -116,6 +117,29 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         public double ScrollY { get; init; }
 
         /// <summary>
+        /// Gets or initializes the HTTP status code of the response the shown document came from.
+        /// </summary>
+        /// <value>
+        /// The status code, such as <see cref="HttpStatusCode.OK"/> or <see cref="HttpStatusCode.NotFound"/>, or
+        /// <see langword="null"/> when no document is shown or it did not come over HTTP. The JSON file holds its number.
+        /// </value>
+        /// <example>
+        /// Assert that the app answers an unknown route with its own Not Found page:
+        /// <code>
+        /// await GoToAsync("/no-such-page");
+        /// var state = await GetCurrentStateAsync();
+        /// state.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        /// await ShouldSeeAsync("h1", containing: "Not Found");
+        /// </code>
+        /// </example>
+        /// <remarks>
+        /// A document with an error status still renders its body, as it does in a browser, so <c>GoToAsync</c> to a page that
+        /// answers 404 or 500 succeeds and this is where a test reads the status. Only the start page is different: setup fails
+        /// when it answers with an error status.
+        /// </remarks>
+        public HttpStatusCode? StatusCode { get; init; }
+
+        /// <summary>
         /// Gets or initializes the title of the document.
         /// </summary>
         /// <value>
@@ -226,8 +250,8 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
                 .Select(entry => entry.Message)
                 .ToList();
             var failed = NetworkLog
-                .Where(entry => entry.Error is not null || entry.StatusCode is >= 400)
-                .Select(entry => $"{entry.Method} {entry.Url} {entry.StatusCode} {entry.Error}")
+                .Where(entry => entry.Error is not null || entry.StatusCode is >= HttpStatusCode.BadRequest)
+                .Select(entry => $"{entry.Method} {entry.Url} {(int?)entry.StatusCode} {entry.Error}")
                 .ToList();
             if (errors.Count == 0 && failed.Count == 0)
             {

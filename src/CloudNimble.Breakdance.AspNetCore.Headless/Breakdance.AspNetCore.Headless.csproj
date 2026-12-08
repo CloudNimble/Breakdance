@@ -28,7 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Starling.Engine" Version="[0.*, 1.0.0)" />
+		<PackageReference Include="Starling.Engine" Version="[0.6.*, 1.0.0)" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -87,7 +87,7 @@ capture what actually happens and replay it in your tests.
   </Step>
   <Step title="Real Browsers">
     When you test what a user sees, drive a live Kestrel host or a live Blazor
-    Interactive Server circuit headlessly. Type, click, hover, and read the
+    app (Interactive Server, WebAssembly, or Auto) headlessly. Type, click, hover, and read the
     accessibility tree of the page your app actually rendered.
   </Step>
   <Step title="Real Compilers">
@@ -174,7 +174,7 @@ graph LR
 | Testing your own APIs | In-memory TestServer - run your actual ASP.NET pipeline |
 | Testing Azure Storage | Azurite integration - real storage API, local execution |
 | Documenting API contracts | Request Snapshots - `.http` files that serve as tests and docs |
-| Testing what users see | Headless - drive a live Kestrel host or Blazor Interactive Server circuit |
+| Testing what users see | Headless - drive a live Kestrel host or a Blazor app in any interactive render mode |
 | Testing Blazor components | bUnit on Breakdance's host - real DI, real rendering, real navigation |
 | Testing analyzers and generators | Breakdance.Roslyn - the real compiler, generator output baselines, caching checks |
 | Protecting a library's public API | Public API baselines - a compiler-written report and a generated test |

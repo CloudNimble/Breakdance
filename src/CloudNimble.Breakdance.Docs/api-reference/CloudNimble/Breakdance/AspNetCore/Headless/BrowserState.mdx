@@ -202,6 +202,38 @@ public double ScrollY { get; init; }
 Type: `double`
 The offset, in CSS pixels.
 
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StatusCode
+
+Gets or initializes the HTTP status code of the response the shown document came from.
+
+#### Syntax
+
+```csharp
+public System.Net.HttpStatusCode? StatusCode { get; init; }
+```
+
+#### Property Value
+
+Type: `System.Net.HttpStatusCode?`
+The status code, such as [OK](https://learn.microsoft.com/dotnet/api/system.net.httpstatuscode.ok) or [NotFound](https://learn.microsoft.com/dotnet/api/system.net.httpstatuscode.notfound), or
+[`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null) when no document is shown or it did not come over HTTP. The JSON file holds its number.
+
+#### Examples
+
+Assert that the app answers an unknown route with its own Not Found page:
+```csharp
+await GoToAsync("/no-such-page");
+var state = await GetCurrentStateAsync();
+state.StatusCode.Should().Be(HttpStatusCode.NotFound);
+await ShouldSeeAsync("h1", containing: "Not Found");
+```
+
+#### Remarks
+
+A document with an error status still renders its body, as it does in a browser, so `GoToAsync` to a page that
+answers 404 or 500 succeeds and this is where a test reads the status. Only the start page is different: setup fails
+when it answers with an error status.
+
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Title
 
 Gets or initializes the title of the document.

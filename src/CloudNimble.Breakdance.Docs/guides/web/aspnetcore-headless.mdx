@@ -114,7 +114,19 @@ await ScrollToAsync(0, 400);
 
 ## BrowserState
 
-`GetCurrentStateAsync` snapshots pixels, console, network, URL, title, viewport, scroll, frame size, and history (`CanGoBack`, `CanGoForward`, `HistoryIndex`).
+`GetCurrentStateAsync` snapshots pixels, console, network, URL, title, HTTP status, viewport, scroll, frame size, and history (`CanGoBack`, `CanGoForward`, `HistoryIndex`).
+
+`StatusCode` is the `HttpStatusCode` of the response the shown document came from. An error page renders like any other, as it does in a browser, so `GoToAsync` to a route that answers 404 or 500 succeeds and the test asserts on the status:
+
+```csharp
+await GoToAsync("/no-such-page");
+var notFound = await GetCurrentStateAsync();
+notFound.StatusCode.Should().Be(HttpStatusCode.NotFound);
+```
+
+Only the start page is different: `TestSetupAsync` fails when it answers with an error status, because that almost always means the host maps nothing there.
+
+To poll the network log, call `ReadNetworkAsync` from a derived class. It returns the same entries as `NetworkLog` without painting a screenshot.
 
 ```csharp
 var state = await GetCurrentStateAsync();

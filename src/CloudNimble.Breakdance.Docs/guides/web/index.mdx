@@ -106,7 +106,7 @@ In-process component and SSR tests. Clicks are bUnit or HTTP, not a live circuit
 
 ### Browser-based
 
-A live Interactive Server circuit (and WASM when the Client is rebuilt with exception handling off).
+A live Blazor app in Interactive Server, WebAssembly, or Auto.
 
 <CardGroup cols={2}>
   <Card title="Blazor Headless" icon="hand-pointer" href="/guides/web/blazor-headless">
@@ -120,9 +120,8 @@ A live Interactive Server circuit (and WASM when the Client is rebuilt with exce
 |---|---|---|---|
 | Static SSR | Simulated renderer | HTML and form POST | Painted HTML. `@onclick` has no runtime to call |
 | Interactive Server | Simulated | Prerender HTML | **Supported** live circuit |
-| Interactive Auto (cold) | Simulated | Prerender HTML | **Supported** as a Server circuit |
-| Interactive WebAssembly (stock) | Simulated | Prerender HTML | Setup throws (Starling WASM EH) |
-| Interactive WebAssembly (EH off) | Simulated | Prerender HTML | **Supported** when the Client sets `<WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>` |
+| Interactive Auto | Simulated | Prerender HTML | **Supported.** A Server circuit on the cold visit, WebAssembly once the runtime has downloaded |
+| Interactive WebAssembly | Simulated | Prerender HTML | **Supported.** A stock Client boots in the page |
 
 `@onclick` is a C# method on a component instance. Static SSR discards that instance when the HTTP response completes. Interactive Server and WASM keep it alive. Details: [Blazor Headless — What works](/guides/web/blazor-headless#what-works).
 

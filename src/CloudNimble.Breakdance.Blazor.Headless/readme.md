@@ -52,13 +52,16 @@ public class CounterTests : BlazorHeadlessBreakdanceTestBase<App>
 
 `App` is your root component: the one that renders `<Routes>` and loads `blazor.web.js`. Interactive Server is the default mode.
 
-Stock .NET 10 and .NET 11 WebAssembly builds don't boot in Starling, which has no WebAssembly exception handling. To test WebAssembly or Auto, rebuild the client project with exception handling off. That rebuild needs the `wasm-tools` workload (`dotnet workload install wasm-tools`), and the package doesn't set the property for you:
+For Interactive WebAssembly or Auto, name the client project's assembly in the constructor. A stock client boots in the page; it needs no special build:
 
-```xml
-<PropertyGroup>
-  <WasmEnableExceptionHandling>false</WasmEnableExceptionHandling>
-</PropertyGroup>
+```csharp
+public TypeaheadTests()
+{
+    UseClientAssembly<Client._Imports>(InteractiveMode.WebAssembly);
+}
 ```
+
+Auto runs a first visit on a Server circuit and a later visit on WebAssembly, once the runtime has downloaded, as a browser does.
 
 ## Target frameworks
 

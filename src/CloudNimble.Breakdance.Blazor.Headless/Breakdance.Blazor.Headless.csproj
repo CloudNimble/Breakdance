@@ -37,4 +37,8 @@
 		<ProjectReference Include="..\CloudNimble.Breakdance.Assemblies\Breakdance.Assemblies.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<EmbeddedResource Include="Scripts\Breakdance.Blazor.Headless.lib.module.js" LogicalName="Breakdance.Blazor.Headless.lib.module.js" />
+	</ItemGroup>
+
 </Project>

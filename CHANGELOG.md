@@ -80,8 +80,10 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   language version, `RunGenerator` that returns the output and surfaces generator exceptions, `VerifyGeneratorCaching`,
   generator output baselines (`GeneratorBaselineHelpers`), and checks for Workspaces dependencies, export attributes,
   generated-code markers, and cancellation.
-- **Breakdance.AspNetCore.Headless and Breakdance.Blazor.Headless.** Drive a live Kestrel host, or a live Blazor
-  Interactive Server circuit, from a test: type, click, hover, read the accessibility tree, and take screenshots.
+- **Breakdance.AspNetCore.Headless and Breakdance.Blazor.Headless.** Drive a live Kestrel host, or a live Blazor app in
+  Interactive Server, WebAssembly, or Auto, from a test: type, click, hover, read the accessibility tree, and take
+  screenshots. The app needs no test markup or startup code: Breakdance adds a JS initializer to the test host to learn
+  when each Blazor runtime is ready, and `WaitForWebAssemblyReadyAsync` puts an Auto app on its warm visit.
 - **Breakdance.Blazor modernized.** `BlazorWebAppBreakdanceTestBase` hosts Razor Components on TestServer for static
   server rendering. `BlazorBreakdanceTestBase` adds `TestSetupAsync` and `TestTearDownAsync`, `Render<TComponent>`,
   navigation helpers (`NavigateTo`, `Refresh`, `NotFound`, `NavigationHistory`), `AddAuthorization`,

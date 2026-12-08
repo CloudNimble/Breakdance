@@ -45,6 +45,18 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
         }
 
         /// <summary>
+        /// Interactive Server never loads WebAssembly, so waiting for it must fail at once and say how to arm it.
+        /// </summary>
+        [TestMethod]
+        public async Task WaitForWebAssemblyReadyAsync_InServerMode_Throws()
+        {
+            using var sut = new BlazorHeadlessBreakdanceTestBase<App>();
+            await FluentActions.Awaiting(() => sut.WaitForWebAssemblyReadyAsync())
+                .Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*Server never loads WebAssembly*UseClientAssembly*");
+        }
+
+        /// <summary>
         /// <see cref="BlazorHeadlessBreakdanceTestBase.UseClientAssembly{TClient}"/> sets mode and the Client marker.
         /// </summary>
         [TestMethod]
@@ -113,8 +125,7 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
     }
 
     /// <summary>
-    /// Stock WebAssembly (exception handling on) fails fast on Starling.
-    /// The EH-off Client is covered by <c>WebAssembly_EhOff_TypeaheadSelectsApple</c>.
+    /// Stock WebAssembly (exception handling on) boots and runs in Starling 0.6 and later.
     /// </summary>
     [TestClass]
     [DoNotParallelize]
@@ -136,14 +147,41 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
         #region Public Methods
 
         /// <summary>
-        /// Starling cannot start the stock .NET WASM runtime: Wasmtime has no exception handling.
+        /// Starts Kestrel and waits until WebAssembly is interactive.
+        /// </summary>
+        [TestInitialize]
+        public Task SetupAsync() => TestSetupAsync();
+
+        /// <summary>
+        /// Stops the host and page session.
+        /// </summary>
+        [TestCleanup]
+        public Task TearDownAsync() => TestTearDownAsync();
+
+        /// <summary>
+        /// On a page that already runs on WebAssembly, the wait has nothing to download and returns.
         /// </summary>
         [TestMethod]
-        public async Task WebAssembly_ReportsMissingExceptionHandling()
+        public async Task WaitForWebAssemblyReadyAsync_OnAWebAssemblyPage_ReturnsWithThePageInteractive()
         {
-            await FluentActions.Awaiting(() => TestSetupAsync())
-                .Should().ThrowAsync<InvalidOperationException>()
-                .WithMessage("*WASM exception handling*");
+            await WaitForWebAssemblyReadyAsync();
+
+            (await ReadRendererAsync()).Should().Contain("WebAssembly");
+        }
+
+        /// <summary>
+        /// A stock Client, built with WebAssembly exception handling on, becomes interactive and drives the typeahead.
+        /// </summary>
+        [TestMethod]
+        public async Task WebAssembly_Stock_TypeaheadSelectsApple()
+        {
+            var renderer = await QueryAsync("[data-renderer][data-interactive='true']");
+            renderer.Should().ContainSingle();
+            renderer[0].Text.Should().Contain("WebAssembly");
+            await TypeAsync("input[role='combobox']", "ap");
+            await ShouldSeeAsync("[data-option='Apple']");
+            await ClickAsync("[data-option='Apple']");
+            await ShouldSeeAsync("[data-selected]", containing: "Apple");
         }
 
         #endregion

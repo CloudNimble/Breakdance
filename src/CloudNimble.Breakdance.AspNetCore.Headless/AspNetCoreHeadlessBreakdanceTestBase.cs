@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -299,18 +300,19 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
             var pageState = await session.GetStateAsync(cancellationToken).ConfigureAwait(false);
             var frame = await session.GetFrameSizeAsync(cancellationToken).ConfigureAwait(false);
             var console = await session.GetConsoleAsync(cancellationToken).ConfigureAwait(false);
-            var network = await session.GetNetworkAsync(cancellationToken).ConfigureAwait(false);
+            var network = await ReadNetworkAsync(cancellationToken).ConfigureAwait(false);
             var png = await ScreenshotAsync(cancellationToken).ConfigureAwait(false);
             return new BrowserState
             {
                 Screenshot = png,
                 ConsoleLog = [.. console.Select(entry => new BrowserConsoleEntry(entry.Timestamp, entry.Level.ToString(), entry.Message))],
-                NetworkLog = [.. network.Select(entry => new BrowserNetworkEntry(entry.Url, entry.Method, entry.StatusCode, entry.Duration, entry.Error))],
+                NetworkLog = network,
                 CanGoBack = pageState.CanGoBack,
                 CanGoForward = pageState.CanGoForward,
                 Url = pageState.Url,
                 Title = pageState.Title,
                 HistoryIndex = pageState.HistoryIndex,
+                StatusCode = (HttpStatusCode?)pageState.HttpStatus,
                 ViewportWidth = pageState.Viewport.Width,
                 ViewportHeight = pageState.Viewport.Height,
                 ScrollX = pageState.ScrollX,
@@ -420,6 +422,23 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         {
             var console = await RequirePage().GetConsoleAsync(cancellationToken).ConfigureAwait(false);
             return [.. console.Select(entry => new BrowserConsoleEntry(entry.Timestamp, entry.Level.ToString(), entry.Message))];
+        }
+
+        /// <summary>
+        /// Asynchronously reads the network log of the current page session.
+        /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the requests the session observed, oldest first.
+        /// </returns>
+        /// <remarks>
+        /// <see cref="GetCurrentStateAsync"/> returns the same entries with a screenshot and the console log. Use this method to
+        /// poll the network log, because it paints nothing.
+        /// </remarks>
+        protected internal async Task<IReadOnlyList<BrowserNetworkEntry>> ReadNetworkAsync(CancellationToken cancellationToken = default)
+        {
+            var network = await RequirePage().GetNetworkAsync(cancellationToken).ConfigureAwait(false);
+            return [.. network.Select(entry => new BrowserNetworkEntry(entry.Url, entry.Method, (HttpStatusCode?)entry.StatusCode, entry.Duration, entry.Error))];
         }
 
         /// <summary>
@@ -1115,8 +1134,13 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
         /// A task that represents the asynchronous start.
         /// </returns>
         /// <exception cref="InvalidOperationException">
-        /// The first navigation fails.
+        /// The first navigation fails, or the app answers it with an HTTP error status.
         /// </exception>
+        /// <remarks>
+        /// Starling renders an error response like any other page, as a browser does. A start page that answers 404 or 500
+        /// almost always means the host maps nothing there, so setup fails with the status and the tests don't run against
+        /// an error page.
+        /// </remarks>
         internal async Task StartPageAsync()
         {
             ArgumentNullException.ThrowIfNull(AppUrl);
@@ -1128,6 +1152,11 @@ namespace CloudNimble.Breakdance.AspNetCore.Headless
             if (load.IsErr)
             {
                 throw new InvalidOperationException($"NavigateAsync failed: {load.Error.Message}");
+            }
+
+            if (load.Value.HttpStatus is >= 400 and var status)
+            {
+                throw new InvalidOperationException($"NavigateAsync failed: {AppUrl} answered HTTP {status}. Map the start page in ConfigureApp.");
             }
 
             await page.WaitForResourceFetchesAsync().ConfigureAwait(false);
