@@ -182,6 +182,7 @@ public static async Task<string> WriteLogAsync(string projectPath) => await Read
 |---------|-------|----------|
 | [BREAK1100](#break1100) | Inaccessible baseline method | Error |
 | [BREAK1101](#break1101) | Baseline method Breakdance cannot call | Error |
+| [BREAK1102](#break1102) | Baseline method's class is not partial | Info |
 
 Breakdance calls baseline methods from code it generates in your test assembly: `YourClass.Method()` for a static method
 and `new YourClass().Method()` for an instance method. A method that code cannot call is left out, and one of these errors
@@ -207,6 +208,18 @@ message gives the reason:
 
 **Fix:** make it a non-generic `static` method of a non-generic class. For an instance method, adding a parameterless
 constructor or removing `abstract` also works.
+
+#### BREAK1102
+
+A class that holds a `[BreakdanceBaseline]` method is not `partial`. Generated generate-mode wrappers land on the same
+type only when it is `partial` and not `static`; otherwise they go on a peer type, which skips `ClassInitialize` and
+`TestInitialize` on the original class.
+
+The diagnostic is Info, not a warning, so `TreatWarningsAsErrors` does not fail the build. Static and `file` types are
+left alone: wrappers cannot land on them even when they are `partial`. Nested types need `partial` on every enclosing
+type.
+
+**Fix:** add `partial` to the class. The code fix does that, including Fix All in Document, Project, and Solution.
 
 ---
 

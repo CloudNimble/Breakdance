@@ -179,17 +179,10 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
         protected async Task WriteStartupNetworkBaselineAsync(string projectPath, string tfm)
         {
             await TestSetupAsync();
-            try
-            {
-                var lines = await ReadStartupNetworkAsync();
-                var path = Path.Combine(projectPath, PublicApiBaselineHelpers.BaselinesFolderName, tfm, $"{BaselineName}.txt");
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, string.Join("\n", lines) + "\n");
-            }
-            finally
-            {
-                await TestTearDownAsync();
-            }
+            var lines = await ReadStartupNetworkAsync();
+            var path = Path.Combine(projectPath, PublicApiBaselineHelpers.BaselinesFolderName, tfm, $"{BaselineName}.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, string.Join("\n", lines) + "\n");
         }
 
         #endregion

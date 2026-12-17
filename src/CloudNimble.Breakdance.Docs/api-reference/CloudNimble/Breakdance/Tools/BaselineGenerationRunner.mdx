@@ -26,12 +26,12 @@ on it once. This class cannot be inherited.
 ## Remarks
 
 In Microsoft.Testing.Platform mode the command is `dotnet test --solution <solution> -c <configuration>
---breakdance-generate`. `dotnet test` passes the option to every test application it starts. A test application
-that uses Breakdance runs its baseline generators instead of its tests; one that does not rejects the unknown option with
-exit code 5 before running any test.
+-p:BreakdanceGenerate=true --breakdance-generate`. The MSBuild property makes the Breakdance targets add a
+treenode filter so only generated wrapper tests run; the option is how those wrappers see that generation was requested.
+A test application that does not use Breakdance rejects the unknown option with exit code 5 before running any test.
 
 In VSTest mode, which rejects that option, the command is `dotnet test <solution> -c <configuration>
--p:BreakdanceGenerate=true`. Every test in the solution also runs.
+-p:BreakdanceGenerate=true`. The targets select only the wrapper tests and set `BREAKDANCE_GENERATE`.
 
 Either way the `dotnet test` exit code does not say whether generation worked, so the result is read from the summary
 line each test application's generated code writes. Output is streamed to the console as it arrives.

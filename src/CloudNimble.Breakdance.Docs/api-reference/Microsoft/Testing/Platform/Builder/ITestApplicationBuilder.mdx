@@ -64,3 +64,34 @@ builder.AddBreakdance(BreakdanceBaselines.GenerateBaselinesAsync);
 
 A project with its own Main receives this only if that Main calls `AddSelfRegisteredExtensions`.
 
+### <Icon icon="puzzle-piece" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> AddBreakdance <Badge color="green">Extension</Badge>
+
+<Note>Extension method from `Microsoft.Testing.Platform.Builder.BreakdanceTestingPlatformExtensions`</Note>
+
+Adds the `--breakdance-generate` option. When wrapper tests will run the generators, the lifetime stays
+disabled so initialize hooks fire; otherwise the generators run and the process exits before any test.
+
+#### Syntax
+
+```csharp
+public static void AddBreakdance(Microsoft.Testing.Platform.Builder.ITestApplicationBuilder builder, System.Func<System.Threading.Tasks.Task<int>> generateBaselines, bool runWrappers)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `builder` | `Microsoft.Testing.Platform.Builder.ITestApplicationBuilder` | The test application builder. |
+| `generateBaselines` | `System.Func<System.Threading.Tasks.Task<int>>` | The delegate that runs every baseline generator and returns 0 when all of them succeeded. |
+| `runWrappers` | `bool` | [`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if generated wrapper tests will invoke the generators. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *builder* or *generateBaselines* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Remarks
+
+A project with its own Main receives this only if that Main calls `AddSelfRegisteredExtensions`.
+

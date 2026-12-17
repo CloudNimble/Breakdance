@@ -115,6 +115,51 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
+        public void Test_WithBreakdanceBaselineTest_InjectsTheCompilationTfmWithoutReadingBreakdanceGenerate()
+        {
+            _testProject.WriteSdkProject(
+                "<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner>",
+                """
+                using System;
+                using System.IO;
+                using CloudNimble.Breakdance.Assemblies;
+                using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+                namespace Consumer
+                {
+                    [TestClass]
+                    public class Tests
+                    {
+                        [BreakdanceBaselineTest]
+                        public void ReceivesTfm(string tfm)
+                        {
+                            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "tfm.txt"), tfm);
+                        }
+
+                        [BreakdanceBaselineTest]
+                        public void NoParameterStillRuns()
+                        {
+                            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "noparams.txt"), "ok");
+                        }
+                    }
+                }
+                """,
+                $"""
+                {BreakdanceTestProject.TestingPlatformReference}
+                <PackageReference Include="MSTest" Version="4.*" />
+                """);
+
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+
+            var (exitCode, output) = _testProject.RunDotNet($"\"{BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll")}\"");
+            exitCode.Should().Be(0, output);
+
+            File.ReadAllText(Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath("net10.0", "tfm.txt"))).Should().Be("net10.0");
+            File.ReadAllText(Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath("net10.0", "noparams.txt"))).Should().Be("ok");
+        }
+
+        [TestMethod]
         public void Build_WithUnsupportedBaselineParameters_ReportsBreak0001()
         {
             _testProject.WriteSdkProject("<TargetFramework>net10.0</TargetFramework>", """
@@ -343,10 +388,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             buildOutput.Should().NotContain("BREAK2100");
 
-            var (exitCode, output) = Generate("net10.0");
+            var (exitCode, output) = _testProject.GenerateViaTest("net10.0", useTestingPlatform: true);
 
             exitCode.Should().Be(0, output);
-            File.Exists(Path.Combine(_testProject.Directory, "generated.txt")).Should().BeTrue("the Main registered Breakdance, so --breakdance-generate ran the generators");
+            File.Exists(Path.Combine(_testProject.Directory, "generated.txt")).Should().BeTrue("the Main registered Breakdance, so wrapper tests ran the generators");
         }
 
         [TestMethod]
@@ -411,6 +456,78 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             {
                 output.Should().NotContain("BREAK0100", "VSTest projects are exempt");
             }
+        }
+
+        [TestMethod]
+        [DataRow(true, DisplayName = "Microsoft.Testing.Platform")]
+        [DataRow(false, DisplayName = "VSTest")]
+        public void Generate_WithMSTestWrappers_RunsClassInitializeBeforeTheBaselineMethod(bool testingPlatform)
+        {
+            var properties = testingPlatform
+                ? "<TargetFramework>net10.0</TargetFramework><EnableMSTestRunner>true</EnableMSTestRunner>"
+                : "<TargetFramework>net10.0</TargetFramework>";
+            var packages = testingPlatform
+                ? $"""
+                    {BreakdanceTestProject.TestingPlatformReference}
+                    <PackageReference Include="MSTest" Version="4.*" />
+                    """
+                : """
+                    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
+                    <PackageReference Include="MSTest.TestAdapter" Version="4.*" />
+                    <PackageReference Include="MSTest.TestFramework" Version="4.*" />
+                    """;
+
+            _testProject.WriteSdkProject(properties, """
+                using System;
+                using System.IO;
+                using CloudNimble.Breakdance.Assemblies;
+                using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+                namespace Consumer
+                {
+                    [TestClass]
+                    public partial class Generators
+                    {
+                        private static bool _classInitializeRan;
+
+                        [ClassInitialize]
+                        public static void ClassInitialize(TestContext context) => _classInitializeRan = true;
+
+                        [BreakdanceBaseline]
+                        public static void Write(string projectPath)
+                        {
+                            if (!_classInitializeRan)
+                            {
+                                throw new InvalidOperationException("ClassInitialize did not run.");
+                            }
+
+                            File.WriteAllText(Path.Combine(projectPath, "lifecycle.txt"), "ok");
+                        }
+
+                        [TestMethod]
+                        public void LeavesAMarker() => File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "marker.txt"), "ran");
+                    }
+                }
+                """, packages);
+
+            var (buildExitCode, buildOutput) = _testProject.Build();
+            buildExitCode.Should().Be(0, buildOutput);
+
+            var (exitCode, output) = _testProject.GenerateViaTest("net10.0", useTestingPlatform: testingPlatform);
+
+            exitCode.Should().Be(0, output);
+            if (testingPlatform)
+            {
+                output.Should().Contain("[Breakdance] Baseline generation succeeded", output);
+            }
+            else
+            {
+                output.Should().Contain("[Breakdance] OK   Generators.Write", output);
+            }
+
+            File.ReadAllText(Path.Combine(_testProject.Directory, "lifecycle.txt")).Should().Be("ok");
+            File.Exists(Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath("net10.0", "marker.txt")))
+                .Should().BeFalse("ordinary tests must not run during generate");
         }
 
         [TestMethod]

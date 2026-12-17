@@ -14,6 +14,7 @@ BREAK1000 | Breakdance.Generators | Error | BreakdanceDiagnostics
 BREAK1001 | Breakdance.Generators | Warning | BreakdanceDiagnostics
 BREAK1100 | Breakdance.Generators | Error | BreakdanceDiagnostics
 BREAK1101 | Breakdance.Generators | Error | BreakdanceDiagnostics
+BREAK1102 | Breakdance.Generators | Info | BreakdanceDiagnostics
 BREAK2001 | Breakdance.EntryPoint | Error | BreakdanceDiagnostics
 BREAK2100 | Breakdance.EntryPoint | Warning | BreakdanceDiagnostics
 BREAK3000 | Breakdance.PublicApi | Error | BreakdanceDiagnostics

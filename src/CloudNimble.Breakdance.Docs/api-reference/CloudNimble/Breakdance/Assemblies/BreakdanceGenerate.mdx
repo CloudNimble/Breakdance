@@ -1,0 +1,169 @@
+---
+title: BreakdanceGenerate
+description: "The shared gate that generated wrapper tests use to run only when baseline generation is requested."
+icon: bolt
+tag: "STATIC"
+keywords: ['BreakdanceGenerate', 'CloudNimble.Breakdance.Assemblies.BreakdanceGenerate', 'CloudNimble.Breakdance.Assemblies', 'class']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Assemblies.dll
+
+**Namespace:** CloudNimble.Breakdance.Assemblies
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Assemblies.BreakdanceGenerate
+```
+
+## Summary
+
+The shared gate that generated wrapper tests use to run only when baseline generation is requested.
+
+## Remarks
+
+Microsoft.Testing.Platform passes [BreakdanceGenerate.Argument](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#argument) on the test application's command line.
+VSTest's testhost does not see that argument, so the build integration sets [BreakdanceGenerate.EnvironmentVariable](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#environmentvariable) instead.
+
+Wrapper tests also stamp [BreakdanceGenerate.Category](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#category) so a default test filter can leave them out of ordinary runs.
+
+## Examples
+
+```csharp
+if (BreakdanceGenerate.IsRequested)
+{
+    await WriteBaselineAsync();
+}
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Application
+
+Gets or sets the `Assembly (tfm)` name written on the summary line, set by the generated registry.
+
+#### Syntax
+
+```csharp
+public static string Application { get; set; }
+```
+
+#### Property Value
+
+Type: `string`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> IsRequested
+
+Gets a value that indicates whether this process was started to generate baselines.
+
+#### Syntax
+
+```csharp
+public static bool IsRequested { get; }
+```
+
+#### Property Value
+
+Type: `bool`
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the command line contains [BreakdanceGenerate.Argument](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#argument) or
+[BreakdanceGenerate.EnvironmentVariable](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#environmentvariable) is `true`; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ProjectPath
+
+Gets the test project directory that baseline generators write into.
+
+#### Syntax
+
+```csharp
+public static string ProjectPath { get; }
+```
+
+#### Property Value
+
+Type: `string`
+The nearest directory, from the test assembly folder up to and including [BreakdanceGenerate.ProjectDirectoryRelative](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#projectdirectoryrelative)
+above it, that contains a `.csproj`.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `InvalidOperationException` | No project directory was found at or below the default SDK output root. |
+
+#### Remarks
+
+The search never climbs above [BreakdanceGenerate.ProjectDirectoryRelative](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#projectdirectoryrelative) (the default SDK `bin/<configuration>/<tfm>`
+output root), so it cannot land on a `.csproj` in a parent repository or the user profile and write there.
+Wrapper tests and the generated registry pass this path to each `[BreakdanceBaseline]` method.
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> TargetFramework
+
+Gets or sets the target framework moniker written on the generate header, set by the generated registry.
+
+#### Syntax
+
+```csharp
+public static string TargetFramework { get; set; }
+```
+
+#### Property Value
+
+Type: `string`
+
+## Methods
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Run
+
+Runs a synchronous baseline generator and writes the same OK/FAIL lines the registry writes.
+
+#### Syntax
+
+```csharp
+public static void Run(string name, System.Action action)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `name` | `string` | The display name written to the output, `Type.Method`. |
+| `action` | `System.Action` | The generator. |
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *name* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `ArgumentNullException` | *action* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RunAsync
+
+Asynchronously runs a baseline generator and writes the same OK/FAIL lines the registry writes.
+
+#### Syntax
+
+```csharp
+public static System.Threading.Tasks.Task RunAsync(string name, System.Func<System.Threading.Tasks.Task> action)
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `name` | `string` | The display name written to the output, `Type.Method`. |
+| `action` | `System.Func<System.Threading.Tasks.Task>` | The generator. |
+
+#### Returns
+
+Type: `System.Threading.Tasks.Task`
+A task that represents the asynchronous run.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentException` | *name* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), empty, or white space. |
+| `ArgumentNullException` | *action* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+

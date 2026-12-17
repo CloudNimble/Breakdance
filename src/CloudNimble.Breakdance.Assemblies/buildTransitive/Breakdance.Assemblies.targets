@@ -1,5 +1,18 @@
 <Project>
 
+  <UsingTask TaskName="BreakdanceSetEnvironmentVariable" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Name ParameterType="System.String" Required="true" />
+      <Value ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Code Type="Fragment" Language="cs">
+        Environment.SetEnvironmentVariable(Name, Value);
+      </Code>
+    </Task>
+  </UsingTask>
+
   <!-- Tells a Directory.Build.targets that this project uses Breakdance. The block 'dotnet breakdance generate' writes there
        keeps projects without it from running their tests when baselines are generated in VSTest mode. -->
   <PropertyGroup>
@@ -46,12 +59,28 @@
     </TestingPlatformBuilderHook>
   </ItemGroup>
 
-  <!-- dotnet test -p:BreakdanceGenerate=true on Microsoft.Testing.Platform. This has to stay an evaluation-time property:
-       MTP-mode dotnet test ignores a value set in a target. Exit code 8 is "zero tests ran", which is expected here.
-       MTP accepts the ignore-exit-code option only once, so it is added only when the project does not pass it already. -->
+  <!-- Wrapper tests are named __BreakdanceGenerate_*. Ordinary runs exclude them so they are not skipped-counts.
+       A generate run selects only those tests. VSTestTestCaseFilter and TestingPlatformCommandLineArguments are
+       evaluation-time: MTP-mode dotnet test ignores a value set in a target. -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(BreakdanceGenerate)' != 'true'">
+    <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' == ''">FullyQualifiedName!~__BreakdanceGenerate_</VSTestTestCaseFilter>
+    <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' != '' and !$(VSTestTestCaseFilter.Contains('__BreakdanceGenerate_'))">$(VSTestTestCaseFilter)&amp;FullyQualifiedName!~__BreakdanceGenerate_</VSTestTestCaseFilter>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(BreakdanceGenerate)' == 'true'">
+    <VSTestTestCaseFilter>FullyQualifiedName~__BreakdanceGenerate_</VSTestTestCaseFilter>
+  </PropertyGroup>
+
+  <!-- dotnet test -p:BreakdanceGenerate=true on Microsoft.Testing.Platform. Exit code 8 is "zero tests ran", which is
+       expected when a project has no baseline methods. MTP accepts the ignore-exit-code option only once, so it is
+       added only when the project does not pass it already.
+       Each host rejects the others' filter options (exit 5). Item lists cannot appear in an evaluation-time property
+       Condition, so the filters key off properties the test SDKs set: EnableMSTestRunner (MSTest filter) and
+       EnableTUnitSourceGeneration (TUnit treenode-filter and reflection; empty when TUnit is not referenced). -->
   <PropertyGroup Condition="'$(IsTestingPlatformApplication)' == 'true' and '$(BreakdanceGenerate)' == 'true'">
     <TestingPlatformCommandLineArguments Condition="!$(TestingPlatformCommandLineArguments.Contains('--ignore-exit-code'))">$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
     <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --breakdance-generate</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments Condition="'$(EnableMSTestRunner)' == 'true'">$(TestingPlatformCommandLineArguments) --filter FullyQualifiedName~__BreakdanceGenerate_</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments Condition="'$(EnableTUnitSourceGeneration)' != ''">$(TestingPlatformCommandLineArguments) --treenode-filter /**/__BreakdanceGenerate_* --reflection</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <!-- VSTest entry point takeover, on by default; <BreakdanceEntryPoint>false</BreakdanceEntryPoint> opts out.
@@ -90,6 +119,9 @@
       <AdditionalFiles Include="@(_BreakdancePublicApiReference)" />
     </ItemGroup>
 
+    <PropertyGroup Condition="'@(_BreakdanceTUnitReference)' != ''">
+      <DefineConstants>$(DefineConstants);BREAKDANCE_TUNIT</DefineConstants>
+    </PropertyGroup>
     <PropertyGroup Condition="'@(_BreakdancePublicApiReference)' != '' and '@(_BreakdanceTUnitReference)' != ''">
       <DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants>
     </PropertyGroup>
@@ -104,8 +136,7 @@
        VSTest builds the project inside its own target, after this one, so this target calls VSTest's BuildProject first:
        otherwise a project that was never built has no test application to run, and a changed one runs its old build.
        MSBuild runs a target once per project, so VSTest's own call to BuildProject is then skipped.
-       A request in a project that opted out of the takeover has no entry point to run, so it warns (BREAK2002) instead of
-       running the tests without a word. -->
+       Wrapper tests do not need the VSTest entry point: the filter selects them and BREAKDANCE_GENERATE tells them to run. -->
   <Target Name="BreakdanceGenerateBaselines" BeforeTargets="VSTest" DependsOnTargets="BreakdanceResolveEnabled"
           Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(TargetFramework)' != ''">
     <ItemGroup>
@@ -118,14 +149,15 @@
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(_BreakdanceGenerateRequested)' == 'true'">
-      <_BreakdanceCommand Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">"$(TargetPath)" --breakdance-generate</_BreakdanceCommand>
-      <_BreakdanceCommand Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">"$(DOTNET_HOST_PATH)" "$(TargetPath)" --breakdance-generate</_BreakdanceCommand>
+      <VSTestTestCaseFilter>FullyQualifiedName~__BreakdanceGenerate_</VSTestTestCaseFilter>
     </PropertyGroup>
 
-    <Warning Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' != 'true'" Code="BREAK2002"
-             Text="BreakdanceEntryPoint is false in $(MSBuildProjectName) ($(TargetFramework)), so its baselines were not generated. Remove the BreakdanceEntryPoint property." />
-    <CallTarget Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true' and '$(VSTestNoBuild)' != 'true'" Targets="BuildProject" />
-    <Exec Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(BreakdanceEnabled)' == 'true'" Command="$(_BreakdanceCommand)" />
+    <BreakdanceSetEnvironmentVariable Condition="'$(_BreakdanceGenerateRequested)' == 'true'" Name="BREAKDANCE_GENERATE" Value="true" />
+    <!-- With MSBuild node reuse, a node that ran a generate request keeps BREAKDANCE_GENERATE=true in its process environment;
+         a later ordinary run reusing that node would inherit it and the testhost would write baselines. Set it on every run so
+         the current request, not a stale one, decides. -->
+    <BreakdanceSetEnvironmentVariable Condition="'$(_BreakdanceGenerateRequested)' != 'true'" Name="BREAKDANCE_GENERATE" Value="false" />
+    <CallTarget Condition="'$(_BreakdanceGenerateRequested)' == 'true' and '$(VSTestNoBuild)' != 'true'" Targets="BuildProject" />
   </Target>
 
 </Project>

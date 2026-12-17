@@ -59,6 +59,16 @@ namespace CloudNimble.Breakdance.Analyzers
         public const string CircuitAssertionsTypeName = BlazorHeadlessNamespace + ".CircuitAssertions";
 
         /// <summary>
+        /// The generated helper that wrapper tests read to decide whether generation was requested.
+        /// </summary>
+        public const string GenerateClassName = "BreakdanceGenerate";
+
+        /// <summary>
+        /// The fully qualified name of <see cref="GenerateClassName"/>.
+        /// </summary>
+        public const string GenerateTypeName = "global::" + AssembliesNamespace + "." + GenerateClassName;
+
+        /// <summary>
         /// The metadata name of <c>InteractiveMode</c>.
         /// </summary>
         public const string InteractiveModeTypeName = BlazorHeadlessNamespace + ".InteractiveMode";
@@ -84,6 +94,11 @@ namespace CloudNimble.Breakdance.Analyzers
         /// The fully qualified name of the runtime helper that writes and reads Public API baselines.
         /// </summary>
         public const string PublicApiBaselineHelpersTypeName = "global::" + AssembliesNamespace + ".PublicApiBaselineHelpers";
+
+        /// <summary>
+        /// The generated class that holds Public API verification tests and the Public API baseline writer.
+        /// </summary>
+        public const string PublicApiBaselinesClassName = "BreakdanceBaselines_PublicApi";
 
         /// <summary>
         /// The name of the generated class that holds the Public API reports.

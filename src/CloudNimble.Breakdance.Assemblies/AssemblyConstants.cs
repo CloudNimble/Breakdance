@@ -5,7 +5,7 @@
     /// Provides the C# keywords and punctuation that Breakdance uses to write readable type and member signatures. This class
     /// cannot be inherited.
     /// </summary>
-    public static class AssemblyConstants
+    internal static class AssemblyConstants
     {
 
         /// <summary>

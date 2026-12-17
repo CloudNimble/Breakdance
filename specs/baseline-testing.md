@@ -104,7 +104,7 @@ Breakdance writes a referenced assembly's public API baseline and generates the 
 
 Or mark it on a test class with `[BreakdancePublicApi<MyLibrary.Widget>]`, or `[BreakdancePublicApi(typeof(MyLibrary.Widget))]` when the project targets .NET Framework (BREAK3100 / BREAK3101 say which). The value or `Filter` is `Assembly` for every public type, or comma-separated full type names where `*` matches any characters (case-sensitive).
 
-Generation writes `Baselines/<tfm>/<assembly>.txt` for every target framework, and the generated `PublicApi_MatchesBaseline` test uses the project's test framework (FluentAssertions when it is referenced). Do not write Public API generators or tests by hand.
+Generation writes `Baselines/<tfm>/<assembly>.txt` for every target framework, and the generated `PublicApi_Current_MatchesBaseline` test uses the project's test framework (FluentAssertions when it is referenced). Do not write Public API generators or tests by hand.
 
 TUnit projects that mark assemblies only with the attribute add `<DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants>` (BREAK0202).
 

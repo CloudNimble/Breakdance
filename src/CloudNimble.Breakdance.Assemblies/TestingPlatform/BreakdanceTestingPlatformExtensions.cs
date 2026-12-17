@@ -31,13 +31,27 @@ namespace Microsoft.Testing.Platform.Builder
         /// <remarks>
         /// A project with its own Main receives this only if that Main calls <c>AddSelfRegisteredExtensions</c>.
         /// </remarks>
-        public static void AddBreakdance(this ITestApplicationBuilder builder, Func<Task<int>> generateBaselines)
+        public static void AddBreakdance(this ITestApplicationBuilder builder, Func<Task<int>> generateBaselines) =>
+            AddBreakdance(builder, generateBaselines, runWrappers: false);
+
+        /// <summary>
+        /// Adds the <c>--breakdance-generate</c> option. When wrapper tests will run the generators, the lifetime stays
+        /// disabled so initialize hooks fire; otherwise the generators run and the process exits before any test.
+        /// </summary>
+        /// <param name="builder">The test application builder.</param>
+        /// <param name="generateBaselines">The delegate that runs every baseline generator and returns 0 when all of them succeeded.</param>
+        /// <param name="runWrappers"><see langword="true"/> if generated wrapper tests will invoke the generators.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="generateBaselines"/> is <see langword="null"/>.</exception>
+        /// <remarks>
+        /// A project with its own Main receives this only if that Main calls <c>AddSelfRegisteredExtensions</c>.
+        /// </remarks>
+        public static void AddBreakdance(this ITestApplicationBuilder builder, Func<Task<int>> generateBaselines, bool runWrappers)
         {
             Ensure.ArgumentNotNull(builder, nameof(builder));
             Ensure.ArgumentNotNull(generateBaselines, nameof(generateBaselines));
 
             builder.CommandLine.AddProvider(() => new BreakdanceCommandLineProvider());
-            builder.TestHost.AddTestHostApplicationLifetime(serviceProvider => new BreakdanceGenerateLifetime(serviceProvider.GetCommandLineOptions(), generateBaselines));
+            builder.TestHost.AddTestHostApplicationLifetime(serviceProvider => new BreakdanceGenerateLifetime(serviceProvider.GetCommandLineOptions(), generateBaselines, runWrappers));
         }
 
         #endregion

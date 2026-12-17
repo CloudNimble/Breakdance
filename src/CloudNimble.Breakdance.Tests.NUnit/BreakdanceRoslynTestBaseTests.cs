@@ -21,7 +21,7 @@ namespace CloudNimble.Breakdance.Tests.NUnit
     /// The fixture keeps NUnit's default of one instance for all its tests, which the assembly runs in parallel, so these tests
     /// also show that the base class keeps no state between tests.
     /// </remarks>
-    public class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
+    public partial class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
     {
 
         #region Fields

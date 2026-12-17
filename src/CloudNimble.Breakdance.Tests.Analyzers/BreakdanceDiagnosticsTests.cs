@@ -84,6 +84,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK1001 Breakdance.Generators, Signatures",
                 "BREAK1100 Breakdance.Generators, Declaring types and accessibility",
                 "BREAK1101 Breakdance.Generators, Declaring types and accessibility",
+                "BREAK1102 Breakdance.Generators, Declaring types and accessibility",
                 "BREAK2001 Breakdance.EntryPoint, VSTest takeover",
                 "BREAK2100 Breakdance.EntryPoint, Microsoft.Testing.Platform entry points",
                 "BREAK3000 Breakdance.PublicApi, Opt-in values",

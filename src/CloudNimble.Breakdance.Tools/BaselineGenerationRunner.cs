@@ -16,13 +16,13 @@ namespace CloudNimble.Breakdance.Tools
     /// <remarks>
     /// <para>
     /// In Microsoft.Testing.Platform mode the command is <c>dotnet test --solution &lt;solution&gt; -c &lt;configuration&gt;
-    /// --breakdance-generate</c>. <c>dotnet test</c> passes the option to every test application it starts. A test application
-    /// that uses Breakdance runs its baseline generators instead of its tests; one that does not rejects the unknown option with
-    /// exit code 5 before running any test.
+    /// -p:BreakdanceGenerate=true --breakdance-generate</c>. The MSBuild property makes the Breakdance targets add a
+    /// treenode filter so only generated wrapper tests run; the option is how those wrappers see that generation was requested.
+    /// A test application that does not use Breakdance rejects the unknown option with exit code 5 before running any test.
     /// </para>
     /// <para>
     /// In VSTest mode, which rejects that option, the command is <c>dotnet test &lt;solution&gt; -c &lt;configuration&gt;
-    /// -p:BreakdanceGenerate=true</c>. Every test in the solution also runs.
+    /// -p:BreakdanceGenerate=true</c>. The targets select only the wrapper tests and set <c>BREAKDANCE_GENERATE</c>.
     /// </para>
     /// <para>
     /// Either way the <c>dotnet test</c> exit code does not say whether generation worked, so the result is read from the summary
@@ -104,7 +104,11 @@ namespace CloudNimble.Breakdance.Tools
             startInfo.ArgumentList.Add(fullPath);
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add(configuration);
-            startInfo.ArgumentList.Add(useTestingPlatform ? GenerateOption : GenerateProperty);
+            startInfo.ArgumentList.Add(GenerateProperty);
+            if (useTestingPlatform)
+            {
+                startInfo.ArgumentList.Add(GenerateOption);
+            }
 
             var succeeded = new List<string>();
             var failed = new List<string>();

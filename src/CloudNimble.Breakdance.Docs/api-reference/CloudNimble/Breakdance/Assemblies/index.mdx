@@ -3,7 +3,7 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Assemblies Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants', 'BreakdanceBaselineAttribute', 'BreakdanceManifestGeneratorAttribute', 'BreakdancePublicApiAttribute', 'BreakdanceTestAssemblyAttribute', 'BreakdanceTestBase', 'MemberComparer', 'ObjectTypeComparer', 'TypeComparer']
+keywords: ['CloudNimble.Breakdance.Assemblies', 'namespace', 'AssemblyConstants', 'BreakdanceBaselineAttribute', 'BreakdanceManifestGeneratorAttribute', 'BreakdancePublicApiAttribute', 'BreakdanceTestAssemblyAttribute', 'BreakdanceGenerate', 'BreakdanceTestBase', 'MemberComparer', 'ObjectTypeComparer']
 ---
 
 ## Summary
@@ -69,6 +69,7 @@ Write baselines from `[BreakdanceBaseline]` methods and generate them with `dotn
 | [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares a type for a generated Public API baseline and verification test, in test projects that  target .NET Framework. |
 | [BreakdancePublicApiAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute) | Marks the assembly that declares *T* for a generated Public API baseline and verification test. |
 | [BreakdanceTestAssemblyAttribute](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestAssemblyAttribute) | Marked an assembly as a Breakdance test assembly. Breakdance no longer reads it, and using it fails the build. |
+| [BreakdanceGenerate](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate) | The shared gate that generated wrapper tests use to run only when baseline generation is requested. |
 | [BreakdanceTestBase](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceTestBase) | Defines the core behavior of a test class that maintains an [IHost](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost) with configuration and a dependency  injection container, and provides a base for test classes in any test framework. |
 | [MemberComparer](/api-reference/CloudNimble/Breakdance/Assemblies/MemberComparer) | Compares the members of a type so a Public API report lists them in a stable order. This class cannot be inherited. |
 | [ObjectTypeComparer](/api-reference/CloudNimble/Breakdance/Assemblies/ObjectTypeComparer) | Compares objects by the full names of their types, so a Public API report lists attributes in a stable order. This class  cannot be inherited. |

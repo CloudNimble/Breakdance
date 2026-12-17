@@ -7,7 +7,7 @@
     <CompilerVisibleProperty Include="BreakdanceOriginalStartupObject" />
     <CompilerVisibleProperty Include="BreakdanceTargetFrameworks" />
     <CompilerVisibleProperty Include="IsTestingPlatformApplication" />
-    <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="TargetFramework" />
   </ItemGroup>
 

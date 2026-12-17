@@ -108,6 +108,7 @@
                       "api-reference/CloudNimble/Breakdance/Assemblies/index",
                       "api-reference/CloudNimble/Breakdance/Assemblies/AssemblyConstants",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceBaselineAttribute",
+                      "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceManifestGeneratorAttribute",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute",
                       "api-reference/CloudNimble/Breakdance/Assemblies/BreakdancePublicApiAttribute",

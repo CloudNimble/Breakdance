@@ -106,6 +106,7 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK1001` | Signatures | A generator method returns something other than `void`, `Task` or `ValueTask` | Warning | `BREAK0005` | Built |
 | `BREAK1100` | Declaring types and accessibility | A generator method, or a type it is nested in, is `private`, `protected` or `private protected`, or a type is file-local (internal is enough) | Error | `BREAK0002` | Built |
 | `BREAK1101` | Declaring types and accessibility | A generator method is generic or in a generic type, or an instance generator's type is abstract, an interface, or has no parameterless constructor | Error | `BREAK0003` | Built |
+| `BREAK1102` | Declaring types and accessibility | A class that holds a `[BreakdanceBaseline]` method is not `partial`, so generated wrappers land on a peer type. The code fix adds `partial`. Info, so `TreatWarningsAsErrors` does not fail the build | Info | (new) | Built |
 | `BREAK2000` | VSTest takeover | The project sets its own `StartupObject`; Breakdance forwards to it | Info | `BREAK0121` | Withdrawn: forwarding works, so nothing needs fixing. Never released, so the id may be reused (rule 5) |
 | `BREAK2001` | VSTest takeover | The project's `StartupObject` names a missing type or one with no suitable `Main` | Error | `BREAK0122` | Built |
 | `BREAK2002` | VSTest takeover | Baselines were requested but `BreakdanceEntryPoint` is `false`, so nothing is generated (§16 #9) | Warning | None | Built |
@@ -144,6 +145,8 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 
 `CodeFixes/BreakdanceTestAssemblyCodeFixProvider` removes the attribute from a C# file (short, suffixed, qualified, or aliased; a shared list keeps its other attributes; dead `using`s go) or, for either diagnostic of the project-file form, removes the item from `Project.FilePath` through a custom `CodeActionOperation` (`RemoveTestAssemblyItemsOperation`), because a project file is not a workspace document. `dotnet format` applies only workspace changes, so `dotnet breakdance upgrade` removes the items itself, from every `*.csproj`, `Directory.Build.props` and `Directory.Build.targets` under the solution folder, with the same `TestAssemblyAttributeItems` class, which `Breakdance.Tools` compiles through a link. Items match by `Include` or `Update` (with or without the `Attribute` suffix and `global::`), whatever their `_ParameterN` children, in SDK-style and namespaced legacy project files; the rest of the file is kept byte for byte where XML allows (declaration, byte order mark, line endings).
 
+Spec 10 covers what is wrong with these code fixes as shipped in 10.0: Fix All, indirect subclasses for `BREAK7001`, and the upgrade. It proposes `BREAK7003` and `BREAK7004` for obsolete APIs that have no id yet, and a Usage sub-band for test bases, `BREAK5400`, for two `TestContext` rules (`BREAK5400`, `BREAK5401`).
+
 The next id in each sub-band:
 
 | Band | Sub-band | Next id |
@@ -153,7 +156,7 @@ The next id in each sub-band:
 | | Target frameworks | `BREAK0301` |
 | | Build integration | `BREAK0900` |
 | Baseline generators | Signatures | `BREAK1002` |
-| | Declaring types and accessibility | `BREAK1102` |
+| | Declaring types and accessibility | `BREAK1103` |
 | | Scheduling | `BREAK1200` |
 | Entry points | VSTest takeover | `BREAK2003` (`BREAK2000` is withdrawn and free) |
 | | Microsoft.Testing.Platform entry points | `BREAK2101` |

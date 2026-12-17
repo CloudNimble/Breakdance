@@ -68,7 +68,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         [DataRow("TUnit", """<PackageReference Include="TUnit" Version="1.*" />""", "", false)]
         [DataRow("TUnit + FluentAssertions", """<PackageReference Include="TUnit" Version="1.*" /><PackageReference Include="FluentAssertions" Version="7.*" />""", "", false)]
         [DataRow("TUnit (reflection mode)", """<PackageReference Include="TUnit" Version="1.*" />""", "<EnableTUnitSourceGeneration>false</EnableTUnitSourceGeneration>", false)]
-        [DataRow("xUnit v3", """<PackageReference Include="xunit.v3.mtp-v2" Version="3.*" />""", "<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>", false)]
+        [DataRow("xUnit v3", """<PackageReference Include="xunit.v3.mtp-v2" Version="3.*" />""", "<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner><IsTestingPlatformApplication>true</IsTestingPlatformApplication>", false)]
         [DataRow("xUnit v2", """<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" /><PackageReference Include="xunit" Version="2.*" /><PackageReference Include="xunit.runner.visualstudio" Version="3.*" />""", "", true)]
         public void GeneratedPublicApiTest_PassesOnTheBaselineAndFailsWhenItChanges(string framework, string packagesXml, string propertyXml, bool isVSTest)
         {
@@ -78,7 +78,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         [TestMethod]
         [DataRow("MSTest", """<PackageReference Include="MSTest" Version="4.*" />""", "<EnableMSTestRunner>true</EnableMSTestRunner>", false)]
         [DataRow("TUnit", """<PackageReference Include="TUnit" Version="1.*" />""", "<DefineConstants>$(DefineConstants);BREAKDANCE_PUBLICAPI_TUNIT</DefineConstants>", false)]
-        [DataRow("xUnit v3", """<PackageReference Include="xunit.v3.mtp-v2" Version="3.*" />""", "<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>", false)]
+        [DataRow("xUnit v3", """<PackageReference Include="xunit.v3.mtp-v2" Version="3.*" />""", "<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner><IsTestingPlatformApplication>true</IsTestingPlatformApplication>", false)]
         public void GeneratedPublicApiTest_FromTheGenericAttribute_PassesOnTheBaselineAndFailsWhenItChanges(string framework, string packagesXml, string propertyXml, bool isVSTest)
         {
             VerifyGeneratedTest(framework, packagesXml, propertyXml, isVSTest, PublicApiOptIn.GenericAttribute, "net10.0");
@@ -98,7 +98,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var (exitCode, output) = TryBuildConsumer("<EnableMSTestRunner>true</EnableMSTestRunner>", """<PackageReference Include="MSTest" Version="4.*" />""", "SampleLib.Nope;SampleLib.Widget");
             exitCode.Should().Be(0, output);
 
-            var (generateExitCode, generateOutput) = _testProject.RunDotNet($"\"{BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll")}\" --breakdance-generate");
+            var (generateExitCode, generateOutput) = _testProject.GenerateViaTest("net10.0", useTestingPlatform: true);
 
             generateExitCode.Should().Be(0, generateOutput);
             File.ReadAllText(Path.Combine(_testProject.Directory, "Baselines", "net10.0", "SampleLib.txt")).Should().Contain("public class SampleLib.Widget");
@@ -181,10 +181,9 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             buildExitCode.Should().Be(0, buildOutput);
             buildOutput.Should().NotContain("BREAK3");
 
-            var testApplication = BreakdanceTestProject.OutputPath("net10.0", "Consumer.dll");
-            var (generateExitCode, generateOutput) = _testProject.RunDotNet($"\"{testApplication}\" --breakdance-generate");
+            var (generateExitCode, generateOutput) = _testProject.GenerateViaTest("net10.0", useTestingPlatform: true);
             generateExitCode.Should().Be(0, generateOutput);
-            generateOutput.Should().Contain("[Breakdance] OK   BreakdancePublicApiBaselines.WriteSampleLib");
+            generateOutput.Should().Contain("[Breakdance] Baseline generation succeeded", generateOutput);
             File.ReadAllText(Path.Combine(_testProject.Directory, "Baselines", "net10.0", "SampleLib.txt")).Should().Contain("SampleLib.dll").And.Contain("Widget");
 
             var (rebuildExitCode, rebuildOutput) = _testProject.Build();
@@ -298,6 +297,26 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         /// <summary>
+        /// Gets the Microsoft.Testing.Platform arguments that select only generated wrapper tests for <paramref name="framework"/>.
+        /// </summary>
+        /// <param name="framework">The test framework's display name from the DataRow.</param>
+        /// <returns>The extra arguments for <see cref="BreakdanceTestProject.GenerateViaTest"/>.</returns>
+        private static string GenerateFilter(string framework)
+        {
+            if (framework.StartsWith("TUnit", StringComparison.Ordinal))
+            {
+                return "--treenode-filter /*/*/*/__BreakdanceGenerate_* --reflection";
+            }
+
+            if (framework.StartsWith("xUnit", StringComparison.Ordinal))
+            {
+                return "--filter-trait Category=Breakdance.Generate";
+            }
+
+            return $"--filter FullyQualifiedName~{BreakdanceGenerate.MethodPrefix}";
+        }
+
+        /// <summary>
         /// Builds the consumer's code: a class carrying the attribute that marks the library, or nothing for metadata.
         /// </summary>
         /// <param name="optIn">How the consumer marks the library.</param>
@@ -322,6 +341,48 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     }
                 }
                 """;
+        }
+
+        /// <summary>
+        /// Reads a generated file from the consumer's <c>obj</c> tree.
+        /// </summary>
+        /// <param name="hintName">The generator hint name.</param>
+        /// <param name="targetFramework">The consumer's single target framework.</param>
+        /// <returns>The generated C# source.</returns>
+        private string ReadGeneratedFile(string hintName, string targetFramework)
+        {
+            var files = Directory.GetFiles(Path.Combine(_testProject.Directory, "obj", BreakdanceTestProject.Configuration, targetFramework), hintName, SearchOption.AllDirectories);
+            files.Should().ContainSingle($"the generator emits {hintName}");
+            return File.ReadAllText(files[0]);
+        }
+
+        /// <summary>
+        /// Reads the generated Public API verification test for <paramref name="framework"/>.
+        /// </summary>
+        /// <param name="framework">The test framework's display name from the DataRow.</param>
+        /// <param name="targetFramework">The consumer's single target framework.</param>
+        /// <returns>The generated C# source.</returns>
+        private string ReadGeneratedPublicApiTest(string framework, string targetFramework)
+        {
+            string hintName;
+            if (framework.StartsWith("MSTest", StringComparison.Ordinal))
+            {
+                hintName = "BreakdancePublicApi.MSTest.g.cs";
+            }
+            else if (framework.StartsWith("NUnit", StringComparison.Ordinal))
+            {
+                hintName = "BreakdancePublicApi.NUnit.g.cs";
+            }
+            else if (framework.StartsWith("TUnit", StringComparison.Ordinal))
+            {
+                hintName = "BreakdancePublicApi.TUnit.g.cs";
+            }
+            else
+            {
+                hintName = "BreakdancePublicApi.XUnit.g.cs";
+            }
+
+            return ReadGeneratedFile(hintName, targetFramework);
         }
 
         /// <summary>
@@ -373,16 +434,54 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// <param name="targetFramework">The consumer's single target framework.</param>
         private void VerifyGeneratedTest(string framework, string packagesXml, string propertyXml, bool isVSTest, PublicApiOptIn optIn, string targetFramework)
         {
-            BuildConsumer(propertyXml, packagesXml, optIn, targetFramework);
+            BuildConsumer(propertyXml + "<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>", packagesXml, optIn, targetFramework);
+
+            var generated = ReadGeneratedPublicApiTest(framework, targetFramework);
+            generated.Should().Contain("BreakdanceBaselines_PublicApi").And.Contain("PublicApi_Current_MatchesBaseline");
+            ReadGeneratedFile("BreakdancePublicApi.Generate.g.cs", targetFramework)
+                .Should().Contain("Baselines_PublicApi").And.Contain("BreakdanceBaselines_PublicApi");
+            ReadGeneratedFile("BreakdanceGenerate.Wrappers.g.cs", targetFramework)
+                .Should().Contain("__BreakdanceGenerate_Baselines_PublicApi");
+            if (framework.StartsWith("TUnit", StringComparison.Ordinal))
+            {
+                generated.Should().NotContain("namespace ", $"{framework} post-initialization output cannot read RootNamespace");
+            }
+            else
+            {
+                generated.Should().Contain("namespace Consumer", $"{framework} must put the test in the project's RootNamespace");
+                if (packagesXml.Contains("FluentAssertions", StringComparison.Ordinal))
+                {
+                    generated.Should().Contain("const string Because", $"{framework} FluentAssertions uses Because")
+                        .And.NotContain("const string Message", $"{framework} FluentAssertions does not use Message");
+                }
+                else if (framework.StartsWith("MSTest", StringComparison.Ordinal) || framework.StartsWith("NUnit", StringComparison.Ordinal))
+                {
+                    generated.Should().Contain("const string Message", $"{framework} uses Message")
+                        .And.NotContain("const string Because", $"{framework} does not use Because");
+                }
+                else
+                {
+                    generated.Should().NotContain("const string Message").And.NotContain("const string Because");
+                }
+            }
 
             // A .NET Framework test application is an .exe (OutputType is Exe at evaluation) started directly; the others run on the dotnet host.
             var isNetFramework = DefaultTargetFrameworkResolver.IsNetFramework(targetFramework);
             var testApplication = BreakdanceTestProject.OutputPath(targetFramework, isNetFramework ? "Consumer.exe" : "Consumer.dll");
-            var (generateExitCode, generateOutput) = isNetFramework
-                ? _testProject.Run(Path.Combine(_testProject.Directory, testApplication), "--breakdance-generate")
-                : _testProject.RunDotNet($"\"{testApplication}\" --breakdance-generate");
+            var (generateExitCode, generateOutput) = isVSTest
+                ? isNetFramework
+                    ? _testProject.Run(Path.Combine(_testProject.Directory, testApplication), "--breakdance-generate")
+                    : _testProject.RunDotNet($"\"{testApplication}\" --breakdance-generate")
+                : _testProject.GenerateViaTest(targetFramework, useTestingPlatform: true, extraArguments: GenerateFilter(framework));
             generateExitCode.Should().Be(0, generateOutput);
-            generateOutput.Should().Contain("[Breakdance] OK   BreakdancePublicApiBaselines.WriteSampleLib", "the generator writes the baseline of each marked reference");
+            if (isVSTest)
+            {
+                generateOutput.Should().Contain("[Breakdance] OK   BreakdanceBaselines_PublicApi.Baselines_PublicApi", "the generator writes the baseline of each marked reference");
+            }
+            else if (!framework.StartsWith("TUnit", StringComparison.Ordinal))
+            {
+                generateOutput.Should().Contain("[Breakdance] Baseline generation succeeded", "Microsoft.Testing.Platform captures per-test console lines; the process-exit summary still reports success");
+            }
 
             var baselinePath = Path.Combine(_testProject.Directory, "Baselines", targetFramework, "SampleLib.txt");
             File.ReadAllText(baselinePath).Should().Contain("SampleLib.dll").And.Contain("Widget").And.NotContain("Hidden").And.NotContain(_testProject.Directory,
@@ -396,7 +495,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             {
                 var (listExitCode, listOutput) = _testProject.RunDotNet($"\"{testApplication}\" --list-tests");
                 listExitCode.Should().Be(0, listOutput);
-                listOutput.Should().Contain("PublicApi_MatchesBaseline", $"{framework} must discover the generated test");
+                listOutput.Should().Contain("PublicApi_Current_MatchesBaseline", $"{framework} must discover the generated test");
             }
 
             // Microsoft.Testing.Platform exits with 8 when no test ran, so 0 also proves the generated test ran.
@@ -405,14 +504,14 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             if (isVSTest)
             {
                 // VSTest exits with 0 even when no test ran; the normal-verbosity console logger names each test that passed.
-                passOutput.Should().Contain("PublicApi_MatchesBaseline", $"{framework} must run the generated test");
+                passOutput.Should().Contain("PublicApi_Current_MatchesBaseline", $"{framework} must run the generated test");
             }
 
             File.WriteAllText(Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath(targetFramework, Path.Combine("Baselines", targetFramework, "SampleLib.txt"))), "a different public API");
 
             var (failExitCode, failOutput) = RunTests(isVSTest, targetFramework);
             failExitCode.Should().NotBe(0, $"{framework}: the report no longer matches the baseline.\n{failOutput}");
-            failOutput.Should().Contain("PublicApi_MatchesBaseline", "the failure names the generated test");
+            failOutput.Should().Contain("PublicApi_Current_MatchesBaseline", "the failure names the generated test");
         }
 
         #endregion

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using CloudNimble.Breakdance.Assemblies;
 
 namespace CloudNimble.Breakdance.Tests.Analyzers
 {
@@ -166,6 +167,41 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// <param name="arguments">The arguments, already quoted where needed.</param>
         /// <returns>The exit code and the combined standard output and error.</returns>
         public (int ExitCode, string Output) RunDotNet(string arguments) => Run("dotnet", arguments);
+
+        /// <summary>
+        /// Runs <c>dotnet test</c> with baseline generation, so wrapper tests execute through the test framework.
+        /// </summary>
+        /// <param name="targetFramework">The target framework moniker.</param>
+        /// <param name="noBuild">Whether to pass <c>--no-build</c>, after the project has already been built.</param>
+        /// <param name="useTestingPlatform">
+        /// <see langword="true"/> to opt the temporary project into the Microsoft.Testing.Platform <c>dotnet test</c> mode
+        /// (a <c>global.json</c> test runner). VSTest's console logger is rejected in that mode.
+        /// </param>
+        /// <param name="extraArguments">
+        /// Extra arguments passed to the test host. The default is MSTest's filter for wrapper tests. TUnit callers pass
+        /// the treenode filter and the reflection option instead; MSTest rejects those (exit 5).
+        /// </param>
+        /// <returns>The exit code and the combined standard output and error.</returns>
+        public (int ExitCode, string Output) GenerateViaTest(string targetFramework, bool noBuild = true, bool useTestingPlatform = false, string extraArguments = null)
+        {
+            var noBuildArgument = noBuild ? " --no-build" : string.Empty;
+            if (useTestingPlatform)
+            {
+                File.WriteAllText(Path.Combine(Directory, "global.json"), """
+                    {
+                      "test": {
+                        "runner": "Microsoft.Testing.Platform"
+                      }
+                    }
+                    """);
+                extraArguments ??= $"--filter FullyQualifiedName~{BreakdanceGenerate.MethodPrefix}";
+                // --no-build does not re-evaluate TestingPlatformCommandLineArguments, so the generate option and
+                // filter have to be on the command line.
+                return RunDotNet($"test{noBuildArgument} -c {Configuration} -p:BreakdanceGenerate=true --framework {targetFramework} --breakdance-generate {extraArguments}");
+            }
+
+            return RunDotNet($"test{noBuildArgument} -c {Configuration} -p:BreakdanceGenerate=true --framework {targetFramework} --logger \"console;verbosity=detailed\"");
+        }
 
         /// <summary>
         /// Writes a <c>nuget.config</c> that restores from nuget.org only, so the machine's other feeds play no part.

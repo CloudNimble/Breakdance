@@ -70,6 +70,7 @@ features, then fixed bugs. A release without an entry for one of these has nothi
     `InvalidOperationException` (was `ArgumentNullException` for a `provider` parameter the caller never passed).
   - The `ArgumentException` a response snapshot handler throws for a request URI without path segments has `request`
     as its `ParamName` and the explanation as its message (they were swapped).
+- **`AssemblyConstants` is internal.** It was a public bag of keyword strings used by the reflection report writer.
 - **Deprecated APIs.** These still work and report a warning that names the replacement:
   - `[BreakdanceManifestGenerator]` (`BREAK7000`): use `[BreakdanceBaseline]`. A code fix replaces the attribute.
   - `BreakdanceMSTestBase` in Breakdance.Extensions.MSTest2 (`BREAK7001`): derive from `BreakdanceTestBase` and use the
@@ -87,6 +88,18 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   4.8 included. Generator calls are emitted at compile time; nothing is discovered by reflection. Generate with
   `dotnet breakdance generate` or `dotnet test -p:BreakdanceGenerate=true`. Works on Microsoft.Testing.Platform and
   VSTest with MSTest, NUnit, xUnit (v2 on VSTest, v3 on Microsoft.Testing.Platform), and TUnit.
+- **Generate runs through your test framework.** The `[BreakdanceBaseline]` method stays unmarked. Breakdance emits
+  `__BreakdanceGenerate_*` wrappers on the same `partial` class (or a peer type) so initialize hooks run. Ordinary runs
+  skip them. Click one wrapper in Test Explorer to generate that baseline; a run with more than one test does not.
+- **`[BreakdanceBaselineTest]`.** A generated attribute on MSTest, NUnit, xUnit, and TUnit. A `string tfm` parameter
+  receives this build's target framework. MSTest folds that row, so Test Explorer shows the method name once; a named
+  `UnfoldingStrategy` argument overrides the fold. TUnit still needs `[Test]` on the method.
+- **Public API checks live in your namespace.** The writer and the verification test share `BreakdanceBaselines_PublicApi`.
+  The check is `PublicApi_Current_MatchesBaseline`. The generated file is `BreakdancePublicApi.{framework}.g.cs`.
+- **`BREAK1102`.** A class with a `[BreakdanceBaseline]` method that is not `partial` gets an Info diagnostic. The code
+  fix adds `partial`, including Fix All.
+- **The project directory is `../../..` from the test output.** `BreakdanceGenerate.ProjectDirectoryRelative`. It is not
+  an absolute path and not an environment variable. The search stops at that folder.
 - **Public API baselines without boilerplate.** Mark a referenced assembly with `BreakdancePublicApi="Assembly"` on its
   `ProjectReference`, `[BreakdancePublicApi<T>]`, or `[BreakdancePublicApi(typeof(T))]`, optionally filtered by type
   name globs. Breakdance generates a writer for `Baselines/<tfm>/<assembly>.txt` and a test in your test framework that
@@ -96,7 +109,7 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   classes. Nothing loads the assembly at run time.
 - **Breakdance.Analyzers.** Analyzers, source generators, and code fixes now ship inside Breakdance.Assemblies and report
   misconfiguration at build time with `BREAK` diagnostics in bands: project setup (`BREAK0100`–`BREAK0400`), baseline
-  generators (`BREAK1000`–`BREAK1101`), entry points (`BREAK2001`–`BREAK2100`), Public API baselines
+  generators (`BREAK1000`–`BREAK1102`), entry points (`BREAK2001`–`BREAK2100`), Public API baselines
   (`BREAK3000`–`BREAK3101`), `.http` files (`BREAK4000`–`BREAK4200`), Headless usage (`BREAK5100`–`BREAK5105`), and API
   lifecycle (`BREAK7000`–`BREAK7002`). One `.editorconfig` line sets the severity of a whole band.
 - **`CurrentTestContext`.** Every test project gets a `CurrentTestContext` property typed to its framework (MSTest 3.10
@@ -124,6 +137,9 @@ features, then fixed bugs. A release without an entry for one of these has nothi
 
 ### Fixed bugs
 
+- A VSTest generate run left `BREAKDANCE_GENERATE=true` on the MSBuild node. A later ordinary run that reused the node
+  could execute the generate wrappers and overwrite baselines. A run that is not generating now sets the variable to
+  `false`.
 - Baseline generation regenerated only the first target framework of a multi-targeted test project; the others failed
   with "A different copy of assembly … is already loaded".
 - Baseline generators ran on the tool's runtime, so a net10.0 build could write net11.0 output into its baselines.

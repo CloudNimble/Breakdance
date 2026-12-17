@@ -2,8 +2,8 @@
 
 	<PropertyGroup>
 		<IsBenchmarkProject Condition="$(MSBuildProjectName.EndsWith('.Benchmarks'))">true</IsBenchmarkProject>
-		<IsTestProject Condition="$(MSBuildProjectName.ToLower().Contains('.tests.'))">true</IsTestProject>
-		<IsTestAssetProject Condition="$(RepoRelativeProjectDir.Contains('testassets'))">true</IsTestAssetProject>
+		<IsTestAssetProject Condition="$(MSBuildProjectName.ToLower().EndsWith('.tests.shared'))">true</IsTestAssetProject>
+		<IsTestProject Condition="$(MSBuildProjectName.ToLower().Contains('.tests.')) And '$(IsTestAssetProject)' != 'true'">true</IsTestProject>
 		<IsSampleProject Condition="$(MSBuildProjectName.ToLower().Contains('.samples.'))">true</IsSampleProject>
         <IsNetCore Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(TargetFramework)', '^net([8-9]|[1-3][0-9])\.'))">true</IsNetCore>
         <IsPrimaryProject Condition=" ('$(IsBenchmarkProject)' != 'true' And '$(IsTestProject)' != 'true' And '$(IsTestAssetProject)' != 'true' And '$(IsSampleProject)' != 'true' And '$(IsSampleProject)' != 'true') or '$(IsTemplatePackageProject)' == 'true' ">true</IsPrimaryProject>
@@ -113,6 +113,9 @@
 		<PackageReference Include="FluentAssertions" Version="6.*" PrivateAssets="All" />
 		<!-- Coverage on Microsoft.Testing.Platform (dotnet test with the coverage switch). MSTest brings it too; the other frameworks do not. -->
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.*" />
+		<!-- CodeCoverage pulls System.Text.Json 10.0.10 on net48, which has known high-severity vulnerabilities (NU1903).
+		     net10.0 and net11.0 use the inbox copy; a PackageReference there is NU1510. -->
+		<PackageReference Include="System.Text.Json" Version="10.*" Condition="'$(TargetFramework)' == 'net48'" />
 		<PackageReference Include="FluentAssertions.Analyzers" Version="0.*" PrivateAssets="All" />
 		<PackageReference Include="MSTest" Version="4.*" NoWarn="NU1701" />
 

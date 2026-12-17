@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -21,6 +22,7 @@ namespace CloudNimble.Breakdance.Analyzers
 
         /// <inheritdoc />
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(
+            BreakdanceDiagnostics.BaselineDeclaringTypeNotPartial,
             BreakdanceDiagnostics.BaselineMethodInaccessible,
             BreakdanceDiagnostics.BaselineMethodReturnsValue,
             BreakdanceDiagnostics.BaselineMethodTypeNotCreatable,
@@ -49,7 +51,8 @@ namespace CloudNimble.Breakdance.Analyzers
                     return;
                 }
 
-                start.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, attributes!), SymbolKind.Method);
+                var reportedTypes = new ConcurrentDictionary<INamedTypeSymbol, byte>(SymbolEqualityComparer.Default);
+                start.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, attributes!, reportedTypes), SymbolKind.Method);
             });
         }
 
@@ -59,11 +62,16 @@ namespace CloudNimble.Breakdance.Analyzers
 
         /// <summary>
         /// Reports what keeps the generated code from calling a method marked with a baseline attribute (BREAK1000, BREAK1100,
-        /// BREAK1101), and a return value it would throw away (BREAK1001).
+        /// BREAK1101), a return value it would throw away (BREAK1001), and a declaring type that is not <c>partial</c>
+        /// (BREAK1102).
         /// </summary>
         /// <param name="context">The symbol analysis context for one method.</param>
         /// <param name="attributes">The baseline attribute types present in the compilation.</param>
-        private static void AnalyzeMethod(SymbolAnalysisContext context, ImmutableArray<INamedTypeSymbol> attributes)
+        /// <param name="reportedTypes">The declaring types already reported as BREAK1102 in this compilation.</param>
+        private static void AnalyzeMethod(
+            SymbolAnalysisContext context,
+            ImmutableArray<INamedTypeSymbol> attributes,
+            ConcurrentDictionary<INamedTypeSymbol, byte> reportedTypes)
         {
             // Runs for every method in the compilation, so the attribute check avoids LINQ and its closure.
             var method = (IMethodSymbol)context.Symbol;
@@ -88,6 +96,34 @@ namespace CloudNimble.Breakdance.Analyzers
             if (BaselineMethodTarget.ReturnsUnusedValue(method, out var returnType, out var fix))
             {
                 context.ReportDiagnostic(Diagnostic.Create(BreakdanceDiagnostics.BaselineMethodReturnsValue, location, name, returnType, fix));
+            }
+
+            ReportNonPartialContainingTypes(context, method, reportedTypes);
+        }
+
+        /// <summary>
+        /// Reports BREAK1102 on each non-partial, non-static, non-file-local type that contains
+        /// <paramref name="method"/>, once per type.
+        /// </summary>
+        /// <param name="context">The symbol analysis context for the baseline method.</param>
+        /// <param name="method">The method marked with a baseline attribute.</param>
+        /// <param name="reportedTypes">The declaring types already reported as BREAK1102 in this compilation.</param>
+        private static void ReportNonPartialContainingTypes(
+            SymbolAnalysisContext context,
+            IMethodSymbol method,
+            ConcurrentDictionary<INamedTypeSymbol, byte> reportedTypes)
+        {
+            for (var type = method.ContainingType; type is not null; type = type.ContainingType)
+            {
+                if (type.IsStatic || type.IsFileLocal || BreakdanceBaselineGenerator.IsPartialDeclaration(type) || !reportedTypes.TryAdd(type, 0))
+                {
+                    continue;
+                }
+
+                context.ReportDiagnostic(Diagnostic.Create(
+                    BreakdanceDiagnostics.BaselineDeclaringTypeNotPartial,
+                    type.Locations.FirstOrDefault(),
+                    type.Name));
             }
         }
 

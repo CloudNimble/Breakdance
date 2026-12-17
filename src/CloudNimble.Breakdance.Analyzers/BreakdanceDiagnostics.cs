@@ -16,6 +16,21 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Fields
 
         /// <summary>
+        /// BREAK1102: a type that contains a baseline generator method is not <c>partial</c>, so generated wrappers land on a peer type.
+        /// </summary>
+        /// <remarks>
+        /// Info, not a warning, so <c>TreatWarningsAsErrors</c> does not fail the build. Static and file-local types are left
+        /// alone: wrappers cannot land on them even when they are <c>partial</c>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor BaselineDeclaringTypeNotPartial = new(
+            "BREAK1102",
+            "Baseline method's class is not partial",
+            "The class '{0}' has a [BreakdanceBaseline] method and is not partial. Make '{0}' partial.",
+            GeneratorsCategory,
+            DiagnosticSeverity.Info,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// BREAK1100: a baseline generator method, or a type that contains it, is private or protected, so the generated code cannot call it.
         /// </summary>
         /// <remarks>

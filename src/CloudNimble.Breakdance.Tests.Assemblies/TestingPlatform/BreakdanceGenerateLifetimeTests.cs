@@ -58,6 +58,14 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.TestingPlatform
         }
 
         [TestMethod]
+        public async Task BreakdanceGenerateLifetime_WhenWrappersRun_IsNotEnabled()
+        {
+            var lifetime = new BreakdanceGenerateLifetime(null, () => Task.FromResult(0), runWrappers: true);
+
+            (await lifetime.IsEnabledAsync()).Should().BeFalse();
+        }
+
+        [TestMethod]
         public async Task BreakdanceGenerateLifetime_BeforeRunAsync_GeneratorThrows_ExceptionSurfaces()
         {
             var calls = 0;

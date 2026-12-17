@@ -70,13 +70,33 @@ Each target framework runs in its own process, on its own runtime, including .NE
 ### Reading baselines in tests
 
 Breakdance copies everything under `Baselines/` to the test output folder, so tests read baselines next to the test assembly
-on any machine:
+on any machine. Use `[BreakdanceBaselineTest]` when the path includes the target framework: it is a generated test attribute
+that injects the compilation's TFM into a parameter named `tfm`. Do not read `BreakdanceGenerate.TargetFramework` from a
+test.
+
+```csharp
+[BreakdanceBaselineTest]
+public void HostBuilder_MatchesBaseline(string tfm)
+{
+    var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Baselines", tfm, "HostBuilder.txt"));
+    GetHostLog().Should().Be(baseline);
+}
+```
+
+A method with no parameters is still a test. The attribute has the same name on every framework (`[BreakdanceBaselineTest]`,
+not `[Fact]` or `[TestMethod]`), so a person looking at the method can see it is per-TFM. On MSTest, the generated attribute
+sets `UnfoldingStrategy.Fold`, so Test Explorer shows the method name once instead of a sibling `(tfm)` row. The TFM is still
+injected at runtime; extra `[DataRow]` values on the same method fold into that node too. TUnit's generator only discovers
+`[Test]`, so a TUnit method needs both `[Test]` and `[BreakdanceBaselineTest]`.
 
 ```csharp
 var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Baselines", "ServiceCollection.txt"));
 ```
 
 ## Generating baselines
+
+Clicking one `__BreakdanceGenerate_*` wrapper in Test Explorer generates that baseline. A run that includes any other
+test leaves the wrappers skipped.
 
 Install the tool once:
 
@@ -204,7 +224,7 @@ the assembly from MSTest on net48. The analyzer tells you which form to use
 ([BREAK3100](/guides/analyzers#break3100), [BREAK3101](/guides/analyzers#break3101)).
 
 Then generate the baselines. Breakdance writes `Baselines/<tfm>/MyLibrary.txt` for every target framework, and the generated
-`PublicApi_MatchesBaseline` test compares the live API with it.
+`PublicApi_Current_MatchesBaseline` test compares the live API with it.
 
 ### What the baseline contains
 
@@ -292,17 +312,17 @@ A list of type names follows these rules:
   never passes through MSBuild, so it takes `,` only.
 </Note>
 
-For each marked reference, Breakdance generates:
+For marked references, Breakdance generates:
 
 | Output | Name | When |
 |---|---|---|
-| Baseline writer | `BreakdancePublicApiBaselines.Write<Assembly>`, run for every target framework when you generate baselines | Always |
+| Baseline writer | `BreakdanceBaselines_PublicApi.Baselines_PublicApi` (`__BreakdanceGenerate_Baselines_PublicApi`), run for every target framework when you generate baselines | Always |
 | Baseline file | `Baselines/<tfm>/<assembly file name without .dll>.txt` in the test project, copied to the output directory | When you generate baselines |
-| Test | `<Assembly>PublicApiTests.PublicApi_MatchesBaseline`, in namespace `CloudNimble.Breakdance.Assemblies` | When the project references exactly one supported test framework |
-| TUnit test | One `BreakdancePublicApiTests.PublicApi_MatchesBaseline` case per marked assembly | When the test framework is TUnit |
+| Test | `BreakdanceBaselines_PublicApi.PublicApi_Current_MatchesBaseline`, in the project's `RootNamespace` | When the project references exactly one supported test framework |
+| TUnit test | One `BreakdanceBaselines_PublicApi.PublicApi_Current_MatchesBaseline` case per marked assembly, in the global namespace | When the test framework is TUnit |
 
-`<Assembly>` is the assembly file name without `.dll`, with each character that cannot appear in a C# identifier replaced
-by `_`: `MyLibrary.Data.dll` gives `MyLibrary_DataPublicApiTests` and `WriteMyLibrary_Data`. For TUnit, Breakdance
+A project that marks more than one assembly suffixes each
+MSTest, NUnit, or xUnit method with `_<Assembly>`. For TUnit, Breakdance
 also defines `BREAKDANCE_PUBLICAPI_TUNIT`, the symbol the TUnit test is compiled under; you add it yourself only when
 you use the attribute alone ([BREAK0202](/guides/analyzers#break0202)).
 

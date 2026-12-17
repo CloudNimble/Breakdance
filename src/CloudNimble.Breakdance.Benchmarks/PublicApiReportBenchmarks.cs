@@ -5,7 +5,7 @@ namespace CloudNimble.Breakdance.Benchmarks
 {
 
     /// <summary>
-    /// Builds the Public API report every generated <c>PublicApi_MatchesBaseline</c> test and every baseline writer builds.
+    /// Builds the Public API report every generated <c>PublicApi_Current_MatchesBaseline</c> test and every baseline writer builds.
     /// </summary>
     /// <remarks>
     /// The assembly is <c>CloudNimble.Breakdance.Assemblies</c> itself, about 140 public types. The filtered report selects

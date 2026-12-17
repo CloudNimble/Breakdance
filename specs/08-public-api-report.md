@@ -40,8 +40,8 @@ MyLib.dll
 }
 ```
 
-- The generated `PublicApi_MatchesBaseline` test (MSTest, NUnit, xUnit, and TUnit through `GetReport`) compares that constant with `Baselines/<tfm>/<name>.txt`.
-- The baseline writer `BreakdanceBaselineGenerator` emits calls `PublicApiBaselineHelpers.WriteReport(projectPath, tfm, "MyLib.dll", BreakdancePublicApiReports.MyLib)`.
+- The generated `PublicApi_Current_MatchesBaseline` test (MSTest, NUnit, xUnit, and TUnit through `GetReport`) compares that constant with `Baselines/<tfm>/<name>.txt`.
+- The baseline writer `BreakdanceBaselineGenerator` emits on `BreakdanceBaselines_PublicApi.Baselines_PublicApi` calls `PublicApiBaselineHelpers.WriteReport(projectPath, tfm, "MyLib.dll", BreakdancePublicApiReports.MyLib)`. The wrapper is `__BreakdanceGenerate_Baselines_PublicApi`.
 - Nothing loads the assembly at run time.
 - The reports are computed from `MetadataReferencesProvider` with a compilation of the references alone, so they are written again only when a reference or a marking changes, not on every edit.
 - An assembly that is not a reference, such as one named by `[BreakdancePublicApi<T>]` on a type of the test project itself, gets BREAK3001 and a null constant; the generated test and writer throw, naming BREAK3001. Verified: `Build_WithTheAttributeOnATypeOfTheTestProject_ReportsBreak3001_AndTheGeneratedTestSaysWhy`.

@@ -17,7 +17,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
 {
 
     [TestClass]
-    public class DependencyInjectionTestHelpersTests
+    public partial class DependencyInjectionTestHelpersTests
     {
 
 #if NET11_0

@@ -68,9 +68,109 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             fixedSource.Should().Be(source);
         }
 
+        [TestMethod]
+        [DataRow(FixAllScope.Document, true, false, false)]
+        [DataRow(FixAllScope.Project, true, true, false)]
+        [DataRow(FixAllScope.Solution, true, true, true)]
+        public async Task GetFixAllProvider_WhenTheHostHasNoDiagnostics_FixesEveryUseInTheScope(FixAllScope scope, bool first, bool second, bool other)
+        {
+            const string source = "using CloudNimble.Breakdance.Assemblies; public static class {0} { [BreakdanceManifestGenerator] public static void M() { } }";
+            const string fixedSource = "using CloudNimble.Breakdance.Assemblies; public static class {0} { [BreakdanceBaseline] public static void M() { } }";
+            using var workspace = new AdhocWorkspace();
+            var firstDocument = workspace.AddDocument(AddProject(workspace, "Consumer").Id, "First.cs", SourceText.From(source.Replace("{0}", "First")));
+            var secondDocument = workspace.AddDocument(firstDocument.Project.Id, "Second.cs", SourceText.From(source.Replace("{0}", "Second")));
+            var otherDocument = workspace.AddDocument(AddProject(workspace, "Other").Id, "Other.cs", SourceText.From(source.Replace("{0}", "Other")));
+
+            var solution = await FixAllAsync(workspace.CurrentSolution.GetDocument(firstDocument.Id), scope);
+
+            (await solution.GetDocument(firstDocument.Id).GetTextAsync()).ToString().Should().Be((first ? fixedSource : source).Replace("{0}", "First"));
+            (await solution.GetDocument(secondDocument.Id).GetTextAsync()).ToString().Should().Be((second ? fixedSource : source).Replace("{0}", "Second"));
+            (await solution.GetDocument(otherDocument.Id).GetTextAsync()).ToString().Should().Be((other ? fixedSource : source).Replace("{0}", "Other"));
+        }
+
+        [TestMethod]
+        public async Task GetFixAllProvider_LeavesUsesThatAreNotTheAttributeAndOtherAttributesOfTheSameName()
+        {
+            const string source = """
+                using System;
+
+                namespace Elsewhere
+                {
+                    public sealed class BreakdanceManifestGeneratorAttribute : Attribute { }
+
+                    public static class G
+                    {
+                        public static Type T => typeof(CloudNimble.Breakdance.Assemblies.BreakdanceManifestGeneratorAttribute);
+
+                        [BreakdanceManifestGenerator]
+                        public static void M() { }
+
+                        [CloudNimble.Breakdance.Assemblies.BreakdanceManifestGenerator]
+                        public static void N() { }
+                    }
+                }
+                """;
+            using var workspace = new AdhocWorkspace();
+            var document = workspace.AddDocument(AddProject(workspace, "Consumer").Id, "Generators.cs", SourceText.From(source));
+
+            var solution = await FixAllAsync(workspace.CurrentSolution.GetDocument(document.Id), FixAllScope.Solution);
+
+            (await solution.GetDocument(document.Id).GetTextAsync()).ToString().Should().Be(
+                source.Replace("[CloudNimble.Breakdance.Assemblies.BreakdanceManifestGenerator]", "[CloudNimble.Breakdance.Assemblies.BreakdanceBaseline]"));
+        }
+
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Adds a C# project that references Breakdance.Assemblies to a workspace.
+        /// </summary>
+        /// <param name="workspace">The workspace.</param>
+        /// <param name="name">The project's name.</param>
+        /// <returns>The project.</returns>
+        private static Project AddProject(AdhocWorkspace workspace, string name)
+        {
+            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
+                .Append(typeof(BreakdanceBaselineAttribute).Assembly.Location)
+                .Select(path => MetadataReference.CreateFromFile(path));
+
+            return workspace.AddProject(ProjectInfo.Create(
+                ProjectId.CreateNewId(),
+                VersionStamp.Create(),
+                name,
+                name,
+                LanguageNames.CSharp,
+                compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
+                parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
+                metadataReferences: references));
+        }
+
+        /// <summary>
+        /// Runs the code fix's Fix All over a scope, with a host that has no diagnostics for the id, the way Visual Studio does.
+        /// </summary>
+        /// <param name="document">The document Fix All is started from.</param>
+        /// <param name="scope">The scope to fix.</param>
+        /// <returns>The fixed solution.</returns>
+        private static async Task<Solution> FixAllAsync(Document document, FixAllScope scope)
+        {
+            var provider = new BreakdanceManifestGeneratorCodeFixProvider();
+            provider.GetFixAllProvider().GetSupportedFixAllScopes().Should().Contain(scope);
+            var context = new FixAllContext(
+                document,
+                provider,
+                scope,
+                nameof(BreakdanceManifestGeneratorCodeFixProvider),
+                provider.FixableDiagnosticIds,
+                new EmptyFixAllDiagnosticProvider(),
+                CancellationToken.None);
+
+            var action = await provider.GetFixAllProvider().GetFixAsync(context);
+            action.Should().NotBeNull("Fix All has to work without diagnostics from the host");
+            var operations = await action.GetOperationsAsync(CancellationToken.None);
+
+            return operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
+        }
 
         /// <summary>
         /// Applies the code fix to every BREAK7000 in a source file, one at a time, the way an IDE does.
@@ -80,18 +180,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         private static async Task<(string Source, IReadOnlyList<Diagnostic> Diagnostics)> FixAllAsync(string source)
         {
             using var workspace = new AdhocWorkspace();
-            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
-                .Append(typeof(BreakdanceBaselineAttribute).Assembly.Location)
-                .Select(path => MetadataReference.CreateFromFile(path));
-            var project = workspace.AddProject(ProjectInfo.Create(
-                ProjectId.CreateNewId(),
-                VersionStamp.Create(),
-                "Consumer",
-                "Consumer",
-                LanguageNames.CSharp,
-                compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
-                parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
-                metadataReferences: references));
+            var project = AddProject(workspace, "Consumer");
             var document = workspace.AddDocument(project.Id, "Generators.cs", SourceText.From(source));
             var provider = new BreakdanceManifestGeneratorCodeFixProvider();
             var skipped = 0;

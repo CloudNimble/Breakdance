@@ -90,7 +90,6 @@ namespace CloudNimble.Breakdance.Benchmarks
             ["build_property.TargetFramework"] = "net10.0",
             ["build_property.BreakdanceTargetFrameworks"] = "net10.0",
             ["build_property.BreakdanceDefaultTargetFramework"] = "net10.0",
-            ["build_property.MSBuildProjectDirectory"] = Path.Combine(Path.GetTempPath(), "Bench.Tests"),
             ["build_property.IsTestingPlatformApplication"] = isTestingPlatform ? "true" : "false",
             ["build_property.BreakdanceEnabled"] = isTestingPlatform ? "false" : "true",
             ["build_property.BreakdanceOriginalStartupObject"] = string.Empty,
