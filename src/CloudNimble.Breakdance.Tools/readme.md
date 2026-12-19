@@ -1,6 +1,6 @@
 # Breakdance (dotnet tool)
 
-The `dotnet breakdance` command-line tool. It generates the baselines your Breakdance tests compare against, and upgrades a solution to Breakdance 10.0.
+The `dotnet breakdance` command-line tool. It generates the baselines your Breakdance tests compare against, and upgrades a solution.
 
 [![Breakdance on NuGet](https://img.shields.io/nuget/vpre/Breakdance?label=nuget&logo=nuget)](https://www.nuget.org/packages/Breakdance) [![Breakdance downloads](https://img.shields.io/nuget/dt/Breakdance?label=downloads&logo=nuget)](https://www.nuget.org/packages/Breakdance)
 
@@ -35,7 +35,7 @@ In VSTest mode, the tool adds a block labeled `Breakdance` to the `Directory.Bui
 dotnet breakdance upgrade
 ```
 
-Removes the obsolete `[BreakdanceTestAssembly]` items from project files, moves classes off `BreakdanceMSTestBase`, then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies at the same version in every project file under the solution's folder. A reference in an imported file such as `Directory.Build.props` is not changed. Takes the same `-path` option.
+Removes the obsolete `[BreakdanceTestAssembly]` items, restores the solution, and applies every Breakdance code fix, including `[BreakdanceManifestGenerator]`, a `TestContext` property on a Breakdance test class, and `LangVersion` when the project is below C# 14. A file compiled for more than one target framework is written once. It then replaces Breakdance.Extensions.MSTest2 with Breakdance.Assemblies at the same version. Takes the same `-path` option.
 
 ## Target frameworks
 

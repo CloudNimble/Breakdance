@@ -127,9 +127,12 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 | `BREAK5103` | Blazor | WebAssembly or Auto is armed without `UseClientAssembly` | Error | (new) | Built |
 | `BREAK5104` | Blazor | `UseClientAssembly`, `UseRootComponent`, or `Mode` is set in a test method | Warning | (new) | Built |
 | `BREAK5105` | Blazor | A WebAssembly Headless test asserts `CircuitProbe` activity | Warning | (new) | Built |
+| `BREAK5400` | Test bases | A class derived from `BreakdanceTestBase` declares a property of MSTest's `TestContext` type. The code fix removes it and rewrites its reads to `CurrentTestContext` | Warning | (new) | Built |
+| `BREAK5401` | Test bases | `TestContext.Member` binds `TestContext` to MSTest's type and `Member` is an instance member. The code fix rewrites the receiver to `CurrentTestContext` | Warning | (new) | Built |
 | `BREAK7000` | Obsolete members | `[BreakdanceManifestGenerator]` is used; a code fix replaces it with `[BreakdanceBaseline]` | Warning | `CS0618` (and the proposed `BREAK0010`) | Built |
 | `BREAK7001` | Obsolete members | A class derives from `BreakdanceMSTestBase`; a code fix moves it to `BreakdanceTestBase` and the generated `CurrentTestContext` | Warning | (new) | Built |
 | `BREAK7002` | Obsolete members | `[BreakdanceTestAssembly]` is applied, in a C# file or through a project file `<AssemblyAttribute>` item; a code fix removes it | Error | (new) | Built |
+| `BREAK7003` | Obsolete members | `TestCacheDelegatingHandlerBase`, `TestCacheReadDelegatingHandler`, `TestCacheWriteDelegatingHandler`, or `ResponseFilesPath` is used. The code fix renames them to the response snapshot types | Warning | `CS0618` | Built |
 `BREAK7000` is the attribute's own `[Obsolete(DiagnosticId = "BREAK7000")]`, reported by the compiler, so it has no descriptor and no `AnalyzerReleases` entry. `DiagnosticId` exists only on .NET 5 and later, so `Breakdance.Assemblies` compiles `Polyfills/ObsoleteAttribute.cs` for net48 and netstandard2.0: the compiler recognizes an obsolete attribute by its full name and reads `DiagnosticId` from it, so consumers on .NET Framework get `BREAK7000` too (verified by a net48 consumer build). The polyfill shadows mscorlib's attribute inside that assembly, so those two builds suppress `CS0436`; the assembly's other `[Obsolete]` members still report `CS0618` because they set no id. The code fix is `CodeFixes/BreakdanceManifestGeneratorCodeFixProvider` in `CloudNimble.Breakdance.Analyzers`. Code fixes need `Microsoft.CodeAnalysis.Workspaces`, which the command-line compiler does not load, so Roslyn's `RS1038` warns against referencing it from an assembly with generators or analyzers. The project suppresses `RS1038` deliberately: a prototype showed a command-line build of a consumer still loads and runs the generators, because the compiler only loads the types it runs. The rule that keeps this safe is that no generator or analyzer code touches a Workspaces type.
 
 `BREAK0300` is raised the same way, by the `BreakdanceCheckDefaultTargetFramework` target, because only MSBuild can tell a value the developer set from the SDK's default.
@@ -145,7 +148,7 @@ Every id, in order. None of the `BREAK` ids is in a release yet (`AnalyzerReleas
 
 `CodeFixes/BreakdanceTestAssemblyCodeFixProvider` removes the attribute from a C# file (short, suffixed, qualified, or aliased; a shared list keeps its other attributes; dead `using`s go) or, for either diagnostic of the project-file form, removes the item from `Project.FilePath` through a custom `CodeActionOperation` (`RemoveTestAssemblyItemsOperation`), because a project file is not a workspace document. `dotnet format` applies only workspace changes, so `dotnet breakdance upgrade` removes the items itself, from every `*.csproj`, `Directory.Build.props` and `Directory.Build.targets` under the solution folder, with the same `TestAssemblyAttributeItems` class, which `Breakdance.Tools` compiles through a link. Items match by `Include` or `Update` (with or without the `Attribute` suffix and `global::`), whatever their `_ParameterN` children, in SDK-style and namespaced legacy project files; the rest of the file is kept byte for byte where XML allows (declaration, byte order mark, line endings).
 
-Spec 10 covers what is wrong with these code fixes as shipped in 10.0: Fix All, indirect subclasses for `BREAK7001`, and the upgrade. It proposes `BREAK7003` and `BREAK7004` for obsolete APIs that have no id yet, and a Usage sub-band for test bases, `BREAK5400`, for two `TestContext` rules (`BREAK5400`, `BREAK5401`).
+Spec 10 covers what is wrong with these code fixes as shipped in 10.0: Fix All, indirect subclasses for `BREAK7001`, and the upgrade. `BREAK7003` renames the obsolete response-cache handlers. `BREAK7004` is the compiler id on `GetTestableHttpServer`, and its code fix rewrites the call when the enclosing method is already `async`. `BREAK7005` is the analyzer that makes a synchronous caller `async`. A suppressor hides `BREAK7004` on that synchronous caller. The Usage sub-band for test bases is `BREAK5400` and `BREAK5401`.
 
 The next id in each sub-band:
 
@@ -169,7 +172,8 @@ The next id in each sub-band:
 | | Blazor | `BREAK5106` |
 | | Azurite | `BREAK5200` |
 | | DotHttp | `BREAK5300` |
-| API lifecycle | Obsolete members | `BREAK7003` |
+| | Test bases | `BREAK5402` |
+| API lifecycle | Obsolete members | `BREAK7006` |
 | | Experimental members | `BREAK7500` |
 
 ## DotHttp

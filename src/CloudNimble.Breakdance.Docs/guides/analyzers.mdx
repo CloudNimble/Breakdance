@@ -592,6 +592,26 @@ public WasmTests()
 
 **Fix:** remove the `Circuit` assertions from the WebAssembly test.
 
+### Test bases
+
+| Rule ID | Title | Severity |
+|---------|-------|----------|
+| [BREAK5400](#break5400) | Remove the TestContext property | Warning |
+| [BREAK5401](#break5401) | Use CurrentTestContext | Warning |
+
+#### BREAK5400
+
+A class derived from `BreakdanceTestBase` that declares MSTest's `TestContext` hides the generated `CurrentTestContext`.
+Reads of that property bind to MSTest's type.
+
+**Fix:** remove the property. The code fix rewrites its reads to `CurrentTestContext`.
+
+#### BREAK5401
+
+`TestContext.WriteLine` binds `TestContext` to MSTest's type. That member needs an instance, which is what the compiler reports as CS0120 once the property is gone.
+
+**Fix:** change the receiver to `CurrentTestContext`.
+
 ---
 
 ## API lifecycle
@@ -603,6 +623,9 @@ public WasmTests()
 | [BREAK7000](#break7000) | `[BreakdanceManifestGenerator]` is obsolete | Warning |
 | [BREAK7001](#break7001) | `BreakdanceMSTestBase` is obsolete | Warning |
 | [BREAK7002](#break7002) | `[BreakdanceTestAssembly]` is obsolete | Error |
+| [BREAK7003](#break7003) | Response-cache handlers are obsolete | Warning |
+| [BREAK7004](#break7004) | Await GetTestableHttpServerAsync | Warning |
+| [BREAK7005](#break7005) | Make this async | Warning |
 
 #### BREAK7000
 
@@ -630,7 +653,7 @@ A class derives from `BreakdanceMSTestBase`, whose only purpose was a `TestConte
 without a special base class.
 
 **Fix:** use the code fix **Use BreakdanceTestBase and CurrentTestContext**, or run `dotnet breakdance upgrade`, which applies
-it to the whole solution and then replaces the `Breakdance.Extensions.MSTest2` package with `Breakdance.Assemblies`. The fix
+every Breakdance code fix to the solution and then replaces the `Breakdance.Extensions.MSTest2` package with `Breakdance.Assemblies`. The fix
 changes the base class and rewrites reads of the inherited property anywhere in the project:
 
 <CodeGroup>
@@ -692,5 +715,60 @@ that declare the MSBuild namespace are all covered.
 using CloudNimble.Breakdance.Assemblies;
 
 [assembly: BreakdanceTestAssembly]
+```
+</CodeGroup>
+
+#### BREAK7003
+
+`TestCacheDelegatingHandlerBase`, `TestCacheReadDelegatingHandler`, and `TestCacheWriteDelegatingHandler` are the old
+names of the response snapshot handlers. Each one subclasses the new type and passes the same folder to it.
+`ResponseFilesPath` returns `ResponseSnapshotsPath`.
+
+**Fix:** use the code fix **Use the response snapshot types**.
+
+<CodeGroup>
+```csharp Correct
+var handler = new ResponseSnapshotReplayHandler("snapshots");
+var folder = new ResponseSnapshotHandlerBase("snapshots").ResponseSnapshotsPath;
+```
+
+```csharp Incorrect
+var handler = new TestCacheReadDelegatingHandler("snapshots");
+var folder = new TestCacheDelegatingHandlerBase("snapshots").ResponseFilesPath;
+```
+</CodeGroup>
+
+#### BREAK7004
+
+`AspNetCoreTestHelpers.GetTestableHttpServer` blocks on the asynchronous server start. The four overloads are obsolete,
+and the compiler reports `BREAK7004`.
+
+**Fix:** when the caller is already `async`, use the code fix **Await GetTestableHttpServerAsync**.
+
+<CodeGroup>
+```csharp Correct
+var server = await AspNetCoreTestHelpers.GetTestableHttpServerAsync(services, application);
+```
+
+```csharp Incorrect
+var server = AspNetCoreTestHelpers.GetTestableHttpServer(services, application);
+```
+</CodeGroup>
+
+#### BREAK7005
+
+The same call, from a method that is not `async`. The fix has to change that method's signature, so it is a separate
+diagnostic. A synchronous caller does not also show `BREAK7004`.
+
+**Fix:** use the code fix **Make this async**. A `void` method becomes `async Task`. A method that returns a value
+becomes `async Task<T>`. A constructor, a property accessor, or a field initializer is reported and left for you to move.
+
+<CodeGroup>
+```csharp Correct
+public async Task<TestServer> Start() => await AspNetCoreTestHelpers.GetTestableHttpServerAsync();
+```
+
+```csharp Incorrect
+public TestServer Start() => AspNetCoreTestHelpers.GetTestableHttpServer();
 ```
 </CodeGroup>

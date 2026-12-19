@@ -66,11 +66,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        /// <remarks>
-        /// A project adds the attribute once, so there is nothing to fix all of; <c>dotnet breakdance upgrade</c> removes the
-        /// project file items from a whole solution.
-        /// </remarks>
-        public override FixAllProvider? GetFixAllProvider() => null;
+        public override FixAllProvider GetFixAllProvider() => BreakdanceTestAssemblyFixAllProvider.Instance;
 
         /// <inheritdoc />
         public override async Task RegisterCodeFixesAsync(CodeFixContext context)
@@ -133,6 +129,60 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
                 return false;
             }
 #pragma warning restore RS1035 // Do not use APIs banned for analyzers
+        }
+
+        /// <summary>
+        /// Removes every <c>[BreakdanceTestAssembly]</c> in <paramref name="document"/>.
+        /// </summary>
+        /// <param name="document">The document.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>The changed solution.</returns>
+        internal static async Task<Solution> RemoveAllAsync(Document document, CancellationToken cancellationToken)
+        {
+            var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+            var attributeType = model?.Compilation.GetTypeByMetadataName(TestAssemblyAttributeItems.AttributeTypeName);
+            if (root is null || model is null || attributeType is null)
+            {
+                return document.Project.Solution;
+            }
+
+            var attributes = root.DescendantNodes().OfType<AttributeSyntax>()
+                .Where(attribute => SymbolEqualityComparer.Default.Equals(
+                    model.GetSymbolInfo(attribute, cancellationToken).Symbol?.ContainingType,
+                    attributeType))
+                .ToList();
+            if (attributes.Count == 0)
+            {
+                return document.Project.Solution;
+            }
+
+            var removed = new List<SyntaxNode>();
+            foreach (var list in attributes.Select(attribute => (AttributeListSyntax)attribute.Parent!).Distinct())
+            {
+                if (list.Attributes.All(attributes.Contains))
+                {
+                    removed.Add(list);
+                }
+                else
+                {
+                    removed.AddRange(list.Attributes.Where(attributes.Contains));
+                }
+            }
+
+            var attributeSpans = attributes.Select(attribute => attribute.Span).ToList();
+            var remaining = root.DescendantNodes().OfType<SimpleNameSyntax>()
+                .Where(name => name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is null
+                    && !attributeSpans.Any(span => span.Contains(name.Span)))
+                .ToList();
+            var deadUsings = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+                .Where(directive => directive.Alias is null
+                    && model.GetSymbolInfo(directive.Name!, cancellationToken).Symbol is INamespaceSymbol imported
+                    && imported.ToDisplayString() == BreakdanceNames.AssembliesNamespace
+                    && !remaining.Any(name => IsFromNamespace(model.GetSymbolInfo(name, cancellationToken), imported)))
+                .ToList();
+            root = root.RemoveNodes(removed.Concat(deadUsings), SyntaxRemoveOptions.KeepNoTrivia)!;
+            return document.WithSyntaxRoot(root).Project.Solution;
         }
 
         /// <summary>

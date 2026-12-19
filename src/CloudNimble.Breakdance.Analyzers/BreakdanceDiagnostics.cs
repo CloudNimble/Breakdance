@@ -166,6 +166,44 @@ namespace CloudNimble.Breakdance.Analyzers
             isEnabledByDefault: true);
 
         /// <summary>
+        /// BREAK5401: code uses MSTest's <c>TestContext</c> type as an instance.
+        /// </summary>
+        public static readonly DiagnosticDescriptor TestContextInstanceAccess = new(
+            "BREAK5401",
+            "Use CurrentTestContext",
+            "The access '{0}' uses MSTest's TestContext as an instance. Change it to CurrentTestContext.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK5400: a Breakdance test class declares MSTest's <c>TestContext</c> property.
+        /// </summary>
+        public static readonly DiagnosticDescriptor TestContextProperty = new(
+            "BREAK5400",
+            "Remove the TestContext property",
+            "The class '{0}' declares MSTest's TestContext property. Remove it and read CurrentTestContext.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK7005: a synchronous caller uses <c>AspNetCoreTestHelpers.GetTestableHttpServer</c>.
+        /// </summary>
+        /// <remarks>
+        /// The compiler reports BREAK7004 for every call. <see cref="BreakdanceTestableHttpServerSuppressor"/> hides that
+        /// warning when the caller is synchronous, and this diagnostic takes its place. The code fix makes the caller
+        /// <c>async</c> and awaits <c>GetTestableHttpServerAsync</c>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor TestableHttpServerSyncCaller = new(
+            "BREAK7005",
+            "Make this async",
+            "The caller '{0}' calls GetTestableHttpServer synchronously. Make it async and await GetTestableHttpServerAsync.",
+            LifecycleCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// BREAK7001: a class derives from <c>BreakdanceMSTestBase</c>, which Breakdance replaced with the generated <c>CurrentTestContext</c>.
         /// </summary>
         /// <remarks>

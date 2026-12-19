@@ -36,7 +36,7 @@ namespace CloudNimble.Breakdance.AspNetCore
         /// <remarks>
         /// This API is obsolete. Use <see cref="GetTestableHttpServerAsync()"/> instead.
         /// </remarks>
-        [Obsolete("Please use GetTestableHttpServerAsync instead.", false)]
+        [Obsolete("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
         public static TestServer GetTestableHttpServer()
             => GetTestableHttpServer(null, null, null);
 
@@ -50,7 +50,7 @@ namespace CloudNimble.Breakdance.AspNetCore
         /// <remarks>
         /// This API is obsolete. Use <see cref="GetTestableHttpServerAsync(Action{IServiceCollection})"/> instead.
         /// </remarks>
-        [Obsolete("Please use GetTestableHttpServerAsync instead.", false)]
+        [Obsolete("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
         public static TestServer GetTestableHttpServer(Action<IServiceCollection> registration)
             => GetTestableHttpServer(registration, null, null);
 
@@ -65,7 +65,7 @@ namespace CloudNimble.Breakdance.AspNetCore
         /// <remarks>
         /// This API is obsolete. Use <see cref="GetTestableHttpServerAsync(Action{IServiceCollection}, Action{IApplicationBuilder})"/> instead.
         /// </remarks>
-        [Obsolete("Please use GetTestableHttpServerAsync instead.", false)]
+        [Obsolete("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
         public static TestServer GetTestableHttpServer(Action<IServiceCollection> registration, Action<IApplicationBuilder> builder)
             => GetTestableHttpServer(registration, builder, null);
 
@@ -81,7 +81,7 @@ namespace CloudNimble.Breakdance.AspNetCore
         /// <remarks>
         /// This API is obsolete. Use <see cref="GetTestableHttpServerAsync(Action{IServiceCollection}, Action{IApplicationBuilder}, Action{IConfigurationBuilder})"/> instead.
         /// </remarks>
-        [Obsolete("Please use GetTestableHttpServerAsync instead.", false)]
+        [Obsolete("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
         public static TestServer GetTestableHttpServer(Action<IServiceCollection> registration, Action<IApplicationBuilder> builder, Action<IConfigurationBuilder> configuration)
         {
             var testBase = new AspNetCoreBreakdanceTestBase();

@@ -3,7 +3,7 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Tools Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunner', 'ColorConsole', 'DirectoryBuildTargetsChange', 'DirectoryBuildTargetsWriter', 'PackageUpgrader', 'Program', 'SolutionLocator', 'TestRunnerDetector']
+keywords: ['CloudNimble.Breakdance.Tools', 'namespace', 'BaselineGenerationRunner', 'ColorConsole', 'DirectoryBuildTargetsChange', 'DirectoryBuildTargetsWriter', 'PackageUpgrader', 'Program', 'SolutionLocator', 'TestRunnerDetector', 'UpgradeResult']
 ---
 
 ## Summary
@@ -36,6 +36,12 @@ VSTest mode. See [Generating baselines](/guides/baselines#generating-baselines).
 | [Program](/api-reference/CloudNimble/Breakdance/Tools/Program) | Provides the entry point of the `dotnet breakdance` command-line tool, with its `generate` and `upgrade`  commands. This class cannot be inherited. |
 | [SolutionLocator](/api-reference/CloudNimble/Breakdance/Tools/SolutionLocator) | Provides a method that finds the solution `dotnet breakdance generate` runs `dotnet test` on.  This class cannot be inherited. |
 | [TestRunnerDetector](/api-reference/CloudNimble/Breakdance/Tools/TestRunnerDetector) | Provides a method that determines whether `dotnet test` runs in Microsoft.Testing.Platform mode or VSTest mode, the way  the .NET SDK does. This class cannot be inherited. |
+
+### <Icon icon="cubes" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Structs
+
+| Name | Summary |
+| ---- | ------- |
+| [UpgradeResult](/api-reference/CloudNimble/Breakdance/Tools/UpgradeResult) | The files an upgrade changed. |
 
 ### <Icon icon="list-ol" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Enums
 

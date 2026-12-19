@@ -2,13 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using CloudNimble.Breakdance.Analyzers.CodeFixes;
 using CloudNimble.Breakdance.Assemblies;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
@@ -41,7 +39,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             "using System; using CloudNimble.Breakdance.Assemblies; public static class G { [CLSCompliant(true), BreakdanceBaseline] public static void A() { } [BreakdanceBaseline] public static void B() { } }")]
         public async Task RegisterCodeFixes_ReplacesTheAttributeWithBreakdanceBaseline(string source, string expected)
         {
-            var (fixedSource, diagnostics) = await FixAllAsync(source);
+            var (fixedSource, diagnostics) = await ApplyFixesOneAtATime(source);
 
             fixedSource.Should().Be(expected);
             diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error || diagnostic.Id == BreakdanceManifestGeneratorCodeFixProvider.DiagnosticId)
@@ -62,7 +60,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 public static class G { public static Type T => typeof(BreakdanceManifestGeneratorAttribute); }
                 """;
 
-            var (fixedSource, diagnostics) = await FixAllAsync(source);
+            var (fixedSource, diagnostics) = await ApplyFixesOneAtATime(source);
 
             diagnostics.Count(diagnostic => diagnostic.Id == BreakdanceManifestGeneratorCodeFixProvider.DiagnosticId).Should().Be(2);
             fixedSource.Should().Be(source);
@@ -81,7 +79,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var secondDocument = workspace.AddDocument(firstDocument.Project.Id, "Second.cs", SourceText.From(source.Replace("{0}", "Second")));
             var otherDocument = workspace.AddDocument(AddProject(workspace, "Other").Id, "Other.cs", SourceText.From(source.Replace("{0}", "Other")));
 
-            var solution = await FixAllAsync(workspace.CurrentSolution.GetDocument(firstDocument.Id), scope);
+            var solution = await FixAllTestHarness.FixAll(
+                workspace.CurrentSolution.GetDocument(firstDocument.Id)!,
+                new BreakdanceManifestGeneratorCodeFixProvider(),
+                scope);
 
             (await solution.GetDocument(firstDocument.Id).GetTextAsync()).ToString().Should().Be((first ? fixedSource : source).Replace("{0}", "First"));
             (await solution.GetDocument(secondDocument.Id).GetTextAsync()).ToString().Should().Be((second ? fixedSource : source).Replace("{0}", "Second"));
@@ -113,7 +114,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             using var workspace = new AdhocWorkspace();
             var document = workspace.AddDocument(AddProject(workspace, "Consumer").Id, "Generators.cs", SourceText.From(source));
 
-            var solution = await FixAllAsync(workspace.CurrentSolution.GetDocument(document.Id), FixAllScope.Solution);
+            var solution = await FixAllTestHarness.FixAll(
+                workspace.CurrentSolution.GetDocument(document.Id)!,
+                new BreakdanceManifestGeneratorCodeFixProvider(),
+                FixAllScope.Solution);
 
             (await solution.GetDocument(document.Id).GetTextAsync()).ToString().Should().Be(
                 source.Replace("[CloudNimble.Breakdance.Assemblies.BreakdanceManifestGenerator]", "[CloudNimble.Breakdance.Assemblies.BreakdanceBaseline]"));
@@ -147,66 +151,19 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         /// <summary>
-        /// Runs the code fix's Fix All over a scope, with a host that has no diagnostics for the id, the way Visual Studio does.
-        /// </summary>
-        /// <param name="document">The document Fix All is started from.</param>
-        /// <param name="scope">The scope to fix.</param>
-        /// <returns>The fixed solution.</returns>
-        private static async Task<Solution> FixAllAsync(Document document, FixAllScope scope)
-        {
-            var provider = new BreakdanceManifestGeneratorCodeFixProvider();
-            provider.GetFixAllProvider().GetSupportedFixAllScopes().Should().Contain(scope);
-            var context = new FixAllContext(
-                document,
-                provider,
-                scope,
-                nameof(BreakdanceManifestGeneratorCodeFixProvider),
-                provider.FixableDiagnosticIds,
-                new EmptyFixAllDiagnosticProvider(),
-                CancellationToken.None);
-
-            var action = await provider.GetFixAllProvider().GetFixAsync(context);
-            action.Should().NotBeNull("Fix All has to work without diagnostics from the host");
-            var operations = await action.GetOperationsAsync(CancellationToken.None);
-
-            return operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
-        }
-
-        /// <summary>
-        /// Applies the code fix to every BREAK7000 in a source file, one at a time, the way an IDE does.
+        /// Applies the code fix to every BREAK7000 in a source file, one at a time.
         /// </summary>
         /// <param name="source">The source file.</param>
         /// <returns>The fixed source, and the diagnostics of the fixed compilation.</returns>
-        private static async Task<(string Source, IReadOnlyList<Diagnostic> Diagnostics)> FixAllAsync(string source)
+        private static async Task<(string Source, IReadOnlyList<Diagnostic> Diagnostics)> ApplyFixesOneAtATime(string source)
         {
             using var workspace = new AdhocWorkspace();
             var project = AddProject(workspace, "Consumer");
             var document = workspace.AddDocument(project.Id, "Generators.cs", SourceText.From(source));
-            var provider = new BreakdanceManifestGeneratorCodeFixProvider();
-            var skipped = 0;
-
-            while (true)
-            {
-                var compilation = await document.Project.GetCompilationAsync();
-                var diagnostics = compilation.GetDiagnostics();
-                var pending = diagnostics.Where(diagnostic => diagnostic.Id == BreakdanceManifestGeneratorCodeFixProvider.DiagnosticId).Skip(skipped).FirstOrDefault();
-                if (pending is null)
-                {
-                    return ((await document.GetTextAsync()).ToString(), diagnostics);
-                }
-
-                var actions = new List<CodeAction>();
-                await provider.RegisterCodeFixesAsync(new CodeFixContext(document, pending, (action, _) => actions.Add(action), CancellationToken.None));
-                if (actions.Count == 0)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                actions.Should().ContainSingle().Which.Title.Should().Be(BreakdanceManifestGeneratorCodeFixProvider.Title);
-                var operations = await actions[0].GetOperationsAsync(CancellationToken.None);
-                document = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution.GetDocument(document.Id);
-            }
+            var solution = await FixAllTestHarness.ApplyFixesOneAtATime(document, new BreakdanceManifestGeneratorCodeFixProvider(), FixAllScope.Document);
+            document = solution.GetDocument(document.Id)!;
+            var compilation = await document.Project.GetCompilationAsync();
+            return ((await document.GetTextAsync()).ToString(), compilation!.GetDiagnostics());
         }
 
         #endregion

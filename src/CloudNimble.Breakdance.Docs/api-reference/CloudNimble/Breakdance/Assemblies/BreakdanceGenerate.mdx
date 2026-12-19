@@ -26,6 +26,8 @@ The shared gate that generated wrapper tests use to run only when baseline gener
 
 Microsoft.Testing.Platform passes [BreakdanceGenerate.Argument](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#argument) on the test application's command line.
 VSTest's testhost does not see that argument, so the build integration sets [BreakdanceGenerate.EnvironmentVariable](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#environmentvariable) instead.
+Test Explorer's Microsoft.Testing.Platform adapter passes `--filter-uid` with the selected test's fully
+qualified name. A single UID that contains [BreakdanceGenerate.MethodPrefix](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#methodprefix) is a generate request; two or more UIDs are not.
 
 Wrapper tests also stamp [BreakdanceGenerate.Category](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#category) so a default test filter can leave them out of ordinary runs.
 
@@ -67,8 +69,10 @@ public static bool IsRequested { get; }
 #### Property Value
 
 Type: `bool`
-[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the command line contains [BreakdanceGenerate.Argument](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#argument) or
-[BreakdanceGenerate.EnvironmentVariable](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#environmentvariable) is `true`; otherwise, [`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
+[`true`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool) if the command line contains [BreakdanceGenerate.Argument](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#argument),
+[BreakdanceGenerate.EnvironmentVariable](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#environmentvariable) is `true`, or the command line has a single
+`--filter-uid` whose value contains [BreakdanceGenerate.MethodPrefix](/api-reference/CloudNimble/Breakdance/Assemblies/BreakdanceGenerate#methodprefix); otherwise,
+[`false`](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool).
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ProjectPath
 

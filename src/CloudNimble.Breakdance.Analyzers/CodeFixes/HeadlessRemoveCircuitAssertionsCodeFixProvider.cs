@@ -38,7 +38,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+        public override FixAllProvider GetFixAllProvider() => HeadlessRemoveCircuitAssertionsFixAllProvider.Instance;
 
         /// <inheritdoc />
         public override async Task RegisterCodeFixesAsync(CodeFixContext context)

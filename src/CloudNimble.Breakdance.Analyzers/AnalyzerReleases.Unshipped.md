@@ -28,5 +28,8 @@ BREAK5102 | Breakdance.Usage | Error | BreakdanceDiagnostics
 BREAK5103 | Breakdance.Usage | Error | BreakdanceDiagnostics
 BREAK5104 | Breakdance.Usage | Warning | BreakdanceDiagnostics
 BREAK5105 | Breakdance.Usage | Warning | BreakdanceDiagnostics
+BREAK5400 | Breakdance.Usage | Warning | BreakdanceDiagnostics
+BREAK5401 | Breakdance.Usage | Warning | BreakdanceDiagnostics
 BREAK7001 | Breakdance.Lifecycle | Warning | BreakdanceDiagnostics
 BREAK7002 | Breakdance.Lifecycle | Error | BreakdanceDiagnostics
+BREAK7005 | Breakdance.Lifecycle | Warning | BreakdanceDiagnostics

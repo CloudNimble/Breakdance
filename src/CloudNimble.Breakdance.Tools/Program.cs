@@ -64,9 +64,8 @@ namespace CloudNimble.Breakdance.Tools
 
             app.Command("upgrade", command =>
             {
-                command.Description = "Removes the obsolete [BreakdanceTestAssembly] items from project files, moves classes off BreakdanceMSTestBase, " +
-                    $"then replaces {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}, " +
-                    "which generates CurrentTestContext and LogAndReturnMessageContentAsync in every test project.";
+                command.Description = "Applies every Breakdance code fix to the solution, removes the obsolete [BreakdanceTestAssembly] items, " +
+                    $"and replaces {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId}.";
                 var path = command.Option("-path <path>", "The solution file, or the folder that contains it. Defaults to the current directory.", CommandOptionType.SingleValue);
 
                 command.HelpOption(HelpOptionTemplate);
@@ -169,6 +168,8 @@ namespace CloudNimble.Breakdance.Tools
         {
             try
             {
+                // Before any workspace type loads Microsoft.Build.
+                MsBuildRegistration.Register();
                 var solution = SolutionLocator.Find(path);
                 ColorConsole.WriteEmbeddedColorLine($"Upgrading [cyan]{solution}[/cyan]...", ConsoleColor.Yellow);
 
@@ -180,16 +181,16 @@ namespace CloudNimble.Breakdance.Tools
                 }
 
                 var upgraded = await PackageUpgrader.UpgradeAsync(solution, cancellationToken).ConfigureAwait(false);
-                foreach (var project in upgraded)
+                foreach (var project in upgraded.PackageFiles)
                 {
                     ColorConsole.WriteSuccess($"Replaced {PackageUpgrader.LegacyPackageId} with {PackageUpgrader.AssembliesPackageId} in {project}");
                 }
 
-                if (upgraded.Count == 0 && unmarked.Count == 0)
+                if (upgraded.PackageFiles.Count == 0 && unmarked.Count == 0 && !upgraded.ChangedCode)
                 {
                     ColorConsole.WriteSuccess($"No project references {PackageUpgrader.LegacyPackageId}. Nothing to upgrade.");
                 }
-                else if (upgraded.Count == 0)
+                else if (upgraded.PackageFiles.Count == 0 && !upgraded.ChangedCode)
                 {
                     ColorConsole.WriteSuccess($"No project references {PackageUpgrader.LegacyPackageId}. Upgrade complete.");
                 }

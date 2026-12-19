@@ -100,13 +100,13 @@ Only the package name changes; every other character of the file is kept.
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> UpgradeAsync
 
-Asynchronously applies the BREAK7001 code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
+Asynchronously applies every Breakdance code fix to the solution, then replaces [PackageUpgrader.LegacyPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#legacypackageid) with
 [PackageUpgrader.AssembliesPackageId](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#assembliespackageid), at the same version, in every MSBuild file under the solution's folder.
 
 #### Syntax
 
 ```csharp
-public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> UpgradeAsync(string solutionPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+public static System.Threading.Tasks.Task<CloudNimble.Breakdance.Tools.UpgradeResult> UpgradeAsync(string solutionPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 ```
 
 #### Parameters
@@ -118,23 +118,22 @@ public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyLi
 
 #### Returns
 
-Type: `System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>>`
-A task object that, when awaited, produces the paths of the files that were upgraded.
+Type: `System.Threading.Tasks.Task<CloudNimble.Breakdance.Tools.UpgradeResult>`
+A task object that, when awaited, produces the package files that were rewritten and whether a code fix wrote a file.
 
 #### Exceptions
 
 | Exception | Description |
 |-----------|-------------|
-| `InvalidOperationException` | `dotnet format` failed. This exception is stored into the returned task. |
+| `InvalidOperationException` | A code fix could not be applied, or the solution could not be restored or loaded. This exception is stored into the returned task. |
 | `XmlException` | An MSBuild file is not well-formed XML. Nothing has been changed. This exception is stored into the returned task. |
 
 #### Remarks
 
 Every project file, `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props`
 under the solution's folder is read and its new text worked out first ([PackageUpgrader.TryReplaceLegacyPackage](/api-reference/CloudNimble/Breakdance/Tools/PackageUpgrader#tryreplacelegacypackage)), so a
-file that cannot be parsed stops the upgrade before anything changes. The code fix runs next, because a class still
-deriving from `BreakdanceMSTestBase` stops compiling once the package is gone; it changes only C# files. Then the
-MSBuild files are written.
+file that cannot be parsed stops the upgrade before anything changes. Every Breakdance code fix runs next, while a
+project can still compile against `BreakdanceMSTestBase`. Then the MSBuild files are written.
 
 The package is renamed in place rather than removed and added with `dotnet`, which cannot add a package whose
 version is an MSBuild property and would leave the project with neither package.

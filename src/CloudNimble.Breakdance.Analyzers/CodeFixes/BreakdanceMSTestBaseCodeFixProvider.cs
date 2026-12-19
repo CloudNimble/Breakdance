@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -57,7 +58,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+        public override FixAllProvider GetFixAllProvider() => BreakdanceMSTestBaseFixAllProvider.Instance;
 
         /// <inheritdoc />
         public override async Task RegisterCodeFixesAsync(CodeFixContext context)
@@ -65,7 +66,10 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
             var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
             if (root?.FindNode(context.Span, getInnermostNodeForTie: true) is TypeSyntax { Parent: SimpleBaseTypeSyntax } baseType)
             {
-                var action = CodeAction.Create(Title, cancellationToken => FixAsync(context.Document, baseType, cancellationToken), Title);
+                var action = CodeAction.Create(
+                    Title,
+                    cancellationToken => FixAsync(context.Document.Project, [(context.Document.Id, baseType.Span)], cancellationToken),
+                    Title);
                 context.RegisterCodeFix(action, context.Diagnostics);
             }
         }
@@ -75,31 +79,54 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Private Methods
 
         /// <summary>
-        /// Replaces the base class and rewrites reads of the inherited property in every document of the project.
+        /// Replaces each listed base and rewrites reads of the inherited property in the project.
         /// </summary>
-        /// <param name="document">The document that declares the class.</param>
-        /// <param name="baseType">The <c>BreakdanceMSTestBase</c> entry in its base list.</param>
+        /// <param name="project">The project that contains the classes.</param>
+        /// <param name="bases">The base-list entries to replace, by document and span.</param>
         /// <param name="cancellationToken">A token that cancels the fix.</param>
-        /// <returns>
-        /// The changed solution.
-        /// </returns>
-        private static async Task<Solution> FixAsync(Document document, TypeSyntax baseType, CancellationToken cancellationToken)
+        /// <returns>The changed solution.</returns>
+        internal static async Task<Solution> FixAsync(
+            Project project,
+            IReadOnlyCollection<(DocumentId DocumentId, TextSpan Span)> bases,
+            CancellationToken cancellationToken)
         {
-            var solution = document.Project.Solution;
-            var semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-            if (semanticModel?.GetTypeInfo(baseType, cancellationToken).Type is not { } legacyBase)
+            var solution = project.Solution;
+            INamedTypeSymbol? legacyBase = null;
+            foreach (var current in project.Documents)
+            {
+                if (await current.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
+                    || await current.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
+                {
+                    continue;
+                }
+
+                legacyBase = root.DescendantNodes().OfType<TypeSyntax>()
+                    .Where(type => type.Parent is SimpleBaseTypeSyntax && bases.Contains((current.Id, type.Span)))
+                    .Select(type => model.GetTypeInfo(type, cancellationToken).Type)
+                    .OfType<INamedTypeSymbol>()
+                    .FirstOrDefault();
+                if (legacyBase is not null)
+                {
+                    break;
+                }
+            }
+
+            if (legacyBase is null)
             {
                 return solution;
             }
 
-            var legacyNamespace = legacyBase.ContainingNamespace.ToDisplayString();
-            foreach (var current in document.Project.Documents)
+            foreach (var current in project.Documents)
             {
                 if (await current.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax root
                     || await current.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
                 {
                     continue;
                 }
+
+                var baseTypes = root.DescendantNodes().OfType<TypeSyntax>()
+                    .Where(type => type.Parent is SimpleBaseTypeSyntax && bases.Contains((current.Id, type.Span)))
+                    .ToList();
 
                 var nodes = new List<SyntaxNode>();
                 foreach (var name in root.DescendantNodes().OfType<IdentifierNameSyntax>())
@@ -113,34 +140,39 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
                     }
                 }
 
-                if (current.Id == document.Id)
-                {
-                    nodes.Add(baseType);
-                }
-
+                nodes.AddRange(baseTypes);
                 if (nodes.Count == 0)
                 {
                     continue;
                 }
 
+                var legacyNamespace = legacyBase.ContainingNamespace.ToDisplayString();
+                var replacedBases = new HashSet<SyntaxNode>(baseTypes);
                 root = root.ReplaceNodes(nodes, (original, _) =>
                 {
-                    var replacement = original == baseType ? BreakdanceTestBaseName : BreakdanceTestContextGenerator.PropertyName;
+                    var replacement = replacedBases.Contains(original) ? BreakdanceTestBaseName : BreakdanceTestContextGenerator.PropertyName;
                     return SyntaxFactory.IdentifierName(replacement).WithTriviaFrom(original);
                 });
 
-                var legacyUsings = root.Usings.Where(directive => directive.Name?.ToString() == legacyNamespace);
-                root = root.RemoveNodes(legacyUsings, SyntaxRemoveOptions.KeepNoTrivia)!;
-                if (current.Id == document.Id && !root.Usings.Any(directive => directive.Name?.ToString() == BreakdanceNames.AssembliesNamespace))
+                if (!root.DescendantNodes().OfType<IdentifierNameSyntax>().Any(name => name.Identifier.ValueText == legacyBase.Name))
                 {
-                    // The new using takes the line ending of the file's last one, so it matches the file's style.
-                    var lineEnding = root.Usings.LastOrDefault()?.GetTrailingTrivia()
-                        ?? SyntaxFactory.TriviaList(SyntaxFactory.ElasticCarriageReturnLineFeed);
+                    var legacyUsings = root.Usings.Where(directive => directive.Name?.ToString() == legacyNamespace).ToList();
+                    if (legacyUsings.Count > 0)
+                    {
+                        root = root.RemoveNodes(legacyUsings, SyntaxRemoveOptions.KeepNoTrivia)!;
+                    }
+                }
+
+                if (baseTypes.Count > 0 && !root.Usings.Any(directive => directive.Name?.ToString() == BreakdanceNames.AssembliesNamespace))
+                {
                     var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(BreakdanceNames.AssembliesNamespace)).NormalizeWhitespace();
-                    root = root.AddUsings(directive.WithTrailingTrivia(lineEnding));
+                    var trailing = root.Usings.LastOrDefault() is { } previous ? previous.GetTrailingTrivia() : LineEnding(root);
+                    directive = directive.WithTrailingTrivia(trailing);
+                    root = root.AddUsings(directive);
                 }
 
                 solution = solution.WithDocumentSyntaxRoot(current.Id, root);
+                project = solution.GetProject(project.Id)!;
             }
 
             return solution;
@@ -175,6 +207,21 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
                 .Any(invocation => invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
 
             return !isAssigned && !isInNameof;
+        }
+
+        /// <summary>
+        /// The line ending already used in <paramref name="root"/>, so a using added to a file that no longer has one stays on its own line.
+        /// </summary>
+        /// <param name="root">The file.</param>
+        /// <returns>
+        /// One end-of-line trivia matching the file, or a carriage return and line feed when the file has none.
+        /// </returns>
+        private static SyntaxTriviaList LineEnding(SyntaxNode root)
+        {
+            var existing = root.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+            var text = existing.RawKind == 0 ? "\r\n" : existing.ToString();
+
+            return SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(text));
         }
 
         #endregion

@@ -46,6 +46,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             (5100, 5199, "Blazor"),
             (5200, 5299, "Azurite"),
             (5300, 5399, "DotHttp"),
+            (5400, 5499, "Test bases"),
             (7000, 7499, "Obsolete members"),
             (7500, 7999, "Experimental members"),
         ];
@@ -103,8 +104,11 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 "BREAK5103 Breakdance.Usage, Blazor",
                 "BREAK5104 Breakdance.Usage, Blazor",
                 "BREAK5105 Breakdance.Usage, Blazor",
+                "BREAK5400 Breakdance.Usage, Test bases",
+                "BREAK5401 Breakdance.Usage, Test bases",
                 "BREAK7001 Breakdance.Lifecycle, Obsolete members",
-                "BREAK7002 Breakdance.Lifecycle, Obsolete members");
+                "BREAK7002 Breakdance.Lifecycle, Obsolete members",
+                "BREAK7005 Breakdance.Lifecycle, Obsolete members");
         }
 
         [TestMethod]

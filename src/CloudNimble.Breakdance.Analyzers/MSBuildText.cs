@@ -113,6 +113,57 @@ namespace CloudNimble.Breakdance.Analyzers
         }
 
         /// <summary>
+        /// Sets the project's <c>LangVersion</c> to <paramref name="version"/>, or leaves the text alone when it already is.
+        /// </summary>
+        /// <param name="text">The file's text.</param>
+        /// <param name="version">The language version, such as <c>14</c>. It must not need escaping in XML.</param>
+        /// <param name="updated">When this method returns <see langword="true"/>, the changed text; otherwise, <paramref name="text"/>.</param>
+        /// <returns>
+        /// <see langword="true"/> if the text changed; otherwise, <see langword="false"/>.
+        /// </returns>
+        /// <remarks>
+        /// An existing element keeps its tag and the text around it. A file with none gains one at the end of the first
+        /// <c>PropertyGroup</c>'s start tag. A file with no <c>PropertyGroup</c> is left unchanged.
+        /// </remarks>
+        public static bool TrySetLangVersion(string text, string version, out string updated)
+        {
+            var element = Parse(text).Descendants().FirstOrDefault(candidate => candidate.Name.LocalName == "LangVersion");
+            if (element is not null)
+            {
+                var start = GetStart(text, element);
+                var startTagEnd = FindStartTagEnd(text, start);
+                if (startTagEnd >= 2 && text[startTagEnd - 2] == '/')
+                {
+                    updated = text.Remove(start, startTagEnd - start).Insert(start, "<LangVersion>" + version + "</LangVersion>");
+                    return true;
+                }
+
+                var end = FindEnd(text, start);
+                var closing = text.LastIndexOf('<', end - 1);
+                if (text.Substring(startTagEnd, closing - startTagEnd).Trim() == version)
+                {
+                    updated = text;
+                    return false;
+                }
+
+                updated = text.Remove(startTagEnd, closing - startTagEnd).Insert(startTagEnd, version);
+                return true;
+            }
+
+            var propertyGroup = Parse(text).Descendants().FirstOrDefault(candidate => candidate.Name.LocalName == "PropertyGroup");
+            if (propertyGroup is null)
+            {
+                updated = text;
+                return false;
+            }
+
+            var newline = text.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
+            var insertion = newline + "    <LangVersion>" + version + "</LangVersion>";
+            updated = text.Insert(FindStartTagEnd(text, GetStart(text, propertyGroup)), insertion);
+            return true;
+        }
+
+        /// <summary>
         /// Writes an MSBuild file.
         /// </summary>
         /// <param name="path">The path of the file.</param>

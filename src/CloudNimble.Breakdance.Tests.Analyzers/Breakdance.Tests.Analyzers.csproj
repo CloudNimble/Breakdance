@@ -6,8 +6,9 @@
         <TargetFrameworks>$(StandardTestTfms)</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <!-- Suppress the compatibility warning for the Microsoft.Build package, and NU1605 from EasyAF.MSBuild
-             injecting Microsoft.Build 17.14.* while its nuspec requires 18.*. -->
-        <NoWarn>$(NoWarn);NU1605;NU1701</NoWarn>
+             injecting Microsoft.Build 17.14.* while its nuspec requires 18.*. MSB3277: the tool references Roslyn 5
+             to load solutions, and these tests compile against Roslyn 4.8. -->
+        <NoWarn>$(NoWarn);NU1605;NU1701;MSB3277</NoWarn>
         <DisableMSBuildAssemblyCopyCheck>true</DisableMSBuildAssemblyCopyCheck>
     </PropertyGroup>
 

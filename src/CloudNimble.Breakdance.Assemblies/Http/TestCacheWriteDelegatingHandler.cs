@@ -10,7 +10,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
     /// This API is obsolete. Use <see cref="ResponseSnapshotCaptureHandler"/> instead. This class will be removed in a future
     /// major version.
     /// </remarks>
-    [Obsolete("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.")]
+    [Obsolete("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.", DiagnosticId = "BREAK7003")]
     public class TestCacheWriteDelegatingHandler : ResponseSnapshotCaptureHandler
     {
 

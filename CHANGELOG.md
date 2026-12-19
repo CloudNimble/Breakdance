@@ -21,6 +21,9 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   The check is `PublicApi_Current_MatchesBaseline`. The generated file is `BreakdancePublicApi.{framework}.g.cs`.
 - **`BREAK1102`.** A class with a `[BreakdanceBaseline]` method that is not `partial` gets an Info diagnostic. The code
   fix adds `partial`, including Fix All.
+- **`BREAK7004` and `BREAK7005`.** A call to `AspNetCoreTestHelpers.GetTestableHttpServer` reports `BREAK7004`. When the
+  caller is already `async`, the code fix awaits `GetTestableHttpServerAsync`. When the caller is synchronous,
+  `BREAK7005` makes that method `async` and awaits the same method.
 - **The project directory is `../../..` from the test output.** `BreakdanceGenerate.ProjectDirectoryRelative`. It is not
   an absolute path and not an environment variable. The search stops at that folder.
 
@@ -29,6 +32,13 @@ features, then fixed bugs. A release without an entry for one of these has nothi
 - A VSTest generate run left `BREAKDANCE_GENERATE=true` on the MSBuild node. A later ordinary run that reused the node
   could execute the generate wrappers and overwrite baselines. A run that is not generating now sets the variable to
   `false`.
+- **Response-cache handlers report `BREAK7003`.** `TestCacheDelegatingHandlerBase`, `TestCacheReadDelegatingHandler`,
+  `TestCacheWriteDelegatingHandler`, and `ResponseFilesPath` were `CS0618`. They now report `BREAK7003`. The code fix
+  renames them to the response snapshot types. The constructor argument and the path property are unchanged.
+- **`dotnet breakdance upgrade` applies every Breakdance code fix.** It restores the solution, loads it, and runs each
+  fix at solution scope. A file compiled for more than one target framework is written once. Replacing
+  Breakdance.Extensions.MSTest2 still happens after the edits that move code off that package. A project below C# 14
+  gets `LangVersion` 14.
 
 ## 10.0.0
 

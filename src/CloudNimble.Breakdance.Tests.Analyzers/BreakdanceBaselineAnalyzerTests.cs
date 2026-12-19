@@ -209,7 +209,11 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var secondDocument = workspace.AddDocument(firstDocument.Project.Id, "Second.cs", SourceText.From(source.Replace("{0}", "Second")));
             var otherDocument = workspace.AddDocument(AddProject(workspace, "Other").Id, "Other.cs", SourceText.From(source.Replace("{0}", "Other")));
 
-            var solution = await FixAllAsync(workspace.CurrentSolution.GetDocument(firstDocument.Id)!, scope);
+            var solution = await FixAllTestHarness.FixAll(
+                workspace.CurrentSolution.GetDocument(firstDocument.Id)!,
+                new BreakdancePartialClassCodeFixProvider(),
+                scope,
+                new BreakdanceBaselineAnalyzer());
 
             (await solution.GetDocument(firstDocument.Id)!.GetTextAsync()).ToString().Should().Be(Expected(first, "First"));
             (await solution.GetDocument(secondDocument.Id)!.GetTextAsync()).ToString().Should().Be(Expected(second, "Second"));
@@ -276,33 +280,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         private static CodeFixProvider CreateCodeFixProvider() => new BreakdancePartialClassCodeFixProvider();
 
         /// <summary>
-        /// Runs the code fix's Fix All over a scope, with the analyzer's diagnostics, the way Visual Studio does.
-        /// </summary>
-        /// <param name="document">The document Fix All is started from.</param>
-        /// <param name="scope">The scope to fix.</param>
-        /// <returns>The fixed solution.</returns>
-        private static async Task<Solution> FixAllAsync(Document document, FixAllScope scope)
-        {
-            var provider = CreateCodeFixProvider();
-            provider.GetFixAllProvider().Should().NotBeNull();
-            provider.GetFixAllProvider().GetSupportedFixAllScopes().Should().Contain(scope);
-            var context = new FixAllContext(
-                document,
-                provider,
-                scope,
-                BreakdancePartialClassCodeFixProvider.Title,
-                provider.FixableDiagnosticIds,
-                new AnalyzerFixAllDiagnosticProvider(),
-                CancellationToken.None);
-
-            var action = await provider.GetFixAllProvider().GetFixAsync(context);
-            action.Should().NotBeNull("Fix All has to return an action when the host supplies BREAK1102");
-            var operations = await action!.GetOperationsAsync(CancellationToken.None);
-
-            return operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
-        }
-
-        /// <summary>
         /// Asks the code fix for its actions on a diagnostic.
         /// </summary>
         /// <param name="document">The document the diagnostic is in.</param>
@@ -314,31 +291,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             await CreateCodeFixProvider().RegisterCodeFixesAsync(
                 new CodeFixContext(document, diagnostic, (action, _) => actions.Add(action), CancellationToken.None));
             return actions;
-        }
-
-        #endregion
-
-        #region Nested Types
-
-        /// <summary>
-        /// Returns BREAK1102 diagnostics from <see cref="BreakdanceBaselineAnalyzer"/>, the way Visual Studio supplies
-        /// analyzer diagnostics to Fix All.
-        /// </summary>
-        private sealed class AnalyzerFixAllDiagnosticProvider : FixAllContext.DiagnosticProvider
-        {
-
-            public override async Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken) =>
-                (await AnalyzeAsync(project)).Where(diagnostic => diagnostic.Id == BreakdanceDiagnostics.BaselineDeclaringTypeNotPartial.Id);
-
-            public override async Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken)
-            {
-                var tree = await document.GetSyntaxTreeAsync(cancellationToken);
-                return (await AnalyzeAsync(document.Project)).Where(diagnostic => diagnostic.Id == BreakdanceDiagnostics.BaselineDeclaringTypeNotPartial.Id && diagnostic.Location.SourceTree == tree);
-            }
-
-            public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken) =>
-                Task.FromResult<IEnumerable<Diagnostic>>([]);
-
         }
 
         #endregion

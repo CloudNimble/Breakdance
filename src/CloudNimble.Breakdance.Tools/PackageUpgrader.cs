@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -98,16 +97,16 @@ namespace CloudNimble.Breakdance.Tools
         }
 
         /// <summary>
-        /// Asynchronously applies the BREAK7001 code fix to the solution, then replaces <see cref="LegacyPackageId"/> with
+        /// Asynchronously applies every Breakdance code fix to the solution, then replaces <see cref="LegacyPackageId"/> with
         /// <see cref="AssembliesPackageId"/>, at the same version, in every MSBuild file under the solution's folder.
         /// </summary>
         /// <param name="solutionPath">The path of the solution file.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests. The default is <see cref="CancellationToken.None"/>.</param>
         /// <returns>
-        /// A task object that, when awaited, produces the paths of the files that were upgraded.
+        /// A task object that, when awaited, produces the package files that were rewritten and whether a code fix wrote a file.
         /// </returns>
         /// <exception cref="InvalidOperationException">
-        /// <c>dotnet format</c> failed. This exception is stored into the returned task.
+        /// A code fix could not be applied, or the solution could not be restored or loaded. This exception is stored into the returned task.
         /// </exception>
         /// <exception cref="XmlException">
         /// An MSBuild file is not well-formed XML. Nothing has been changed. This exception is stored into the returned task.
@@ -116,16 +115,15 @@ namespace CloudNimble.Breakdance.Tools
         /// <para>
         /// Every project file, <c>Directory.Build.props</c>, <c>Directory.Build.targets</c> and <c>Directory.Packages.props</c>
         /// under the solution's folder is read and its new text worked out first (<see cref="TryReplaceLegacyPackage"/>), so a
-        /// file that cannot be parsed stops the upgrade before anything changes. The code fix runs next, because a class still
-        /// deriving from <c>BreakdanceMSTestBase</c> stops compiling once the package is gone; it changes only C# files. Then the
-        /// MSBuild files are written.
+        /// file that cannot be parsed stops the upgrade before anything changes. Every Breakdance code fix runs next, while a
+        /// project can still compile against <c>BreakdanceMSTestBase</c>. Then the MSBuild files are written.
         /// </para>
         /// <para>
         /// The package is renamed in place rather than removed and added with <c>dotnet</c>, which cannot add a package whose
         /// version is an MSBuild property and would leave the project with neither package.
         /// </para>
         /// </remarks>
-        public static async Task<IReadOnlyList<string>> UpgradeAsync(string solutionPath, CancellationToken cancellationToken = default)
+        public static async Task<UpgradeResult> UpgradeAsync(string solutionPath, CancellationToken cancellationToken = default)
         {
             var folder = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
 
@@ -139,19 +137,14 @@ namespace CloudNimble.Breakdance.Tools
                 }
             }
 
-            if (changes.Count == 0)
-            {
-                return [];
-            }
-
-            await RunAsync(folder, cancellationToken, "format", "analyzers", solutionPath, "--diagnostics", "BREAK7001", "--severity", "info").ConfigureAwait(false);
+            var changedCode = await CodeFixUpgrader.ApplyAsync(solutionPath, cancellationToken).ConfigureAwait(false);
 
             foreach (var (path, text, hasByteOrderMark) in changes)
             {
                 MSBuildText.WriteFile(path, text, hasByteOrderMark);
             }
 
-            return changes.Select(change => change.Path).ToList();
+            return new UpgradeResult(changedCode, changes.Select(change => change.Path).ToList());
         }
 
         /// <summary>
@@ -214,46 +207,6 @@ namespace CloudNimble.Breakdance.Tools
         /// </returns>
         private static bool IsPackage(string value, string packageId) =>
             value is not null && string.Equals(value.Trim(), packageId, StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Asynchronously runs a <c>dotnet</c> command that must succeed.
-        /// </summary>
-        /// <param name="folder">The folder to run the command in.</param>
-        /// <param name="cancellationToken">The token to monitor for cancellation requests, which stops waiting for the command.</param>
-        /// <param name="arguments">An array that contains the arguments to pass to <c>dotnet</c>.</param>
-        /// <returns>
-        /// A task that represents the asynchronous command.
-        /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// The command exited with a code other than 0. The message includes everything the command wrote. This exception is
-        /// stored into the returned task.
-        /// </exception>
-        private static async Task RunAsync(string folder, CancellationToken cancellationToken, params string[] arguments)
-        {
-            var startInfo = new ProcessStartInfo(BaselineGenerationRunner.GetDotNetPath())
-            {
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                WorkingDirectory = folder,
-            };
-
-            foreach (var argument in arguments)
-            {
-                startInfo.ArgumentList.Add(argument);
-            }
-
-            using var process = Process.Start(startInfo)!;
-            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var error = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            if (process.ExitCode != 0)
-            {
-                var command = string.Join(" ", arguments);
-                var written = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
-                throw new InvalidOperationException($"'dotnet {command}' failed with exit code {process.ExitCode}:{Environment.NewLine}{written}");
-            }
-        }
 
         #endregion
 

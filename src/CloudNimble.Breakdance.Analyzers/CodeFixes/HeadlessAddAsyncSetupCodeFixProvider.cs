@@ -99,7 +99,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         {
             var attribute = SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(
                 SyntaxFactory.Attribute(SyntaxFactory.IdentifierName(attributeName))));
-            return SyntaxFactory.MethodDeclaration(SyntaxFactory.IdentifierName("Task"), methodName)
+            return SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName("global::System.Threading.Tasks.Task"), methodName)
                 .AddAttributeLists(attribute)
                 .AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword))
                 .WithExpressionBody(SyntaxFactory.ArrowExpressionClause(SyntaxFactory.InvocationExpression(SyntaxFactory.IdentifierName(callName))))
