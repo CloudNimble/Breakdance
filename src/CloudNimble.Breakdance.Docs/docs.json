@@ -240,7 +240,10 @@
                     "icon": "folder-tree",
                     "pages": [
                       "api-reference/CloudNimble/Breakdance/Roslyn/index",
+                      "api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceCodeFixTest",
                       "api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase",
+                      "api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost",
+                      "api-reference/CloudNimble/Breakdance/Roslyn/CompilerDiagnosticCodeFixAnalyzer",
                       "api-reference/CloudNimble/Breakdance/Roslyn/GeneratorBaselineHelpers"
                     ]
                   },

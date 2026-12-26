@@ -24,6 +24,18 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler
 Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that answers requests with responses read from snapshot files instead of
 the network.
 
+## Usage
+
+`ResponseSnapshotReplayHandler` answers each request from a snapshot file. It does not call the network.
+
+```csharp
+var handler = new ResponseSnapshotReplayHandler("ResponseSnapshots");
+var client = new HttpClient(handler);
+var response = await client.GetAsync("https://api.example.com/users");
+```
+
+Capture the files first with `ResponseSnapshotCaptureHandler`. See [Response snapshots](/guides/web/snapshots/responses).
+
 ## Remarks
 
 Replaying snapshots makes tests deterministic: they run against real response data without calling live endpoints.

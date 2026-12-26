@@ -24,6 +24,31 @@ Provides methods that move a solution off what Breakdance 10 replaced: `Breakdan
 generated code replaces, and the `[BreakdanceTestAssembly]` marker, which nothing reads anymore. This class cannot
 be inherited.
 
+## Usage
+
+`dotnet breakdance upgrade` calls `PackageUpgrader`. The command restores the solution, applies every Breakdance code fix at solution scope, writes each changed file once, and then replaces `Breakdance.Extensions.MSTest2` with `Breakdance.Assemblies` at the same version.
+
+```bash
+dotnet breakdance upgrade
+```
+
+`UpgradeAsync` does that work for a solution path and returns an `UpgradeResult`. `TryReplaceLegacyPackage` rewrites one MSBuild file's text. `RemoveTestAssemblyAttributes` removes the `<AssemblyAttribute>` items that add `[BreakdanceTestAssembly]`.
+
+```csharp
+var result = await PackageUpgrader.UpgradeAsync(solutionPath);
+```
+
+A project below C# 14 gets `LangVersion` 14 as part of the code-fix pass. See [BREAK7001](/guides/analyzers#break7001) and [BREAK7002](/guides/analyzers#break7002).
+
+## Considerations
+
+- Every MSBuild file is parsed before any file is written. A file that is not well-formed XML stops the upgrade and leaves the files unchanged.
+- Code fixes run while a project can still compile against `BreakdanceMSTestBase`. The package reference is replaced after those edits.
+- The package is renamed in place. The version text stays as written, including an MSBuild property.
+- When the file already references `Breakdance.Assemblies`, the legacy item is removed.
+- Files under `bin` and `obj` are skipped. `Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props` are included.
+- `[BreakdanceTestAssembly]` in a C# file is removed by the code fix. `RemoveTestAssemblyAttributes` removes the project-file items.
+
 ## Methods
 
 ### <Icon icon="thumbtack" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> RemoveTestAssemblyAttributes

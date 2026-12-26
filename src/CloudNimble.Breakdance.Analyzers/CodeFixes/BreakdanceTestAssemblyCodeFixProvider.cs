@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -110,26 +109,8 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// <returns>
         /// <see langword="true"/> if the file exists and has such an item; otherwise, <see langword="false"/>.
         /// </returns>
-        private static bool HasProjectFileItems(string? projectFilePath)
-        {
-            // RS1035 bans file access in analyzers. This is a code fix, which only the IDE runs, and it reads the project file
-            // only to decide whether to offer the fix.
-#pragma warning disable RS1035 // Do not use APIs banned for analyzers
-            if (projectFilePath is null || !File.Exists(projectFilePath))
-            {
-                return false;
-            }
-
-            try
-            {
-                return TestAssemblyAttributeItems.TryRemove(File.ReadAllText(projectFilePath), out _);
-            }
-            catch (System.Exception exception) when (exception is IOException or System.Xml.XmlException or System.UnauthorizedAccessException)
-            {
-                return false;
-            }
-#pragma warning restore RS1035 // Do not use APIs banned for analyzers
-        }
+        private static bool HasProjectFileItems(string? projectFilePath) =>
+            BreakdanceTestAssemblyFixAllAction.HasItems(projectFilePath!);
 
         /// <summary>
         /// Removes every <c>[BreakdanceTestAssembly]</c> in <paramref name="document"/>.

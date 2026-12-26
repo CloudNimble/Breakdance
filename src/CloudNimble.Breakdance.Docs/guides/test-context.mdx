@@ -60,6 +60,7 @@ The generated code replaces both. Run:
 dotnet breakdance upgrade
 ```
 
-It moves every class off `BreakdanceMSTestBase`, then replaces `Breakdance.Extensions.MSTest2` with `Breakdance.Assemblies`, at
-the same version, in every project file under the solution's folder. Existing calls to `LogAndReturnMessageContentAsync` compile
-unchanged. A reference in an imported file such as `Directory.Build.props` is not changed; replace it there.
+It restores the solution, applies every Breakdance code fix at solution scope, and then replaces
+`Breakdance.Extensions.MSTest2` with `Breakdance.Assemblies`, at the same version, in every project file,
+`Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props` under the solution's folder.
+Existing calls to `LogAndReturnMessageContentAsync` compile unchanged.

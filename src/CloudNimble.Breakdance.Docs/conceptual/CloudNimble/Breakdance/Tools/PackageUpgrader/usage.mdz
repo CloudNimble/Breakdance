@@ -1,5 +1,13 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+`dotnet breakdance upgrade` calls `PackageUpgrader`. The command restores the solution, applies every Breakdance code fix at solution scope, writes each changed file once, and then replaces `Breakdance.Extensions.MSTest2` with `Breakdance.Assemblies` at the same version.
 
-Describe how to use `PackageUpgrader` here.
+```bash
+dotnet breakdance upgrade
+```
 
+`UpgradeAsync` does that work for a solution path and returns an `UpgradeResult`. `TryReplaceLegacyPackage` rewrites one MSBuild file's text. `RemoveTestAssemblyAttributes` removes the `<AssemblyAttribute>` items that add `[BreakdanceTestAssembly]`.
+
+```csharp
+var result = await PackageUpgrader.UpgradeAsync(solutionPath);
+```
+
+A project below C# 14 gets `LangVersion` 14 as part of the code-fix pass. See [BREAK7001](/guides/analyzers#break7001) and [BREAK7002](/guides/analyzers#break7002).

@@ -6,4 +6,6 @@
 - The Workspaces checks cover only the code paths the source reaches, and the analyzer type needs a public
   parameterless constructor.
 - `VerifyGeneratorStopsWhenCancelled` measures time. Run such tests without parallelism and give `allowed` room.
+- `CreateCodeFixTest` runs Fix All on the compiler host and the IDE host. The IDE host gives Fix All only diagnostics an analyzer declares. Set `Hosts` to `CodeFixHost.Compiler` to run the compiler host alone.
+- `CreateCodeFixTest<TCodeFix>` is the overload for a diagnostic the compiler reports. The IDE host does not give Fix All that compiler id.
 - Visual Basic isn't supported.

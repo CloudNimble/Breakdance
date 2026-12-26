@@ -1,5 +1,5 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Considerations
-
-Document considerations for `BreakdanceGenerate` here.
-
+- A run that includes any test besides one generate wrapper leaves the wrappers skipped. `SkipReason` is the skip text.
+- `ProjectPath` throws `InvalidOperationException` when no `.csproj` is found at or below the default SDK output root. Run the test assembly from a build output under its project.
+- The search does not climb above `../../..`, so it cannot land on a project in a parent folder and write baselines there.
+- `TargetFramework` and `Application` are set by the generated registry for the summary line. A test that reads a baseline uses `[BreakdanceBaselineTest]` and its `tfm` parameter.
+- Wrapper tests stamp the `Breakdance.Generate` category so an ordinary run can leave them out.

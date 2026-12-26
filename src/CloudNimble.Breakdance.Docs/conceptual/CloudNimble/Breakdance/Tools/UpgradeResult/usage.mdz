@@ -1,5 +1,16 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+`UpgradeAsync` returns this value.
 
-Describe how to use `UpgradeResult` here.
+| Member | Meaning |
+|---|---|
+| `ChangedCode` | A code fix wrote a source file, a project file, or both |
+| `PackageFiles` | The MSBuild files whose `Breakdance.Extensions.MSTest2` reference was replaced |
 
+`PackageFiles` is empty when no file named that package. `ChangedCode` is false when no code fix wrote a file.
+
+```csharp
+var result = await PackageUpgrader.UpgradeAsync(solutionPath);
+if (result.ChangedCode || result.PackageFiles.Count > 0)
+{
+    Console.WriteLine("The solution was upgraded.");
+}
+```

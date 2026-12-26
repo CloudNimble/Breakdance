@@ -21,6 +21,8 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   The check is `PublicApi_Current_MatchesBaseline`. The generated file is `BreakdancePublicApi.{framework}.g.cs`.
 - **`BREAK1102`.** A class with a `[BreakdanceBaseline]` method that is not `partial` gets an Info diagnostic. The code
   fix adds `partial`, including Fix All.
+- **`CreateCodeFixTest` runs on the compiler host and the IDE host.** The IDE host gives Fix All only diagnostics an
+  analyzer declares. Set `Hosts` to `CodeFixHost.Compiler` to run the compiler host alone.
 - **`BREAK7004` and `BREAK7005`.** A call to `AspNetCoreTestHelpers.GetTestableHttpServer` reports `BREAK7004`. When the
   caller is already `async`, the code fix awaits `GetTestableHttpServerAsync`. When the caller is synchronous,
   `BREAK7005` makes that method `async` and awaits the same method.

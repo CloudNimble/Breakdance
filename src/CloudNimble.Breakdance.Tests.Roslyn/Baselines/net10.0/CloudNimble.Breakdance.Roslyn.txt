@@ -2,6 +2,19 @@
 CloudNimble.Breakdance.Roslyn.dll
 ------------------------------------------------------------
 
+public class CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix> : Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new() where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+{
+
+	public BreakdanceCodeFixTest()
+
+	public CloudNimble.Breakdance.Roslyn.CodeFixHost Hosts { get; set; }
+
+	protected override Microsoft.CodeAnalysis.CodeFixes.FixAllContext CreateFixAllContext(Microsoft.CodeAnalysis.Document document, Microsoft.CodeAnalysis.Text.TextSpan? diagnosticSpan, Microsoft.CodeAnalysis.Project project, Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider codeFixProvider, Microsoft.CodeAnalysis.CodeFixes.FixAllScope scope, string codeActionEquivalenceKey, System.Collections.Generic.IEnumerable<string> diagnosticIds, Microsoft.CodeAnalysis.DiagnosticSeverity minimumSeverity, Microsoft.CodeAnalysis.CodeFixes.FixAllContext.DiagnosticProvider fixAllDiagnosticProvider, System.Threading.CancellationToken cancellationToken)
+
+	protected override System.Threading.Tasks.Task RunImplAsync(System.Threading.CancellationToken cancellationToken)
+
+}
+
 public abstract class CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase : CloudNimble.Breakdance.Assemblies.BreakdanceTestBase
 {
 
@@ -17,7 +30,9 @@ public abstract class CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase : C
 
 	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<TAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateAnalyzerTest<TAnalyzer>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
 
-	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+	public CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<CloudNimble.Breakdance.Roslyn.CompilerDiagnosticCodeFixAnalyzer, TCodeFix> CreateCodeFixTest<TCodeFix>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+
+	public CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix> CreateCodeFixTest<TAnalyzer, TCodeFix>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
 
 	public Microsoft.CodeAnalysis.CSharp.Testing.CSharpSourceGeneratorTest<TGenerator, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateGeneratorTest<TGenerator>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source) where TGenerator : new()
 
@@ -36,6 +51,27 @@ public abstract class CloudNimble.Breakdance.Roslyn.BreakdanceRoslynTestBase : C
 	public void VerifyGeneratorRunsWithoutWorkspaces<TGenerator>([System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null) where TGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
 
 	public void VerifyGeneratorStopsWhenCancelled(Microsoft.CodeAnalysis.IIncrementalGenerator generator, [System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("C#-test")] string source, System.TimeSpan? allowed = null, System.Collections.Generic.IReadOnlyDictionary<string, string> buildProperties = null)
+
+}
+
+[System.FlagsAttribute]
+public enum CloudNimble.Breakdance.Roslyn.CodeFixHost
+{
+
+	Compiler = 1
+
+	Ide = 2
+
+}
+
+public sealed class CloudNimble.Breakdance.Roslyn.CompilerDiagnosticCodeFixAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer
+{
+
+	public CompilerDiagnosticCodeFixAnalyzer()
+
+	public override System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor> SupportedDiagnostics { get; }
+
+	public override void Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext context)
 
 }
 

@@ -1,0 +1,16 @@
+`CodeFixHost` selects which Fix All pass a `BreakdanceCodeFixTest` runs.
+
+| Value | Fix All receives |
+|---|---|
+| `Compiler` | Every diagnostic the code fix lists, including a compiler id |
+| `Ide` | Only diagnostics an analyzer declares in `SupportedDiagnostics` |
+
+The default `Hosts` value is both flags. Set `Hosts` to `CodeFixHost.Compiler` when the test should skip the IDE pass:
+
+```csharp
+var test = CreateCodeFixTest<NamingAnalyzer, NamingFix>(source, fixedSource, expected);
+test.Hosts = CodeFixHost.Compiler;
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+The lightbulb path does not use this enum. Both hosts offer the same code fix for the diagnostic under the caret.

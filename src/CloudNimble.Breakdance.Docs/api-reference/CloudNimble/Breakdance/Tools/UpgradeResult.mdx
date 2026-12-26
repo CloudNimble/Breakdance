@@ -24,6 +24,25 @@ CloudNimble.Breakdance.Tools.UpgradeResult
 
 The files an upgrade changed.
 
+## Usage
+
+`UpgradeAsync` returns this value.
+
+| Member | Meaning |
+|---|---|
+| `ChangedCode` | A code fix wrote a source file, a project file, or both |
+| `PackageFiles` | The MSBuild files whose `Breakdance.Extensions.MSTest2` reference was replaced |
+
+`PackageFiles` is empty when no file named that package. `ChangedCode` is false when no code fix wrote a file.
+
+```csharp
+var result = await PackageUpgrader.UpgradeAsync(solutionPath);
+if (result.ChangedCode || result.PackageFiles.Count > 0)
+{
+    Console.WriteLine("The solution was upgraded.");
+}
+```
+
 ## Constructors
 
 ### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor

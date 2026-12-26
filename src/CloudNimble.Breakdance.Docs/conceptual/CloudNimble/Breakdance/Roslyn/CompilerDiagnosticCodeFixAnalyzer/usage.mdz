@@ -1,0 +1,13 @@
+`CreateCodeFixTest<TCodeFix>` uses this analyzer when the diagnostic comes from the compiler, such as `[Obsolete(DiagnosticId = "BREAK7000")]`. The analyzer reports nothing. The compiler still reports the obsolete id, and the code fix still runs.
+
+```csharp
+var test = CreateCodeFixTest<ManifestFix>(
+    "[{|#0:BreakdanceManifestGenerator|}] public static class Baselines { }",
+    "[BreakdanceBaseline] public static class Baselines { }",
+    new DiagnosticResult("BREAK7000", DiagnosticSeverity.Warning).WithLocation(0));
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+`SupportedDiagnostics` is empty, so the IDE host does not hand the compiler id to Fix All. The code fix for that id needs a `FixAllProvider` that finds the code itself.
+
+The type is public because it is the analyzer argument of that method's return type. A test does not construct it.

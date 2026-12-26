@@ -1,5 +1,9 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+`ResponseSnapshotReplayHandler` answers each request from a snapshot file. It does not call the network.
 
-Describe how to use `ResponseSnapshotReplayHandler` here.
+```csharp
+var handler = new ResponseSnapshotReplayHandler("ResponseSnapshots");
+var client = new HttpClient(handler);
+var response = await client.GetAsync("https://api.example.com/users");
+```
 
+Capture the files first with `ResponseSnapshotCaptureHandler`. See [Response snapshots](/guides/web/snapshots/responses).

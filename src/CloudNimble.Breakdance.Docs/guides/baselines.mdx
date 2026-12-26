@@ -38,7 +38,7 @@ Breakdance fills in the parameters by name, in any order:
 | Parameter | Value |
 |---|---|
 | `string tfm` | The target framework being generated, such as `net10.0` |
-| Any other `string` parameter | The test project's folder |
+| Any other `string` parameter | The test project's folder, found from the test output and no higher than `../../..` |
 
 So `M()`, `M(string projectPath)`, `M(string tfm)` and `M(string projectPath, string tfm)` all work. Any other shape fails the
 build with [BREAK1000](/guides/analyzers#break1000). Methods can be static or instance (with a public parameterless

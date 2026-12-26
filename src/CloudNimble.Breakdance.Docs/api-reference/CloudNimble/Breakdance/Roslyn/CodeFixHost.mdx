@@ -1,0 +1,70 @@
+---
+title: CodeFixHost
+description: "Specifies which Fix All host a `BreakdanceCodeFixTest`2` runs."
+icon: list-ol
+tag: "ENUM"
+keywords: ['CodeFixHost', 'CloudNimble.Breakdance.Roslyn.CodeFixHost', 'CloudNimble.Breakdance.Roslyn', 'enum', 'System.Enum', 'System.IComparable', 'System.ISpanFormattable', 'System.IFormattable', 'System.IConvertible']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Roslyn.dll
+
+**Namespace:** CloudNimble.Breakdance.Roslyn
+
+**Inheritance:** System.Enum
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Roslyn.CodeFixHost
+```
+
+## Summary
+
+Specifies which Fix All host a `BreakdanceCodeFixTest`2` runs.
+
+## Usage
+
+`CodeFixHost` selects which Fix All pass a `BreakdanceCodeFixTest` runs.
+
+| Value | Fix All receives |
+|---|---|
+| `Compiler` | Every diagnostic the code fix lists, including a compiler id |
+| `Ide` | Only diagnostics an analyzer declares in `SupportedDiagnostics` |
+
+The default `Hosts` value is both flags. Set `Hosts` to `CodeFixHost.Compiler` when the test should skip the IDE pass:
+
+```csharp
+var test = CreateCodeFixTest<NamingAnalyzer, NamingFix>(source, fixedSource, expected);
+test.Hosts = CodeFixHost.Compiler;
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+The lightbulb path does not use this enum. Both hosts offer the same code fix for the diagnostic under the caret.
+
+## Remarks
+
+The compiler host gives Fix All every diagnostic the code fix lists, including a compiler id. The IDE host gives Fix All
+only diagnostics an analyzer declares. The lightbulb path is the same on both hosts.
+
+## Considerations
+
+- Visual Studio Fix All asks only analyzers whose `SupportedDiagnostics` contain the id. A compiler id such as `BREAK7000` is absent from that list, so the IDE pass is the one that matches the IDE.
+- The compiler pass is the one Microsoft.CodeAnalysis.Testing runs by default. A Fix All that passes only on that pass can still do nothing in Visual Studio.
+- `Ide` alone is a valid `Hosts` value. The default runs `Compiler` first, then `Ide`.
+
+## Values
+
+| Name | Value | Description |
+|------|-------|-------------|
+| `Compiler` | 1 | Fix All receives compiler diagnostics whose ids a code fix lists. |
+| `Ide` | 2 | Fix All receives only diagnostics declared by an analyzer. |
+
+## Related APIs
+
+- System.IComparable
+- System.ISpanFormattable
+- System.IFormattable
+- System.IConvertible
+

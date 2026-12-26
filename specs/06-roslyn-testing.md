@@ -124,7 +124,7 @@ The generators and `WorkspacesAnalyzer` have no export attribute, which would ra
 
 xUnit1013 and TUnit0014 reject a public method on a test class that is not a test, so the baseline methods there are `internal`; BREAK1100 allows that, because the generated call is in the same assembly.
 
-The existing tests in `Tests.Analyzers` stay there: that project compiles against Roslyn 4.8.0, the version the analyzers ship against, and Breakdance.Roslyn needs 5.0.
+Code-fix tests run in `Tests.Roslyn` on Roslyn 5, the host Visual Studio uses. `Tests.Analyzers` stays on Roslyn 4.8.0, the version the analyzers ship against, for generators, MSBuild evaluation, and the upgrade fixture. The Fix All matrix still in `Tests.Analyzers` is moving onto `CreateCodeFixTest`.
 
 ## 6. Proposed
 
@@ -136,7 +136,7 @@ The existing tests in `Tests.Analyzers` stay there: that project compiles agains
 | Checks that each analyzer, code fix and generator carries its export attribute | #1182, #1183, #1184 | Done: `VerifyExportAttributes` (section 4) |
 | Checks that generated files are marked auto-generated, and that a generator stops promptly when cancelled | #1095, #1098 | Done: `VerifyGeneratedCodeIsMarked`, `VerifyGeneratorStopsWhenCancelled` (section 4) |
 | `VerifyGeneratorCaching` for generators that read additional files | | Done: the `additionalFiles` and `editedAdditionalFiles` parameters (section 4) |
-| An "IDE mode" for `CreateCodeFixTest` that gives Fix All only analyzer diagnostics, as Visual Studio does. Microsoft's Fix All check includes compiler diagnostics, so it passes a Fix All for an `[Obsolete(DiagnosticId = …)]` id that does nothing in the IDE | | Proposed: spec 10, open decision 3 |
+| An "IDE mode" for `CreateCodeFixTest` that gives Fix All only analyzer diagnostics, as Visual Studio does. Microsoft's Fix All check includes compiler diagnostics, so it passes a Fix All for an `[Obsolete(DiagnosticId = …)]` id that does nothing in the IDE | | Built. `BreakdanceCodeFixTest.Hosts` defaults to `CodeFixHost.Compiler` and `CodeFixHost.Ide`. `CodeFixHostTests` in `Tests.Roslyn`: a `BatchFixer` on a compiler id fails the IDE pass, `BREAK7000` passes both, and a custom action that does not return its solution throws `NotSupportedException` |
 
 ## 7. Limits
 

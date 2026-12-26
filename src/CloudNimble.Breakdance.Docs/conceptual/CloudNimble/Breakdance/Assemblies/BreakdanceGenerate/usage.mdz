@@ -1,5 +1,20 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+Generated wrapper tests call `BreakdanceGenerate` to decide whether this process is a generate run. A test you write does not need to call it. Use `dotnet breakdance generate`, or click one `__BreakdanceGenerate_*` wrapper in Test Explorer.
 
-Describe how to use `BreakdanceGenerate` here.
+`IsRequested` is true when any of these is true:
 
+| Signal | Who sets it |
+|---|---|
+| `--breakdance-generate` | Microsoft.Testing.Platform |
+| `BREAKDANCE_GENERATE=true` | VSTest, through the build integration |
+| A single `--filter-uid` whose value contains `__BreakdanceGenerate_` | Test Explorer, when that one wrapper is selected |
+
+`ProjectPath` is the test project folder. The search starts at the test assembly folder and stops at `ProjectDirectoryRelative` (`../../..`), the default SDK output root `bin/<configuration>/<tfm>`. Wrapper tests pass that path to each `[BreakdanceBaseline]` method.
+
+```csharp
+if (BreakdanceGenerate.IsRequested)
+{
+    BreakdanceGenerate.Run("ServiceRegistrationTests.WriteServiceCollection", WriteServiceCollection);
+}
+```
+
+See [Baselines](/guides/baselines) for the generate commands and the wrapper tests.

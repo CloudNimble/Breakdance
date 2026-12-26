@@ -1,0 +1,5 @@
+- One `RunAsync` runs each selected host. A failure on the IDE pass is an `InvalidOperationException` whose message starts with `IDE`.
+- A code fix for a compiler-reported id must not use `WellKnownFixAllProviders.BatchFixer`. The IDE host drops that id, so Fix All changes nothing. Write a `FixAllProvider` that finds the code itself.
+- Neither host applies a custom `CodeActionOperation`. A fix that also edits a project file needs a separate check of that edit.
+- A custom `CodeAction` that does not return its solution from `GetChangedSolutionAsync` throws `NotSupportedException` on the apply path.
+- `Hosts` is a flags value. The default is `CodeFixHost.Compiler | CodeFixHost.Ide`.

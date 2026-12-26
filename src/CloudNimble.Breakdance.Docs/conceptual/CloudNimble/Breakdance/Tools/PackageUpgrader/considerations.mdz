@@ -1,5 +1,6 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Considerations
-
-Document considerations for `PackageUpgrader` here.
-
+- Every MSBuild file is parsed before any file is written. A file that is not well-formed XML stops the upgrade and leaves the files unchanged.
+- Code fixes run while a project can still compile against `BreakdanceMSTestBase`. The package reference is replaced after those edits.
+- The package is renamed in place. The version text stays as written, including an MSBuild property.
+- When the file already references `Breakdance.Assemblies`, the legacy item is removed.
+- Files under `bin` and `obj` are skipped. `Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props` are included.
+- `[BreakdanceTestAssembly]` in a C# file is removed by the code fix. `RemoveTestAssemblyAttributes` removes the project-file items.
