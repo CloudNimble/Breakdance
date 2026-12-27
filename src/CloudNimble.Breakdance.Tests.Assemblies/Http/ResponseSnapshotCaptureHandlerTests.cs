@@ -146,6 +146,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
             (await response.Content.ReadAsStringAsync(TestContext.CancellationToken)).Should().Be("{ \"value\": 1 }");
             var snapshotPath = Path.Combine(_tempPath, "services.odata.org", "People", "top=1.json");
             (await File.ReadAllTextAsync(snapshotPath, TestContext.CancellationToken)).Should().Be("{ \"value\": 1 }");
+            Directory.GetFiles(Path.GetDirectoryName(snapshotPath)).Should().ContainSingle().Which.Should().Be(snapshotPath);
         }
 
         /// <summary>

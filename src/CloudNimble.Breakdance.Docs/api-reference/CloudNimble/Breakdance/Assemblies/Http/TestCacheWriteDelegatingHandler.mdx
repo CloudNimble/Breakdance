@@ -501,7 +501,8 @@ A task object that, when awaited, produces the response from the live endpoint.
 #### Remarks
 
 The snapshot is written to a path built from the request URI and `Accept` header under
-[ResponseSnapshotHandlerBase.ResponseSnapshotsPath](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler#responsesnapshotspath). A locked file is retried with an increasing delay, so
+[ResponseSnapshotHandlerBase.ResponseSnapshotsPath](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheWriteDelegatingHandler#responsesnapshotspath). The content is written to a temporary file and then
+replaces the snapshot, so a reader never sees a partial file. A locked file is retried with an increasing delay, so
 several test assemblies can capture at once. When the inner handler returns [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null), nothing is saved.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="blue">Override</Badge>

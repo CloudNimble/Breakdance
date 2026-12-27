@@ -181,22 +181,24 @@ public class CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandle
 
 	public ResponseSnapshotReplayHandler(string responseSnapshotsPath)
 
+	public int ReadRetryCount { get; set; }
+
 	protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
 
 }
 
-[System.ObsoleteAttribute("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.")]
+[System.ObsoleteAttribute("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.", DiagnosticId = "BREAK7003")]
 public class CloudNimble.Breakdance.Assemblies.Http.TestCacheDelegatingHandlerBase : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
 {
 
 	public TestCacheDelegatingHandlerBase(string responseFilesPath)
 
-	[System.ObsoleteAttribute("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.")]
+	[System.ObsoleteAttribute("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.", DiagnosticId = "BREAK7003")]
 	public string ResponseFilesPath { get; }
 
 }
 
-[System.ObsoleteAttribute("Use ResponseSnapshotReplayHandler instead. This class will be removed in a future major version.")]
+[System.ObsoleteAttribute("Use ResponseSnapshotReplayHandler instead. This class will be removed in a future major version.", DiagnosticId = "BREAK7003")]
 public class CloudNimble.Breakdance.Assemblies.Http.TestCacheReadDelegatingHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler
 {
 
@@ -204,7 +206,7 @@ public class CloudNimble.Breakdance.Assemblies.Http.TestCacheReadDelegatingHandl
 
 }
 
-[System.ObsoleteAttribute("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.")]
+[System.ObsoleteAttribute("Use ResponseSnapshotCaptureHandler instead. This class will be removed in a future major version.", DiagnosticId = "BREAK7003")]
 public class CloudNimble.Breakdance.Assemblies.Http.TestCacheWriteDelegatingHandler : CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler
 {
 
