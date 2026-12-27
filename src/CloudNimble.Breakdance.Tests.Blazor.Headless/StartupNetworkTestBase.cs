@@ -117,6 +117,8 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
         /// </exception>
         protected async Task<IReadOnlyList<string>> ReadStartupNetworkAsync()
         {
+            await WaitForStartupNetworkAsync();
+
             IReadOnlyList<string> last = [];
             var quiet = 0;
             for (var round = 0; round < MaxRounds; round++)
@@ -169,6 +171,16 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
                 $"Missing:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}{Environment.NewLine}" +
                 $"Unexpected:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", unexpected)}");
         }
+
+        /// <summary>
+        /// Asynchronously waits until this render mode has requested every startup file it is going to request.
+        /// </summary>
+        /// <returns>A task that completes when the startup requests can be recorded.</returns>
+        /// <remarks>
+        /// Server and WebAssembly are done once the page is interactive. Auto downloads WebAssembly in the background after
+        /// the Server circuit opens, and a quiet network log can land in the gap before that download starts.
+        /// </remarks>
+        protected virtual Task WaitForStartupNetworkAsync() => Task.CompletedTask;
 
         /// <summary>
         /// Asynchronously starts the app, writes the files it requested to the baseline, and stops the app.

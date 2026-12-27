@@ -115,6 +115,16 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
 
         #endregion
 
+        #region Protected Methods
+
+        /// <summary>
+        /// Waits until the cold visit has finished the background WebAssembly download.
+        /// </summary>
+        /// <returns>A task that completes when that download has finished.</returns>
+        protected override Task WaitForStartupNetworkAsync() => WaitForWebAssemblyReadyAsync();
+
+        #endregion
+
     }
 
 }

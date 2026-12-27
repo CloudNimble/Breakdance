@@ -187,7 +187,12 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         /// Tests that the <see cref="ResponseSnapshotCaptureHandler"/> waits for a locked snapshot file and writes it once the
         /// lock is released.
         /// </summary>
+        /// <remarks>
+        /// Windows refuses to replace a file another handle opened with <see cref="FileShare.None"/>. Unix lets the replace
+        /// succeed while that handle is open, so this lock is a Windows sharing violation.
+        /// </remarks>
         [TestMethod]
+        [OSCondition(OperatingSystems.Windows)]
         public async Task ResponseSnapshotCaptureHandler_SendAsync_FileLocked_RetriesUntilReleased()
         {
             var handler = new ResponseSnapshotCaptureHandler(CreateTempPath())
@@ -216,7 +221,12 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         /// <summary>
         /// Tests that the <see cref="ResponseSnapshotCaptureHandler"/> stops retrying a snapshot file that stays locked.
         /// </summary>
+        /// <remarks>
+        /// Windows refuses to replace a file another handle opened with <see cref="FileShare.None"/>. Unix lets the replace
+        /// succeed while that handle is open, so this lock is a Windows sharing violation.
+        /// </remarks>
         [TestMethod]
+        [OSCondition(OperatingSystems.Windows)]
         public async Task ResponseSnapshotCaptureHandler_SendAsync_FileStaysLocked_ThrowsAfterRetries()
         {
             var handler = new ResponseSnapshotCaptureHandler(CreateTempPath())
