@@ -73,8 +73,8 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
 
             if (rewriter.IntroducedTask && !TaskIsInScope(model))
             {
-                var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("System.Threading.Tasks")).NormalizeWhitespace();
-                rewritten = rewritten.AddUsings(directive.WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed));
+                var directive = CodeFixLineEndings.Normalize(SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("System.Threading.Tasks")), rewritten);
+                rewritten = rewritten.AddUsings(directive.WithTrailingTrivia(CodeFixLineEndings.Trivia(rewritten)));
             }
 
             return document.WithSyntaxRoot(rewritten);

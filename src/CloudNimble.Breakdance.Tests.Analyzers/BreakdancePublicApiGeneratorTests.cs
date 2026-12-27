@@ -15,7 +15,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
     /// matching and a changed baseline.
     /// </summary>
     [TestClass]
-    [DoNotParallelize]
     public class BreakdancePublicApiGeneratorTests
     {
 

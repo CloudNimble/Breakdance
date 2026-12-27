@@ -26,7 +26,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
     /// in memory and in real builds.
     /// </summary>
     [TestClass]
-    [DoNotParallelize]
     public class BreakdanceTestAssemblyCodeFixProviderTests
     {
 

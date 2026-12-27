@@ -127,6 +127,51 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         }
 
         [TestMethod]
+        public void EnsureGenerateIdentity_WhenTheGeneratedRegistryIsLoaded_SetsTheApplicationAndTargetFramework()
+        {
+            var previousApplication = BreakdanceGenerate.Application;
+            var previousTargetFramework = BreakdanceGenerate.TargetFramework;
+            try
+            {
+                BreakdanceGenerate.Application = null;
+                BreakdanceGenerate.TargetFramework = null;
+
+                BreakdanceGenerate.EnsureGenerateIdentity();
+
+                var assemblyName = typeof(BreakdanceGenerateTests).Assembly.GetName().Name;
+                BreakdanceGenerate.TargetFramework.Should().NotBeNullOrWhiteSpace();
+                BreakdanceGenerate.Application.Should().Be($"{assemblyName} ({BreakdanceGenerate.TargetFramework})");
+            }
+            finally
+            {
+                BreakdanceGenerate.Application = previousApplication;
+                BreakdanceGenerate.TargetFramework = previousTargetFramework;
+            }
+        }
+
+        [TestMethod]
+        public void EnsureGenerateIdentity_WhenTheApplicationIsAlreadySet_LeavesItUnchanged()
+        {
+            var previousApplication = BreakdanceGenerate.Application;
+            var previousTargetFramework = BreakdanceGenerate.TargetFramework;
+            try
+            {
+                BreakdanceGenerate.Application = "Already.Set (net10.0)";
+                BreakdanceGenerate.TargetFramework = "net10.0";
+
+                BreakdanceGenerate.EnsureGenerateIdentity();
+
+                BreakdanceGenerate.Application.Should().Be("Already.Set (net10.0)");
+                BreakdanceGenerate.TargetFramework.Should().Be("net10.0");
+            }
+            finally
+            {
+                BreakdanceGenerate.Application = previousApplication;
+                BreakdanceGenerate.TargetFramework = previousTargetFramework;
+            }
+        }
+
+        [TestMethod]
         public void Run_WritesOkAndInvokesTheAction()
         {
             var called = false;

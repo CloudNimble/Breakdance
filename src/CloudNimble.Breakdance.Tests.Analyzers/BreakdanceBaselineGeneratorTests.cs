@@ -11,7 +11,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
     /// <c>--breakdance-generate</c>, to verify which generators run where.
     /// </summary>
     [TestClass]
-    [DoNotParallelize]
     public class BreakdanceBaselineGeneratorTests
     {
 
@@ -526,8 +525,15 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             }
 
             File.ReadAllText(Path.Combine(_testProject.Directory, "lifecycle.txt")).Should().Be("ok");
-            File.Exists(Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath("net10.0", "marker.txt")))
-                .Should().BeFalse("ordinary tests must not run during generate");
+            var marker = Path.Combine(_testProject.Directory, BreakdanceTestProject.OutputPath("net10.0", "marker.txt"));
+            if (testingPlatform)
+            {
+                File.Exists(marker).Should().BeFalse("Microsoft.Testing.Platform generate runs the wrappers and then exits");
+            }
+            else
+            {
+                File.Exists(marker).Should().BeTrue("a VSTest generate run writes baselines and then runs the project's tests");
+            }
         }
 
         [TestMethod]

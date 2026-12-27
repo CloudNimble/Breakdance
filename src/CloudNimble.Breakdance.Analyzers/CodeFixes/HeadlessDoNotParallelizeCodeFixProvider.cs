@@ -81,13 +81,22 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
             var unit = (CompilationUnitSyntax)(await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
             var attribute = SyntaxFactory.Attribute(SyntaxFactory.IdentifierName(AttributeName));
             var list = SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(attribute));
-            var updated = declaration.AddAttributeLists(list.WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed));
+            var current = declaration;
+            var next = current.Modifiers.Count > 0 ? current.Modifiers[0] : current.Keyword;
+            if (next.LeadingTrivia.Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)))
+            {
+                current = current.ReplaceToken(
+                    next,
+                    next.WithLeadingTrivia(next.LeadingTrivia.SkipWhile(trivia =>
+                        trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia))));
+            }
+
+            var updated = current.AddAttributeLists(list.WithTrailingTrivia(CodeFixLineEndings.Trivia(unit)));
             unit = unit.ReplaceNode(declaration, updated)!;
             if (!unit.Usings.Any(directive => directive.Name?.ToString() == MsTestNamespace))
             {
-                var lineEnding = unit.Usings.LastOrDefault()?.GetTrailingTrivia()
-                    ?? SyntaxFactory.TriviaList(SyntaxFactory.ElasticCarriageReturnLineFeed);
-                var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(MsTestNamespace)).NormalizeWhitespace();
+                var lineEnding = unit.Usings.LastOrDefault()?.GetTrailingTrivia() ?? CodeFixLineEndings.Trivia(unit);
+                var directive = CodeFixLineEndings.Normalize(SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(MsTestNamespace)), unit);
                 unit = unit.AddUsings(directive.WithTrailingTrivia(lineEnding));
             }
 

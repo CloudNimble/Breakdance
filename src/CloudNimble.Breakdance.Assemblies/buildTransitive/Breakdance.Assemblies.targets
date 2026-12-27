@@ -50,9 +50,16 @@
     <None Update="Baselines\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- MSTest, NUnit, and xUnit set IsTestingPlatformApplication in their package targets, which load after a project
+       file that imports these targets itself. The runner properties those projects already set are enough to tell
+       Microsoft.Testing.Platform from VSTest at evaluation time. -->
+  <PropertyGroup>
+    <_BreakdanceTestingPlatform Condition="'$(IsTestingPlatformApplication)' == 'true' or '$(EnableMSTestRunner)' == 'true' or '$(EnableNUnitRunner)' == 'true' or '$(UseMicrosoftTestingPlatformRunner)' == 'true'">true</_BreakdanceTestingPlatform>
+  </PropertyGroup>
+
   <!-- Microsoft.Testing.Platform: the project's entry point is untouched. The extension is always registered and acts
        only when the command line carries the generate argument. -->
-  <ItemGroup Condition="'$(IsTestingPlatformApplication)' == 'true'">
+  <ItemGroup Condition="'$(_BreakdanceTestingPlatform)' == 'true'">
     <TestingPlatformBuilderHook Include="B2EAD3A0-0C4B-4E8E-9F51-5B1D2C7A9E10">
       <DisplayName>Breakdance</DisplayName>
       <TypeFullName>CloudNimble.Breakdance.Assemblies.BreakdanceForMtp</TypeFullName>
@@ -62,12 +69,13 @@
   <!-- Wrapper tests are named __BreakdanceGenerate_*. Ordinary runs exclude them so they are not skipped-counts.
        A generate run selects only those tests. VSTestTestCaseFilter and TestingPlatformCommandLineArguments are
        evaluation-time: MTP-mode dotnet test ignores a value set in a target. -->
-  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(BreakdanceGenerate)' != 'true'">
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(_BreakdanceTestingPlatform)' != 'true' and '$(BreakdanceGenerate)' != 'true'">
     <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' == ''">FullyQualifiedName!~__BreakdanceGenerate_</VSTestTestCaseFilter>
     <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' != '' and !$(VSTestTestCaseFilter.Contains('__BreakdanceGenerate_'))">$(VSTestTestCaseFilter)&amp;FullyQualifiedName!~__BreakdanceGenerate_</VSTestTestCaseFilter>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(BreakdanceGenerate)' == 'true'">
-    <VSTestTestCaseFilter>FullyQualifiedName~__BreakdanceGenerate_</VSTestTestCaseFilter>
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true' and '$(_BreakdanceTestingPlatform)' != 'true' and '$(BreakdanceGenerate)' == 'true'">
+    <!-- VSTest generate writes baselines from the wrapper tests, then runs the project's other tests. -->
+    <VSTestTestCaseFilter></VSTestTestCaseFilter>
   </PropertyGroup>
 
   <!-- dotnet test -p:BreakdanceGenerate=true on Microsoft.Testing.Platform. Exit code 8 is "zero tests ran", which is
@@ -76,7 +84,7 @@
        Each host rejects the others' filter options (exit 5). Item lists cannot appear in an evaluation-time property
        Condition, so the filters key off properties the test SDKs set: EnableMSTestRunner (MSTest filter) and
        EnableTUnitSourceGeneration (TUnit treenode-filter and reflection; empty when TUnit is not referenced). -->
-  <PropertyGroup Condition="'$(IsTestingPlatformApplication)' == 'true' and '$(BreakdanceGenerate)' == 'true'">
+  <PropertyGroup Condition="'$(_BreakdanceTestingPlatform)' == 'true' and '$(BreakdanceGenerate)' == 'true'">
     <TestingPlatformCommandLineArguments Condition="!$(TestingPlatformCommandLineArguments.Contains('--ignore-exit-code'))">$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
     <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --breakdance-generate</TestingPlatformCommandLineArguments>
     <TestingPlatformCommandLineArguments Condition="'$(EnableMSTestRunner)' == 'true'">$(TestingPlatformCommandLineArguments) --filter FullyQualifiedName~__BreakdanceGenerate_</TestingPlatformCommandLineArguments>
@@ -136,7 +144,7 @@
        VSTest builds the project inside its own target, after this one, so this target calls VSTest's BuildProject first:
        otherwise a project that was never built has no test application to run, and a changed one runs its old build.
        MSBuild runs a target once per project, so VSTest's own call to BuildProject is then skipped.
-       Wrapper tests do not need the VSTest entry point: the filter selects them and BREAKDANCE_GENERATE tells them to run. -->
+       Wrapper tests do not need the VSTest entry point: BREAKDANCE_GENERATE tells them to run, and the project's other tests run too. -->
   <Target Name="BreakdanceGenerateBaselines" BeforeTargets="VSTest" DependsOnTargets="BreakdanceResolveEnabled"
           Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true' and '$(TargetFramework)' != ''">
     <ItemGroup>
@@ -149,7 +157,7 @@
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(_BreakdanceGenerateRequested)' == 'true'">
-      <VSTestTestCaseFilter>FullyQualifiedName~__BreakdanceGenerate_</VSTestTestCaseFilter>
+      <VSTestTestCaseFilter></VSTestTestCaseFilter>
     </PropertyGroup>
 
     <BreakdanceSetEnvironmentVariable Condition="'$(_BreakdanceGenerateRequested)' == 'true'" Name="BREAKDANCE_GENERATE" Value="true" />

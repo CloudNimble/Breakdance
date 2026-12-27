@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -148,6 +150,7 @@ namespace CloudNimble.Breakdance.Assemblies
                     return;
                 }
 
+                EnsureGenerateIdentity();
                 var application = Application;
                 if (string.IsNullOrWhiteSpace(application))
                 {
@@ -218,6 +221,35 @@ namespace CloudNimble.Breakdance.Assemblies
         #endregion
 
         #region Internal Methods
+
+        /// <summary>
+        /// Sets <see cref="Application"/> and <see cref="TargetFramework"/> from the generated registry when a wrapper runs
+        /// before that registry has been loaded.
+        /// </summary>
+        /// <remarks>
+        /// The registry's static constructor writes both values. A wrapper test can run without loading the registry, and
+        /// VSTest's entry assembly is the test host, so the summary would otherwise name the host and omit the target framework.
+        /// Values that are already set are left unchanged.
+        /// </remarks>
+        internal static void EnsureGenerateIdentity()
+        {
+            if (!string.IsNullOrWhiteSpace(Application) && !string.IsNullOrWhiteSpace(TargetFramework))
+            {
+                return;
+            }
+
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var baselines = assembly.GetType("CloudNimble.Breakdance.Assemblies.BreakdanceBaselines");
+                if (baselines is null)
+                {
+                    continue;
+                }
+
+                RuntimeHelpers.RunClassConstructor(baselines.TypeHandle);
+                return;
+            }
+        }
 
         /// <summary>
         /// Walks from <paramref name="start"/> toward the root and returns the first directory that contains a
@@ -321,6 +353,7 @@ namespace CloudNimble.Breakdance.Assemblies
         private static void RunCore()
         {
             Interlocked.Exchange(ref _ran, 1);
+            EnsureGenerateIdentity();
             if (Interlocked.Exchange(ref _started, 1) != 0)
             {
                 return;

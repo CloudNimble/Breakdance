@@ -283,22 +283,14 @@ namespace CloudNimble.Breakdance.Azurite
         /// Starts capturing standard output and standard error without occupying thread pool threads.
         /// </summary>
         /// <remarks>
-        /// Before .NET 11, reading a redirected stream asynchronously parks a thread pool thread in a blocking read for
-        /// as long as the process lives. A parallel test run with a few dozen instances starves the pool that way, and
-        /// the line announcing that Azurite is ready is then never delivered. Dedicated threads avoid that.
-        /// .NET 11 reads redirected streams with real asynchronous I/O, so the built-in events are used there.
+        /// The built-in output events are raised on the thread pool. A parallel Visual Studio run fills that pool with
+        /// blocked work, and the line announcing that Azurite is ready is then not delivered before the startup timeout.
+        /// Dedicated threads read the streams without waiting for a pool thread, on every target framework.
         /// </remarks>
         private void BeginReadingOutput()
         {
-#if NET11_0_OR_GREATER
-            _process.OutputDataReceived += (_, e) => HandleLine(e.Data, isError: false);
-            _process.ErrorDataReceived += (_, e) => HandleLine(e.Data, isError: true);
-            _process.BeginOutputReadLine();
-            _process.BeginErrorReadLine();
-#else
             StartReaderThread(_process.StandardOutput, isError: false);
             StartReaderThread(_process.StandardError, isError: true);
-#endif
         }
 
         /// <summary>
@@ -363,7 +355,6 @@ namespace CloudNimble.Breakdance.Azurite
             }
         }
 
-#if !NET11_0_OR_GREATER
         /// <summary>
         /// Reads a redirected stream line by line on a dedicated background thread until it closes.
         /// </summary>
@@ -397,7 +388,6 @@ namespace CloudNimble.Breakdance.Azurite
 
             thread.Start();
         }
-#endif
 
         #endregion
 

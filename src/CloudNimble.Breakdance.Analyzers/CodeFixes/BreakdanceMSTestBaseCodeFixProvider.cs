@@ -124,6 +124,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
                     continue;
                 }
 
+                var documentRoot = root;
                 var baseTypes = root.DescendantNodes().OfType<TypeSyntax>()
                     .Where(type => type.Parent is SimpleBaseTypeSyntax && bases.Contains((current.Id, type.Span)))
                     .ToList();
@@ -165,8 +166,8 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
 
                 if (baseTypes.Count > 0 && !root.Usings.Any(directive => directive.Name?.ToString() == BreakdanceNames.AssembliesNamespace))
                 {
-                    var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(BreakdanceNames.AssembliesNamespace)).NormalizeWhitespace();
-                    var trailing = root.Usings.LastOrDefault() is { } previous ? previous.GetTrailingTrivia() : LineEnding(root);
+                    var directive = CodeFixLineEndings.Normalize(SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(BreakdanceNames.AssembliesNamespace)), documentRoot);
+                    var trailing = root.Usings.LastOrDefault() is { } previous ? previous.GetTrailingTrivia() : CodeFixLineEndings.Trivia(documentRoot);
                     directive = directive.WithTrailingTrivia(trailing);
                     root = root.AddUsings(directive);
                 }
@@ -207,21 +208,6 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
                 .Any(invocation => invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
 
             return !isAssigned && !isInNameof;
-        }
-
-        /// <summary>
-        /// The line ending already used in <paramref name="root"/>, so a using added to a file that no longer has one stays on its own line.
-        /// </summary>
-        /// <param name="root">The file.</param>
-        /// <returns>
-        /// One end-of-line trivia matching the file, or a carriage return and line feed when the file has none.
-        /// </returns>
-        private static SyntaxTriviaList LineEnding(SyntaxNode root)
-        {
-            var existing = root.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
-            var text = existing.RawKind == 0 ? "\r\n" : existing.ToString();
-
-            return SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(text));
         }
 
         #endregion

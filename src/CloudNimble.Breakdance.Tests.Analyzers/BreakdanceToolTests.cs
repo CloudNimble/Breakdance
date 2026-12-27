@@ -276,7 +276,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     <Compile Remove="{PlainProjectName}/**" />
                     <None Remove="{PlainProjectName}/**" />
                     {testPackages}
-                    {BreakdanceTestProject.TestingPlatformReference}
+                    {(useTestingPlatform ? string.Empty : BreakdanceTestProject.TestingPlatformReference)}
                     """);
                 projects += """<Project Path="Consumer.csproj" />""";
             }

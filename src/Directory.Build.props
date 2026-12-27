@@ -105,7 +105,6 @@
 	</PropertyGroup>
 
 	<ItemGroup Condition=" $(IsTestProject) != 'true' and $(IsSampleProject) != 'true' ">
-		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.*" PrivateAssets="All" />
 		<InternalsVisibleTo Include="$(AssemblyName.Replace('Breakdance', 'Breakdance.Tests')), $(StrongNamePublicKey)" />
 	</ItemGroup>
 

@@ -110,16 +110,16 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
-        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", true)]
-        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" />""", false)]
-        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", false)]
-        public void BreakdanceCollectPublicApiReferences_DefinesTheTUnitSymbolOnlyForMarkedReferencesInTUnitProjects(string itemXml, bool expected)
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", "DEBUG;BREAKDANCE_TUNIT;BREAKDANCE_PUBLICAPI_TUNIT")]
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" BreakdancePublicApi="Assembly" />""", "DEBUG")]
+        [DataRow("""<ReferencePath Include="C:\Refs\Marked.dll" /><ReferencePath Include="C:\Refs\TUnit.Core.dll" />""", "DEBUG;BREAKDANCE_TUNIT")]
+        public void BreakdanceCollectPublicApiReferences_DefinesTheTUnitSymbolsForTUnitProjects(string itemXml, string expected)
         {
             var project = LoadProject("<DefineConstants>DEBUG</DefineConstants>", itemXml);
 
             project.Build("BreakdanceCollectPublicApiReferences", null).Should().BeTrue();
 
-            project.GetPropertyValue("DefineConstants").Should().Be(expected ? "DEBUG;BREAKDANCE_PUBLICAPI_TUNIT" : "DEBUG");
+            project.GetPropertyValue("DefineConstants").Should().Be(expected);
         }
 
         [TestMethod]
@@ -263,7 +263,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             project.GetPropertyValue("_BreakdanceGenerateRequested").Should().Be(expected ? "true" : string.Empty);
             if (expected)
             {
-                project.GetPropertyValue("VSTestTestCaseFilter").Should().Be("FullyQualifiedName~__BreakdanceGenerate_");
+                project.GetPropertyValue("VSTestTestCaseFilter").Should().BeEmpty("a VSTest generate run writes baselines and then runs the project's tests");
             }
 
             logger.Warnings.Should().BeEmpty("wrapper tests do not need the VSTest entry point");
@@ -278,11 +278,11 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         [TestMethod]
-        public void BuildTransitiveTargets_VSTest_SelectsOnlyGenerateWrappersWhenGenerating()
+        public void BuildTransitiveTargets_VSTest_RunsEveryTestWhenGenerating()
         {
             var project = LoadProject("<IsTestProject>true</IsTestProject><BreakdanceGenerate>true</BreakdanceGenerate>");
 
-            project.GetPropertyValue("VSTestTestCaseFilter").Should().Be("FullyQualifiedName~__BreakdanceGenerate_");
+            project.GetPropertyValue("VSTestTestCaseFilter").Should().BeEmpty("a VSTest generate run writes baselines and then runs the project's tests");
         }
 
         [TestMethod]
@@ -316,6 +316,18 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             arguments.Should().Contain("--filter FullyQualifiedName~__BreakdanceGenerate_");
             arguments.Should().NotContain("--treenode-filter");
+        }
+
+        [TestMethod]
+        public void BuildTransitiveTargets_TestingPlatform_AddsTheMSTestFilterBeforeIsTestingPlatformApplicationIsSet()
+        {
+            var project = LoadProject(
+                "<BreakdanceGenerate>true</BreakdanceGenerate><EnableMSTestRunner>true</EnableMSTestRunner>");
+
+            var arguments = project.GetPropertyValue("TestingPlatformCommandLineArguments");
+
+            arguments.Should().Contain("--breakdance-generate")
+                .And.Contain("--filter FullyQualifiedName~__BreakdanceGenerate_");
         }
 
         #endregion

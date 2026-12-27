@@ -619,6 +619,7 @@ A task that completes when Azurite is ready to accept connections.
 #### Remarks
 
 Calling it on a running instance does nothing. If startup fails, the process is stopped and its captured output is kept for diagnostics.
+At most four instances in the process start at the same time, so a parallel run does not delay Azurite past [AzuriteConfiguration.StartupTimeoutSeconds](/api-reference/CloudNimble/Breakdance/Azurite/AzuriteConfiguration#startuptimeoutseconds).
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> StopAsync
 

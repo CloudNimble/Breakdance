@@ -27,7 +27,7 @@ namespace CloudNimble.Breakdance.Tests.Assemblies
         {
             var definitions = PublicApiHelpers.GenerateTypeDefinitionsForAssembly("CloudNimble.Breakdance.Assemblies.dll");
             definitions.Should().NotBeNullOrEmpty();
-            definitions.Should().HaveCount(31);
+            definitions.Should().HaveCount(30);
         }
 
         [TestMethod]

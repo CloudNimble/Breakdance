@@ -235,8 +235,10 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
                 public class {{name}} : CloudNimble.Breakdance.AspNetCore.Headless.AspNetCoreHeadlessBreakdanceTestBase
                 {
                 [TestInitialize]
-                public global::System.Threading.Tasks.Task SetupAsync() => TestSetupAsync();[TestCleanup]
-                public global::System.Threading.Tasks.Task TearDownAsync() => TestTearDownAsync();    [TestMethod] public void T() { }
+                public global::System.Threading.Tasks.Task SetupAsync() => TestSetupAsync();
+                [TestCleanup]
+                public global::System.Threading.Tasks.Task TearDownAsync() => TestTearDownAsync();
+                    [TestMethod] public void T() { }
                 }
                 """;
         }
