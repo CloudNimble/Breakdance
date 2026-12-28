@@ -21,6 +21,10 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   The check is `PublicApi_Current_MatchesBaseline`. The generated file is `BreakdancePublicApi.{framework}.g.cs`.
 - **`BREAK1102`.** A class with a `[BreakdanceBaseline]` method that is not `partial` gets an Info diagnostic. The code
   fix adds `partial`, including Fix All.
+- **`BREAK5400` and `BREAK5401`.** A class derived from `BreakdanceTestBase` that declares MSTest's `TestContext`
+  property gets `BREAK5400`. The code fix removes the property and rewrites its reads to `CurrentTestContext`.
+  `TestContext.Member` that binds to MSTest's type gets `BREAK5401`. The code fix changes the receiver to
+  `CurrentTestContext`.
 - **`CreateCodeFixTest` runs on the compiler host and the IDE host.** The IDE host gives Fix All only diagnostics an
   analyzer declares. Set `Hosts` to `CodeFixHost.Compiler` to run the compiler host alone.
 - **`BREAK7004` and `BREAK7005`.** A call to `AspNetCoreTestHelpers.GetTestableHttpServer` reports `BREAK7004`. When the
@@ -41,6 +45,18 @@ features, then fixed bugs. A release without an entry for one of these has nothi
   fix at solution scope. A file compiled for more than one target framework is written once. Replacing
   Breakdance.Extensions.MSTest2 still happens after the edits that move code off that package. A project below C# 14
   gets `LangVersion` 14.
+- **The packed tool includes the assemblies upgrade loads.** `Microsoft.Build.Locator`, the Roslyn workspace
+  assemblies, and the cryptography assemblies ship with the tool, so `dotnet breakdance upgrade` can load them.
+- **Response snapshot capture writes a temporary file, then replaces the snapshot.** A reader never sees a partial
+  file. Replay retries a locked snapshot read.
+- **Azurite reads its output on dedicated threads.** At most four Azurite processes start at a time.
+- **Code fixes apply with Fix All.** Each Breakdance code fix runs at document, project, and solution scope.
+- **Code fixes keep the file's existing line endings.**
+- **A generate wrapper loads the baseline registry when it runs first.** The generate summary then names the test
+  assembly and target framework.
+- **`EnableMSTestRunner`, `EnableNUnitRunner`, and `UseMicrosoftTestingPlatformRunner` count as Microsoft.Testing.Platform**
+  when package targets have not set `IsTestingPlatformApplication` yet.
+- **A VSTest generate run writes baselines, then runs the project's other tests.**
 
 ## 10.0.0
 
