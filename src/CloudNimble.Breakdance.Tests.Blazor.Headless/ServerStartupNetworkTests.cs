@@ -11,7 +11,7 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
     /// </summary>
     [TestClass]
     [DoNotParallelize]
-    public class ServerStartupNetworkTests : StartupNetworkTestBase
+    public partial class ServerStartupNetworkTests : StartupNetworkTestBase
     {
 
         #region Properties

@@ -54,7 +54,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />    </ItemGroup>
+        <ProjectReference Include="..\CloudNimble.Breakdance.Analyzers\Breakdance.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
         <PackageReference Include="System.Net.Http" Version="[4.*, 12.0.0)" />

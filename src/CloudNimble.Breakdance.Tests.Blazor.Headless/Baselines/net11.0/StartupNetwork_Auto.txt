@@ -82,7 +82,6 @@ GET /_framework/System.IO.FileSystem.DriveInfo.wasm 200
 GET /_framework/System.IO.FileSystem.Primitives.wasm 200
 GET /_framework/System.IO.FileSystem.Watcher.wasm 200
 GET /_framework/System.IO.FileSystem.wasm 200
-GET /_framework/System.IO.Hashing.wasm 200
 GET /_framework/System.IO.IsolatedStorage.wasm 200
 GET /_framework/System.IO.MemoryMappedFiles.wasm 200
 GET /_framework/System.IO.Pipelines.wasm 200

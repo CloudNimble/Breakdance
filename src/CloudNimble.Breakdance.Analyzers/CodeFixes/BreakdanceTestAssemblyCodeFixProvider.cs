@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -66,11 +65,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        /// <remarks>
-        /// A project adds the attribute once, so there is nothing to fix all of; <c>dotnet breakdance upgrade</c> removes the
-        /// project file items from a whole solution.
-        /// </remarks>
-        public override FixAllProvider? GetFixAllProvider() => null;
+        public override FixAllProvider GetFixAllProvider() => BreakdanceTestAssemblyFixAllProvider.Instance;
 
         /// <inheritdoc />
         public override async Task RegisterCodeFixesAsync(CodeFixContext context)
@@ -114,25 +109,61 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// <returns>
         /// <see langword="true"/> if the file exists and has such an item; otherwise, <see langword="false"/>.
         /// </returns>
-        private static bool HasProjectFileItems(string? projectFilePath)
+        private static bool HasProjectFileItems(string? projectFilePath) =>
+            BreakdanceTestAssemblyFixAllAction.HasItems(projectFilePath!);
+
+        /// <summary>
+        /// Removes every <c>[BreakdanceTestAssembly]</c> in <paramref name="document"/>.
+        /// </summary>
+        /// <param name="document">The document.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>The changed solution.</returns>
+        internal static async Task<Solution> RemoveAllAsync(Document document, CancellationToken cancellationToken)
         {
-            // RS1035 bans file access in analyzers. This is a code fix, which only the IDE runs, and it reads the project file
-            // only to decide whether to offer the fix.
-#pragma warning disable RS1035 // Do not use APIs banned for analyzers
-            if (projectFilePath is null || !File.Exists(projectFilePath))
+            var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+            var attributeType = model?.Compilation.GetTypeByMetadataName(TestAssemblyAttributeItems.AttributeTypeName);
+            if (root is null || model is null || attributeType is null)
             {
-                return false;
+                return document.Project.Solution;
             }
 
-            try
+            var attributes = root.DescendantNodes().OfType<AttributeSyntax>()
+                .Where(attribute => SymbolEqualityComparer.Default.Equals(
+                    model.GetSymbolInfo(attribute, cancellationToken).Symbol?.ContainingType,
+                    attributeType))
+                .ToList();
+            if (attributes.Count == 0)
             {
-                return TestAssemblyAttributeItems.TryRemove(File.ReadAllText(projectFilePath), out _);
+                return document.Project.Solution;
             }
-            catch (System.Exception exception) when (exception is IOException or System.Xml.XmlException or System.UnauthorizedAccessException)
+
+            var removed = new List<SyntaxNode>();
+            foreach (var list in attributes.Select(attribute => (AttributeListSyntax)attribute.Parent!).Distinct())
             {
-                return false;
+                if (list.Attributes.All(attributes.Contains))
+                {
+                    removed.Add(list);
+                }
+                else
+                {
+                    removed.AddRange(list.Attributes.Where(attributes.Contains));
+                }
             }
-#pragma warning restore RS1035 // Do not use APIs banned for analyzers
+
+            var attributeSpans = attributes.Select(attribute => attribute.Span).ToList();
+            var remaining = root.DescendantNodes().OfType<SimpleNameSyntax>()
+                .Where(name => name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is null
+                    && !attributeSpans.Any(span => span.Contains(name.Span)))
+                .ToList();
+            var deadUsings = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+                .Where(directive => directive.Alias is null
+                    && model.GetSymbolInfo(directive.Name!, cancellationToken).Symbol is INamespaceSymbol imported
+                    && imported.ToDisplayString() == BreakdanceNames.AssembliesNamespace
+                    && !remaining.Any(name => IsFromNamespace(model.GetSymbolInfo(name, cancellationToken), imported)))
+                .ToList();
+            root = root.RemoveNodes(removed.Concat(deadUsings), SyntaxRemoveOptions.KeepNoTrivia)!;
+            return document.WithSyntaxRoot(root).Project.Solution;
         }
 
         /// <summary>

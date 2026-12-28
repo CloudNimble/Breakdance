@@ -52,7 +52,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         #region Public Methods
 
         /// <inheritdoc />
-        public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+        public override FixAllProvider GetFixAllProvider() => BreakdanceManifestGeneratorFixAllProvider.Instance;
 
         /// <inheritdoc />
         public override async Task RegisterCodeFixesAsync(CodeFixContext context)
@@ -81,6 +81,20 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
 
         #endregion
 
+        #region Internal Methods
+
+        /// <summary>
+        /// Creates the simplifiable full name of <c>BreakdanceBaselineAttribute</c> that replaces an attribute's name.
+        /// </summary>
+        /// <param name="name">The attribute's name.</param>
+        /// <returns>
+        /// The new name, with the old name's trivia.
+        /// </returns>
+        internal static NameSyntax CreateReplacement(NameSyntax name) =>
+            BaselineAttributeName.WithTriviaFrom(name).WithAdditionalAnnotations(Simplifier.Annotation);
+
+        #endregion
+
         #region Private Methods
 
         /// <summary>
@@ -95,8 +109,8 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         private static async Task<Document> ReplaceAsync(Document document, NameSyntax name, CancellationToken cancellationToken)
         {
             var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-            var replacement = BaselineAttributeName.WithTriviaFrom(name).WithAdditionalAnnotations(Simplifier.Annotation);
-            return document.WithSyntaxRoot(root!.ReplaceNode(name, replacement));
+
+            return document.WithSyntaxRoot(root!.ReplaceNode(name, CreateReplacement(name)));
         }
 
         #endregion

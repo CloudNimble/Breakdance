@@ -30,6 +30,27 @@ namespace CloudNimble.Breakdance.Assemblies.Http
     public class ResponseSnapshotReplayHandler : ResponseSnapshotHandlerBase
     {
 
+        #region Fields
+
+        /// <summary>
+        /// Specifies the delay, in milliseconds, before the first read retry. The delay doubles with each retry.
+        /// </summary>
+        private const int InitialRetryDelayMs = 25;
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>
+        /// Gets or sets the number of times a snapshot read is retried when the file is locked.
+        /// </summary>
+        /// <value>
+        /// The retry count. The default is 3.
+        /// </value>
+        public int ReadRetryCount { get; set; } = 3;
+
+        #endregion
+
         #region Constructors
 
         /// <summary>
@@ -71,10 +92,20 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         /// file's text, with the media type that matches the file's extension.
         /// </returns>
         /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><see cref="ReadRetryCount"/> is less than zero.</exception>
         /// <exception cref="InvalidOperationException">No snapshot file exists for <paramref name="request"/>.</exception>
+        /// <remarks>
+        /// A locked snapshot file is retried with an increasing delay, so a replay can run while another process is replacing
+        /// the same file. The first retry waits 25 milliseconds, and each later retry doubles that delay.
+        /// </remarks>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Ensure.ArgumentNotNull(request, nameof(request));
+
+            if (ReadRetryCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ReadRetryCount), ReadRetryCount, "The read retry count cannot be negative.");
+            }
 
             var pathComponents = GetPathInfo(request, ResponseSnapshotsPath);
 
@@ -85,21 +116,43 @@ namespace CloudNimble.Breakdance.Assemblies.Http
                 throw new InvalidOperationException($"No response snapshot file could be found at the path: {fullPath}.");
             }
 
-#if NET10_0_OR_GREATER
-            var fileContent = await File.ReadAllTextAsync(fullPath, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-#else
-            var fileContent = File.ReadAllText(fullPath, Encoding.UTF8);
-#endif
+            var fileContent = await ReadFileWithRetryAsync(fullPath, cancellationToken).ConfigureAwait(false);
 
-            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(fileContent, Encoding.UTF8, GetResponseMediaTypeString(pathComponents.FilePath))
             };
+        }
 
-            var taskCompletionSource = new TaskCompletionSource<HttpResponseMessage>();
-            taskCompletionSource.SetResult(response);
+        #endregion
 
-            return await taskCompletionSource.Task.ConfigureAwait(false);
+        #region Private Methods
+
+        /// <summary>
+        /// Asynchronously reads a snapshot file as UTF-8, retrying with a doubling delay while another process holds the file.
+        /// </summary>
+        /// <param name="fullPath">The full path of the file to read.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>
+        /// A task object that, when awaited, produces the file text.
+        /// </returns>
+        private async Task<string> ReadFileWithRetryAsync(string fullPath, CancellationToken cancellationToken)
+        {
+            for (var retryCount = 0; ; retryCount++)
+            {
+                try
+                {
+#if NET10_0_OR_GREATER
+                    return await File.ReadAllTextAsync(fullPath, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+#else
+                    return File.ReadAllText(fullPath, Encoding.UTF8);
+#endif
+                }
+                catch (IOException) when (retryCount < ReadRetryCount)
+                {
+                    await Task.Delay(InitialRetryDelayMs << retryCount, cancellationToken).ConfigureAwait(false);
+                }
+            }
         }
 
         #endregion

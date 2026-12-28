@@ -3,7 +3,7 @@ title: Overview
 description: "Summary of the CloudNimble.Breakdance.Roslyn Namespace"
 icon: folder-tree
 mode: wide
-keywords: ['CloudNimble.Breakdance.Roslyn', 'namespace', 'BreakdanceRoslynTestBase', 'GeneratorBaselineHelpers']
+keywords: ['CloudNimble.Breakdance.Roslyn', 'namespace', 'BreakdanceCodeFixTest', 'BreakdanceRoslynTestBase', 'CodeFixHost', 'CompilerDiagnosticCodeFixAnalyzer', 'GeneratorBaselineHelpers']
 ---
 
 ## Summary
@@ -56,6 +56,14 @@ public class LanguageVersionAnalyzerTests : BreakdanceRoslynTestBase
 
 | Name | Summary |
 | ---- | ------- |
+| [BreakdanceCodeFixTest](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceCodeFixTest) | A code fix test that runs on the compiler host and the IDE host. |
 | [BreakdanceRoslynTestBase](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceRoslynTestBase) | Defines the core behavior of Roslyn analyzer, code fix, and source generator tests and provides a base for them, built on  Microsoft.CodeAnalysis.Testing, in any test framework, with no reference assembly downloads and no test class per analyzer. |
+| [CompilerDiagnosticCodeFixAnalyzer](/api-reference/CloudNimble/Breakdance/Roslyn/CompilerDiagnosticCodeFixAnalyzer) | An analyzer that reports nothing, for a code fix whose diagnostic comes from the compiler. |
 | [GeneratorBaselineHelpers](/api-reference/CloudNimble/Breakdance/Roslyn/GeneratorBaselineHelpers) | Provides methods that write a source generator's output to baseline files, one folder per generator, and compare later runs  with them. This class cannot be inherited. |
+
+### <Icon icon="list-ol" iconType="duotone" color="#419AC5" size={24} style={{ paddingRight: '8px' }} /> Enums
+
+| Name | Summary |
+| ---- | ------- |
+| [CodeFixHost](/api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost) | Specifies which Fix All host a `BreakdanceCodeFixTest`2` runs. |
 

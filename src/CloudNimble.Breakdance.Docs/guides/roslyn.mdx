@@ -59,6 +59,25 @@ public class LanguageVersionAnalyzerTests : BreakdanceRoslynTestBase
 test object, and the base class keeps no per-test state, so tests can run in parallel, including NUnit's default of one
 fixture instance for every test.
 
+`CreateCodeFixTest` returns a `BreakdanceCodeFixTest`. One `RunAsync` applies the fix on two hosts. The compiler host
+gives Fix All every diagnostic the code fix lists, including a compiler id from `[Obsolete(DiagnosticId = …)]`. The IDE
+host gives Fix All only diagnostics an analyzer declares, which is what Visual Studio does. The lightbulb path is the
+same on both. A failure on the IDE pass starts with `IDE`. To run the compiler host alone:
+
+```csharp
+var test = CreateCodeFixTest<NamingAnalyzer, NamingFix>(source, fixedSource, expected);
+test.Hosts = CodeFixHost.Compiler;
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+When the compiler reports the diagnostic, call `CreateCodeFixTest<TCodeFix>`. That overload uses an analyzer that
+reports nothing, so the IDE host does not give Fix All the compiler id:
+
+```csharp
+var test = CreateCodeFixTest<ManifestFix>(source, fixedSource, expected);
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
 ## Add references and set the language version
 
 Override `GetReferences()` once per class to give every compilation the assemblies the code under test needs, and

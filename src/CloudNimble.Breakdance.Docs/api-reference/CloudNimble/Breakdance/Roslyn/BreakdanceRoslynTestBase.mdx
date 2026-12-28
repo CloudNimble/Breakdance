@@ -34,7 +34,8 @@ Override the class-wide settings once, then call the factories and helpers from 
 | `GetReferences()` | Add the assemblies the code under test needs. The default is `RuntimeReferences` |
 | `LanguageVersion` | Set the C# version for the class. The default is `LanguageVersion.Latest` |
 | `ConfigureTest(test)` | Apply further settings to every test the factories create |
-| `CreateAnalyzerTest`, `CreateCodeFixTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `CreateAnalyzerTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `CreateCodeFixTest` | Get a `BreakdanceCodeFixTest`, which runs the fix on the compiler host and the IDE host |
 | `RunGenerator` | Run one generator and read its sources, diagnostics, and steps |
 | `VerifyGeneratorCaching` | Fail when an edit makes a named step or an output recompute |
 | `VerifyAnalyzerRunsWithoutWorkspacesAsync`, `VerifyGeneratorRunsWithoutWorkspaces` | Fail when the analyzer or generator needs an assembly the command-line compiler doesn't load |
@@ -91,6 +92,8 @@ public class NamingAnalyzerTests : BreakdanceRoslynTestBase
 - The Workspaces checks cover only the code paths the source reaches, and the analyzer type needs a public
   parameterless constructor.
 - `VerifyGeneratorStopsWhenCancelled` measures time. Run such tests without parallelism and give `allowed` room.
+- `CreateCodeFixTest` runs Fix All on the compiler host and the IDE host. The IDE host gives Fix All only diagnostics an analyzer declares. Set `Hosts` to `CodeFixHost.Compiler` to run the compiler host alone.
+- `CreateCodeFixTest<TCodeFix>` is the overload for a diagnostic the compiler reports. The IDE host does not give Fix All that compiler id.
 - Visual Basic isn't supported.
 
 ## Properties
@@ -211,7 +214,7 @@ to them, and expects *fixedSource*.
 #### Syntax
 
 ```csharp
-public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>(string source, string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+public CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix> CreateCodeFixTest<TAnalyzer, TCodeFix>(string source, string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new() where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
 ```
 
 #### Parameters
@@ -224,8 +227,10 @@ public Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeF
 
 #### Returns
 
-Type: `Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier>`
-The configured test. Add other files to `TestState` and `FixedState`, then call `RunAsync`.
+Type: `CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix>`
+The configured test. It runs on [CodeFixHost.Compiler](/api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost) and [CodeFixHost.Ide](/api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost) unless
+[BreakdanceCodeFixTest`2.Hosts](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceCodeFixTest#hosts) is set. Add other files to `TestState` and
+`FixedState`, then call `RunAsync`.
 
 #### Type Parameters
 
@@ -237,6 +242,43 @@ The configured test. Add other files to `TestState` and `FixedState`, then call 
 | Exception | Description |
 |-----------|-------------|
 | `ArgumentNullException` | *source*, *fixedSource*, or *expected* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateCodeFixTest
+
+Creates a code fix test for a diagnostic the compiler reports, such as `[Obsolete(DiagnosticId = …)]`.
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<CloudNimble.Breakdance.Roslyn.CompilerDiagnosticCodeFixAnalyzer, TCodeFix> CreateCodeFixTest<TCodeFix>(string source, string fixedSource, params Microsoft.CodeAnalysis.Testing.DiagnosticResult[] expected) where TCodeFix : Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider, new()
+```
+
+#### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `source` | `string` | The code before the fix, with markup for the expected locations. |
+| `fixedSource` | `string` | The code after the fix. |
+| `expected` | `Microsoft.CodeAnalysis.Testing.DiagnosticResult[]` | An array that contains the compiler diagnostics the fix must see before the fix. |
+
+#### Returns
+
+Type: `CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<CloudNimble.Breakdance.Roslyn.CompilerDiagnosticCodeFixAnalyzer, TCodeFix>`
+The configured test. It runs on both hosts. The IDE host does not give Fix All a compiler id.
+
+#### Type Parameters
+
+- `TCodeFix` - The type of the code fix under test.
+
+#### Exceptions
+
+| Exception | Description |
+|-----------|-------------|
+| `ArgumentNullException` | *source*, *fixedSource*, or *expected* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+
+#### Remarks
+
+The test uses an analyzer that reports nothing, because a compiler id has no analyzer of its own.
 
 ### <Icon icon="function" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> CreateGeneratorTest
 

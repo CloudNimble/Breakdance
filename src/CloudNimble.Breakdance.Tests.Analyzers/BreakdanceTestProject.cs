@@ -2,7 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text;
+using System.Threading.Tasks;
+using CloudNimble.Breakdance.Assemblies;
 
 namespace CloudNimble.Breakdance.Tests.Analyzers
 {
@@ -25,6 +26,11 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// </summary>
         private static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(5);
 
+        /// <summary>
+        /// <see langword="true"/> after a successful build of this project, so a later build can skip restore.
+        /// </summary>
+        private bool _buildRestored;
+
         #endregion
 
         #region Properties
@@ -45,9 +51,10 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         public static string SourceRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 
         /// <summary>
-        /// Gets the Microsoft.Testing.Platform reference a project that references the Breakdance DLL directly needs: the
+        /// Gets the Microsoft.Testing.Platform reference a VSTest project that references the Breakdance DLL directly needs: the
         /// dependency the package would bring, at the version Breakdance was built against, with its build assets excluded as
-        /// in the package.
+        /// in the package. An MTP project must not use this reference: excluding those assets also drops the
+        /// <c>ComputeRunArguments</c> target that passes <c>TestingPlatformCommandLineArguments</c> to <c>dotnet test</c>.
         /// </summary>
         public static string TestingPlatformReference
         {
@@ -86,7 +93,17 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// Builds the project in this test run's configuration.
         /// </summary>
         /// <returns>The exit code and the combined standard output and error.</returns>
-        public (int ExitCode, string Output) Build() => RunDotNet($"build -c {Configuration} -nologo");
+        public (int ExitCode, string Output) Build()
+        {
+            var noRestore = _buildRestored ? " --no-restore" : string.Empty;
+            var result = RunDotNet($"build -c {Configuration} -nologo{noRestore}");
+            if (result.ExitCode == 0)
+            {
+                _buildRestored = true;
+            }
+
+            return result;
+        }
 
         /// <inheritdoc />
         public void Dispose()
@@ -140,24 +157,24 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
             startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
-            startInfo.Environment["UseSharedCompilation"] = "false";
+            startInfo.Environment["UseSharedCompilation"] = "true";
 
-            var output = new StringBuilder();
             using var process = new Process { StartInfo = startInfo };
-            process.OutputDataReceived += (_, e) => output.AppendLine(e.Data);
-            process.ErrorDataReceived += (_, e) => output.AppendLine(e.Data);
             process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            // Read both streams concurrently. Standard output and standard error arrive on different
+            // threads, so they cannot share one unsynchronized buffer.
+            var stdoutTask = process.StandardOutput.ReadToEndAsync();
+            var stderrTask = process.StandardError.ReadToEndAsync();
 
             if (!process.WaitForExit(CommandTimeout))
             {
                 process.Kill(true);
-                throw new TimeoutException($"'{fileName} {arguments}' did not finish within {CommandTimeout}.{Environment.NewLine}{output}");
+                process.WaitForExit();
+                throw new TimeoutException($"'{fileName} {arguments}' did not finish within {CommandTimeout}.{Environment.NewLine}{ReadOutput(stdoutTask, stderrTask)}");
             }
 
             process.WaitForExit();
-            return (process.ExitCode, output.ToString());
+            return (process.ExitCode, ReadOutput(stdoutTask, stderrTask));
         }
 
         /// <summary>
@@ -166,6 +183,41 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// <param name="arguments">The arguments, already quoted where needed.</param>
         /// <returns>The exit code and the combined standard output and error.</returns>
         public (int ExitCode, string Output) RunDotNet(string arguments) => Run("dotnet", arguments);
+
+        /// <summary>
+        /// Runs <c>dotnet test</c> with baseline generation, so wrapper tests execute through the test framework.
+        /// </summary>
+        /// <param name="targetFramework">The target framework moniker.</param>
+        /// <param name="noBuild">Whether to pass <c>--no-build</c>, after the project has already been built.</param>
+        /// <param name="useTestingPlatform">
+        /// <see langword="true"/> to opt the temporary project into the Microsoft.Testing.Platform <c>dotnet test</c> mode
+        /// (a <c>global.json</c> test runner). VSTest's console logger is rejected in that mode.
+        /// </param>
+        /// <param name="extraArguments">
+        /// Extra arguments passed to the test host. The default is MSTest's filter for wrapper tests. TUnit callers pass
+        /// the treenode filter and the reflection option instead; MSTest rejects those (exit 5).
+        /// </param>
+        /// <returns>The exit code and the combined standard output and error.</returns>
+        public (int ExitCode, string Output) GenerateViaTest(string targetFramework, bool noBuild = true, bool useTestingPlatform = false, string extraArguments = null)
+        {
+            var noBuildArgument = noBuild ? " --no-build" : string.Empty;
+            if (useTestingPlatform)
+            {
+                File.WriteAllText(Path.Combine(Directory, "global.json"), """
+                    {
+                      "test": {
+                        "runner": "Microsoft.Testing.Platform"
+                      }
+                    }
+                    """);
+                extraArguments ??= $"--filter FullyQualifiedName~{BreakdanceGenerate.MethodPrefix}";
+                // --no-build does not re-evaluate TestingPlatformCommandLineArguments, so the generate option and
+                // filter have to be on the command line.
+                return RunDotNet($"test{noBuildArgument} -c {Configuration} -p:BreakdanceGenerate=true --framework {targetFramework} --breakdance-generate {extraArguments}");
+            }
+
+            return RunDotNet($"test{noBuildArgument} -c {Configuration} -p:BreakdanceGenerate=true --framework {targetFramework} --logger \"console;verbosity=detailed\"");
+        }
 
         /// <summary>
         /// Writes a <c>nuget.config</c> that restores from nuget.org only, so the machine's other feeds play no part.
@@ -229,6 +281,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
             var assembliesOutput = Path.Combine(SourceRoot, "CloudNimble.Breakdance.Assemblies", "bin", Configuration);
             var analyzerPath = Path.Combine(AppContext.BaseDirectory, "CloudNimble.Breakdance.Analyzers.dll");
 
+            _buildRestored = false;
             WriteNuGetConfig();
             File.WriteAllText(Path.Combine(Directory, "Generators.cs"), source);
 
@@ -266,6 +319,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         /// <remarks>The test project must remove the folder from its own default items: <c>&lt;Compile Remove="name/**" /&gt;</c>.</remarks>
         public string WriteLibraryProject(string name, string source, string targetFramework = "net10.0")
         {
+            _buildRestored = false;
             var libraryDirectory = Path.Combine(Directory, name);
             System.IO.Directory.CreateDirectory(libraryDirectory);
 
@@ -280,6 +334,19 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
 
             return Path.Combine(name, $"{name}.csproj");
         }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Combines the completed standard-output and standard-error reads of a finished process.
+        /// </summary>
+        /// <param name="stdoutTask">The standard-output read.</param>
+        /// <param name="stderrTask">The standard-error read.</param>
+        /// <returns>Standard output followed by standard error.</returns>
+        private static string ReadOutput(Task<string> stdoutTask, Task<string> stderrTask) =>
+            stdoutTask.GetAwaiter().GetResult() + stderrTask.GetAwaiter().GetResult();
 
         #endregion
 

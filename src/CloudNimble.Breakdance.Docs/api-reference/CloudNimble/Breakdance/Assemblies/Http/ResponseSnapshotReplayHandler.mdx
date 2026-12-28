@@ -24,6 +24,18 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler
 Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that answers requests with responses read from snapshot files instead of
 the network.
 
+## Usage
+
+`ResponseSnapshotReplayHandler` answers each request from a snapshot file. It does not call the network.
+
+```csharp
+var handler = new ResponseSnapshotReplayHandler("ResponseSnapshots");
+var client = new HttpClient(handler);
+var response = await client.GetAsync("https://api.example.com/users");
+```
+
+Capture the files first with `ResponseSnapshotCaptureHandler`. See [Response snapshots](/guides/web/snapshots/responses).
+
 ## Remarks
 
 Replaying snapshots makes tests deterministic: they run against real response data without calling live endpoints.
@@ -146,6 +158,21 @@ public System.Net.Http.HttpMessageHandler InnerHandler { get; set; }
 #### Property Value
 
 Type: `System.Net.Http.HttpMessageHandler?`
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReadRetryCount
+
+Gets or sets the number of times a snapshot read is retried when the file is locked.
+
+#### Syntax
+
+```csharp
+public int ReadRetryCount { get; set; }
+```
+
+#### Property Value
+
+Type: `int`
+The retry count. The default is 3.
 
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResponseSnapshotsPath <Badge color="gray">Inherited</Badge>
 

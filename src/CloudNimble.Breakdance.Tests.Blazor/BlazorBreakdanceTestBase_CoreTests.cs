@@ -19,15 +19,8 @@ namespace CloudNimble.Breakdance.Tests.Blazor
     /// Tests the functionality of <see cref="BlazorBreakdanceTestBase"/>.
     /// </summary>
     [TestClass]
-    public class BlazorBreakdanceTestBase_CoreTests : BlazorBreakdanceTestBase
+    public partial class BlazorBreakdanceTestBase_CoreTests : BlazorBreakdanceTestBase
     {
-
-#if NET11_0
-        private const string TargetFramework = "net11.0";
-#else
-        private const string TargetFramework = "net10.0";
-#endif
-
 
         /// <summary>
         /// Tests whether or not a <see cref="Bunit.BunitContext"/> is created on setup.
@@ -130,14 +123,14 @@ namespace CloudNimble.Breakdance.Tests.Blazor
         /// <summary>
         /// The host container log must match the per-TFM baseline.
         /// </summary>
-        [TestMethod]
-        public void BlazorBreakdanceTestBase_HostBuilder_MatchesBaseline()
+        [BreakdanceBaselineTest]
+        public void BlazorBreakdanceTestBase_HostBuilder_MatchesBaseline(string tfm)
         {
             TestHostBuilder.ConfigureServices((context, services) => services.AddSingleton<TestJavaScriptService>());
             TestSetup();
 
             var result = TestHost.Services.GetContainerContentsLog();
-            var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, TargetFramework, "BlazorTestHost.txt"));
+            var baseline = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, PublicApiBaselineHelpers.BaselinesFolderName, tfm, "BlazorTestHost.txt"));
             // The logging registrations depend on the platform; the baseline is written on Windows.
             WithoutPlatformLogging(result).Should().Be(WithoutPlatformLogging(baseline), "if the change is intentional, regenerate baselines with 'dotnet breakdance generate'");
         }

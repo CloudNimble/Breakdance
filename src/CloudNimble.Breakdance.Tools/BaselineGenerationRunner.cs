@@ -16,13 +16,16 @@ namespace CloudNimble.Breakdance.Tools
     /// <remarks>
     /// <para>
     /// In Microsoft.Testing.Platform mode the command is <c>dotnet test --solution &lt;solution&gt; -c &lt;configuration&gt;
-    /// --breakdance-generate</c>. <c>dotnet test</c> passes the option to every test application it starts. A test application
-    /// that uses Breakdance runs its baseline generators instead of its tests; one that does not rejects the unknown option with
-    /// exit code 5 before running any test.
+    /// -p:BreakdanceGenerate=true --output Detailed --show-stdout All --breakdance-generate</c>. The MSBuild property makes the
+    /// Breakdance targets add a filter so only generated wrapper tests run; the option is how those wrappers see that generation
+    /// was requested. Detailed output and <c>--show-stdout All</c> keep each wrapper's OK and FAIL lines in the streamed output.
+    /// A test application that does not use Breakdance rejects the unknown option with exit code 5 before running any test.
     /// </para>
     /// <para>
     /// In VSTest mode, which rejects that option, the command is <c>dotnet test &lt;solution&gt; -c &lt;configuration&gt;
-    /// -p:BreakdanceGenerate=true</c>. Every test in the solution also runs.
+    /// -p:BreakdanceGenerate=true --logger "console;verbosity=detailed"</c>. The targets run every test and set
+    /// <c>BREAKDANCE_GENERATE</c>, so the wrappers write baselines and the project's other tests still run. The detailed logger
+    /// prints the generate lines that the default logger leaves out.
     /// </para>
     /// <para>
     /// Either way the <c>dotnet test</c> exit code does not say whether generation worked, so the result is read from the summary
@@ -104,7 +107,20 @@ namespace CloudNimble.Breakdance.Tools
             startInfo.ArgumentList.Add(fullPath);
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add(configuration);
-            startInfo.ArgumentList.Add(useTestingPlatform ? GenerateOption : GenerateProperty);
+            startInfo.ArgumentList.Add(GenerateProperty);
+            if (useTestingPlatform)
+            {
+                startInfo.ArgumentList.Add("--output");
+                startInfo.ArgumentList.Add("Detailed");
+                startInfo.ArgumentList.Add("--show-stdout");
+                startInfo.ArgumentList.Add("All");
+                startInfo.ArgumentList.Add(GenerateOption);
+            }
+            else
+            {
+                startInfo.ArgumentList.Add("--logger");
+                startInfo.ArgumentList.Add("console;verbosity=detailed");
+            }
 
             var succeeded = new List<string>();
             var failed = new List<string>();

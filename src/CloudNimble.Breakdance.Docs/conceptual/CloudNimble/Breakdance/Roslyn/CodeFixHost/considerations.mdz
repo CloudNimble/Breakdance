@@ -1,0 +1,3 @@
+- Visual Studio Fix All asks only analyzers whose `SupportedDiagnostics` contain the id. A compiler id such as `BREAK7000` is absent from that list, so the IDE pass is the one that matches the IDE.
+- The compiler pass is the one Microsoft.CodeAnalysis.Testing runs by default. A Fix All that passes only on that pass can still do nothing in Visual Studio.
+- `Ide` alone is a valid `Hosts` value. The default runs `Compiler` first, then `Ide`.

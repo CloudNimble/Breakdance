@@ -18,7 +18,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\CloudNimble.Breakdance.Azurite\Breakdance.Azurite.csproj" BreakdancePublicApi="Assembly" />
-        <ProjectReference Include="..\CloudNimble.Breakdance.Extensions.MSTest2\Breakdance.Extensions.MSTest2.csproj" />
     </ItemGroup>
 
     <!--

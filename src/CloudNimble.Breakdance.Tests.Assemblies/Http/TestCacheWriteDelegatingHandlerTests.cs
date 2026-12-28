@@ -69,9 +69,9 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         [TestMethod]
         public void TestCacheWriteDelegatingHandler_Constructor_SetsResponseSnapshotsPath()
         {
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheWriteDelegatingHandler(_tempPath);
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
 
             handler.ResponseSnapshotsPath.Should().Be(_tempPath);
             handler.Should().BeAssignableTo<ResponseSnapshotCaptureHandler>();
@@ -80,9 +80,9 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         [TestMethod]
         public async Task TestCacheWriteDelegatingHandler_SendAsync_WritesResponseFile()
         {
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheWriteDelegatingHandler(_tempPath)
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
             {
                 InnerHandler = new FixedResponseHandler("{ \"value\": 4 }")
             };

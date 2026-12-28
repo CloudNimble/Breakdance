@@ -12,7 +12,7 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
     /// </summary>
     [TestClass]
     [DoNotParallelize]
-    public class AutoStartupNetworkTests : StartupNetworkTestBase
+    public partial class AutoStartupNetworkTests : StartupNetworkTestBase
     {
 
         #region Properties
@@ -112,6 +112,16 @@ namespace CloudNimble.Breakdance.Tests.Blazor.Headless
         /// <param name="tfm">The target framework being generated.</param>
         [BreakdanceBaseline(PerTfm = true)]
         public Task WriteStartupNetworkBaseline(string projectPath, string tfm) => WriteStartupNetworkBaselineAsync(projectPath, tfm);
+
+        #endregion
+
+        #region Protected Methods
+
+        /// <summary>
+        /// Waits until the cold visit has finished the background WebAssembly download.
+        /// </summary>
+        /// <returns>A task that completes when that download has finished.</returns>
+        protected override Task WaitForStartupNetworkAsync() => WaitForWebAssemblyReadyAsync();
 
         #endregion
 

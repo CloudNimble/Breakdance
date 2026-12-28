@@ -19,11 +19,11 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         {
             var path = Path.Combine("TestData", "Responses");
 
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheDelegatingHandlerBase(path);
 
             handler.ResponseFilesPath.Should().Be(path);
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
             handler.ResponseSnapshotsPath.Should().Be(path);
             handler.Should().BeAssignableTo<ResponseSnapshotHandlerBase>();
         }

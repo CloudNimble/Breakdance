@@ -1,0 +1,92 @@
+---
+title: BreakdanceCodeFixTest
+description: "A code fix test that runs on the compiler host and the IDE host."
+icon: code-branch
+keywords: ['BreakdanceCodeFixTest', 'CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix>', 'CloudNimble.Breakdance.Roslyn', 'class', 'Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest<TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier>']
+---
+
+## Definition
+
+**Assembly:** CloudNimble.Breakdance.Roslyn.dll
+
+**Namespace:** CloudNimble.Breakdance.Roslyn
+
+**Inheritance:** Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixTest&lt;TAnalyzer, TCodeFix, Microsoft.CodeAnalysis.Testing.DefaultVerifier&gt;
+
+## Syntax
+
+```csharp
+CloudNimble.Breakdance.Roslyn.BreakdanceCodeFixTest<TAnalyzer, TCodeFix>
+```
+
+## Summary
+
+A code fix test that runs on the compiler host and the IDE host.
+
+## Usage
+
+`CreateCodeFixTest` returns this type. Set the source, the fixed source, and the expected diagnostics on the object, then call `RunAsync`. `Hosts` chooses the passes. The default runs both.
+
+```csharp
+var test = CreateCodeFixTest<NamingAnalyzer, NamingFix>(source, fixedSource, expected);
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+The compiler host gives Fix All every diagnostic the code fix lists, including a compiler id from `[Obsolete(DiagnosticId = …)]`. The IDE host gives Fix All only diagnostics an analyzer declares, which is what Visual Studio does. The lightbulb path is the same on both.
+
+To run the compiler host alone:
+
+```csharp
+test.Hosts = CodeFixHost.Compiler;
+```
+
+For a diagnostic the compiler reports, use `CreateCodeFixTest<TCodeFix>`. That overload supplies `CompilerDiagnosticCodeFixAnalyzer`, which reports nothing.
+
+See [Testing analyzers and source generators](/guides/roslyn).
+
+## Remarks
+
+[BreakdanceCodeFixTest`2.Hosts](/api-reference/CloudNimble/Breakdance/Roslyn/BreakdanceCodeFixTest#hosts) selects the passes. The default is both. One `RunAsync` runs each selected pass, and a failure
+on the IDE pass is reported with the text `IDE`. The lightbulb path is unchanged. Fix All on the IDE pass sees
+only diagnostics an analyzer declares.
+
+## Type Parameters
+
+- `TAnalyzer` - The type of the analyzer that reports the diagnostics.
+- `TCodeFix` - The type of the code fix under test.
+
+## Considerations
+
+- One `RunAsync` runs each selected host. A failure on the IDE pass is an `InvalidOperationException` whose message starts with `IDE`.
+- A code fix for a compiler-reported id must not use `WellKnownFixAllProviders.BatchFixer`. The IDE host drops that id, so Fix All changes nothing. Write a `FixAllProvider` that finds the code itself.
+- Neither host applies a custom `CodeActionOperation`. A fix that also edits a project file needs a separate check of that edit.
+- A custom `CodeAction` that does not return its solution from `GetChangedSolutionAsync` throws `NotSupportedException` on the apply path.
+- `Hosts` is a flags value. The default is `CodeFixHost.Compiler | CodeFixHost.Ide`.
+
+## Constructors
+
+### <Icon icon="hammer" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> .ctor
+
+#### Syntax
+
+```csharp
+public BreakdanceCodeFixTest()
+```
+
+## Properties
+
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> Hosts
+
+Gets or sets the hosts `RunAsync` runs. The default is [CodeFixHost.Compiler](/api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost) and [CodeFixHost.Ide](/api-reference/CloudNimble/Breakdance/Roslyn/CodeFixHost).
+
+#### Syntax
+
+```csharp
+public CloudNimble.Breakdance.Roslyn.CodeFixHost Hosts { get; set; }
+```
+
+#### Property Value
+
+Type: `CloudNimble.Breakdance.Roslyn.CodeFixHost`
+The hosts to run.
+

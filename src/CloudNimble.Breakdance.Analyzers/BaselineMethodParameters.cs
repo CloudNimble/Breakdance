@@ -19,9 +19,9 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Fields
 
         /// <summary>
-        /// The generated expression that supplies the project directory.
+        /// The generated expression that supplies the project directory at runtime.
         /// </summary>
-        public const string ProjectPathArgument = "ProjectPath";
+        public const string ProjectPathArgument = BreakdanceNames.GenerateTypeName + ".ProjectPath";
 
         /// <summary>
         /// The generated expression that supplies the target framework being built.

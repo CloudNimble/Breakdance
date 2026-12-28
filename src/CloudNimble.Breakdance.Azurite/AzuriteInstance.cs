@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -30,6 +31,10 @@ namespace CloudNimble.Breakdance.Azurite
         // Matches the "127.0.0.1:NNNNN" tail of Node's "listen EACCES/EADDRINUSE..." messages.
         private static readonly Regex _portFromErrorRegex =
             new(@"127\.0\.0\.1:(\d{1,5})", RegexOptions.Compiled);
+
+        // Node writes nothing for a long time when many Azurite processes start together with the rest of a test run.
+        // Four starts at a time kept each process ready well inside the default 30 second timeout on this load.
+        private static readonly SemaphoreSlim _startupGate = new(4, 4);
 
         // The current start attempt, or the last one. It is kept after it stops so its output stays readable.
         private AzuriteProcess _process;
@@ -166,87 +171,98 @@ namespace CloudNimble.Breakdance.Azurite
         /// </exception>
         /// <remarks>
         /// Calling it on a running instance does nothing. If startup fails, the process is stopped and its captured output is kept for diagnostics.
+        /// At most four instances in the process start at the same time, so a parallel run does not delay Azurite past <see cref="AzuriteConfiguration.StartupTimeoutSeconds"/>.
         /// </remarks>
         public async Task StartAsync()
         {
             // If already running, no need to start
             if (_isRunning) return;
 
-            var maxRetries = _config.AutoAssignPorts ? _config.MaxRetries : 1;
-
-            for (int attempt = 0; attempt < maxRetries; attempt++)
+            await _startupGate.WaitAsync();
+            try
             {
-                try
+                if (_isRunning) return;
+
+                var maxRetries = _config.AutoAssignPorts ? _config.MaxRetries : 1;
+
+                for (int attempt = 0; attempt < maxRetries; attempt++)
                 {
-                    // Assign random ports if needed
-                    AssignPortsIfNeeded();
-
-                    // Start the process and wait for ready
-                    await StartProcessAsync();
-                    await WaitForReadyAsync();
-
-                    // Success!
-                    _isRunning = true;
-
-                    System.Diagnostics.Debug.WriteLine($"[AzuriteInstance] Successfully started on ports " +
-                        $"Blob={BlobPort}, Queue={QueuePort}, Table={TablePort}");
-
-                    return;
-                }
-                catch (InvalidOperationException ex) when (_config.AutoAssignPorts && IsPortConflict(ex))
-                {
-                    Debug.WriteLine($"[AzuriteInstance] Port conflict on attempt {attempt + 1}: {ex.Message}");
-
-                    // Identify which port failed so we can null only that one and (if EACCES)
-                    // record it in the process-wide blocklist. Falls back to nulling all three
-                    // if the message format is unexpected.
-                    var failingPort = ParseFailingPort(ex.Message);
-
-                    if (failingPort.HasValue && IsPermissionDenied(ex))
+                    try
                     {
-                        if (_excludedPorts.TryAdd(failingPort.Value, 0))
+                        // Assign random ports if needed
+                        AssignPortsIfNeeded();
+
+                        // Start the process and wait for ready
+                        await StartProcessAsync();
+                        await WaitForReadyAsync();
+
+                        // Success!
+                        _isRunning = true;
+
+                        System.Diagnostics.Debug.WriteLine($"[AzuriteInstance] Successfully started on ports " +
+                            $"Blob={BlobPort}, Queue={QueuePort}, Table={TablePort}");
+
+                        return;
+                    }
+                    catch (InvalidOperationException ex) when (_config.AutoAssignPorts && IsPortConflict(ex))
+                    {
+                        Debug.WriteLine($"[AzuriteInstance] Port conflict on attempt {attempt + 1}: {ex.Message}");
+
+                        // Identify which port failed so we can null only that one and (if EACCES)
+                        // record it in the process-wide blocklist. Falls back to nulling all three
+                        // if the message format is unexpected.
+                        var failingPort = ParseFailingPort(ex.Message);
+
+                        if (failingPort.HasValue && IsPermissionDenied(ex))
                         {
-                            Debug.WriteLine($"[AzuriteInstance] Excluded port {failingPort.Value} added to blocklist (EACCES).");
+                            if (_excludedPorts.TryAdd(failingPort.Value, 0))
+                            {
+                                Debug.WriteLine($"[AzuriteInstance] Excluded port {failingPort.Value} added to blocklist (EACCES).");
+                            }
                         }
-                    }
 
-                    if (failingPort.HasValue && NullMatchingConfigPort(failingPort.Value))
+                        if (failingPort.HasValue && NullMatchingConfigPort(failingPort.Value))
+                        {
+                            Debug.WriteLine($"[AzuriteInstance] Nulled config port {failingPort.Value} for retry.");
+                        }
+                        else
+                        {
+                            _config.BlobPort = null;
+                            _config.QueuePort = null;
+                            _config.TablePort = null;
+                        }
+
+                        // Clean up failed process and reset state for retry
+                        await CleanupFailedProcessAsync();
+
+                        if (attempt == maxRetries - 1)
+                        {
+                            throw new InvalidOperationException(
+                                $"Failed to start Azurite after {maxRetries} attempts. Ports tested were unavailable (in use or OS-reserved).\n" +
+                                $"Last error: {ex.Message}", ex);
+                        }
+
+                        // Brief delay before retry
+                        await Task.Delay(50);
+                    }
+                    catch
                     {
-                        Debug.WriteLine($"[AzuriteInstance] Nulled config port {failingPort.Value} for retry.");
-                    }
-                    else
-                    {
-                        _config.BlobPort = null;
-                        _config.QueuePort = null;
-                        _config.TablePort = null;
-                    }
+                        // StopAsync ignores an instance that never finished starting, so a process
+                        // left running here would hold its ports until the test host exits.
+                        // The captured output is kept for diagnostics.
+                        if (_process is not null)
+                        {
+                            await _process.StopAsync();
+                        }
 
-                    // Clean up failed process and reset state for retry
-                    await CleanupFailedProcessAsync();
-
-                    if (attempt == maxRetries - 1)
-                    {
-                        throw new InvalidOperationException(
-                            $"Failed to start Azurite after {maxRetries} attempts. Ports tested were unavailable (in use or OS-reserved).\n" +
-                            $"Last error: {ex.Message}", ex);
+                        ResetRunState();
+                        throw;
                     }
-
-                    // Brief delay before retry
-                    await Task.Delay(50);
                 }
-                catch
-                {
-                    // StopAsync ignores an instance that never finished starting, so a process
-                    // left running here would hold its ports until the test host exits.
-                    // The captured output is kept for diagnostics.
-                    if (_process is not null)
-                    {
-                        await _process.StopAsync();
-                    }
-
-                    ResetRunState();
-                    throw;
-                }
+            }
+            finally
+            {
+                _startupGate.Release();
             }
         }
 

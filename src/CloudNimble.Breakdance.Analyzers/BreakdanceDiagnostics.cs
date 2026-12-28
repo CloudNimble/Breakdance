@@ -16,6 +16,21 @@ namespace CloudNimble.Breakdance.Analyzers
         #region Fields
 
         /// <summary>
+        /// BREAK1102: a type that contains a baseline generator method is not <c>partial</c>, so generated wrappers land on a peer type.
+        /// </summary>
+        /// <remarks>
+        /// Info, not a warning, so <c>TreatWarningsAsErrors</c> does not fail the build. Static and file-local types are left
+        /// alone: wrappers cannot land on them even when they are <c>partial</c>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor BaselineDeclaringTypeNotPartial = new(
+            "BREAK1102",
+            "Baseline method's class is not partial",
+            "The class '{0}' has a [BreakdanceBaseline] method and is not partial. Make '{0}' partial.",
+            GeneratorsCategory,
+            DiagnosticSeverity.Info,
+            isEnabledByDefault: true);
+
+        /// <summary>
         /// BREAK1100: a baseline generator method, or a type that contains it, is private or protected, so the generated code cannot call it.
         /// </summary>
         /// <remarks>
@@ -147,6 +162,44 @@ namespace CloudNimble.Breakdance.Analyzers
             "C# version below Breakdance's minimum",
             "The project compiles with C# {0}, but Breakdance requires at least C# {1}. Set <LangVersion>{1}</LangVersion> in the project file.",
             SetupCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK5401: code uses MSTest's <c>TestContext</c> type as an instance.
+        /// </summary>
+        public static readonly DiagnosticDescriptor TestContextInstanceAccess = new(
+            "BREAK5401",
+            "Use CurrentTestContext",
+            "The access '{0}' uses MSTest's TestContext as an instance. Change it to CurrentTestContext.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK5400: a Breakdance test class declares MSTest's <c>TestContext</c> property.
+        /// </summary>
+        public static readonly DiagnosticDescriptor TestContextProperty = new(
+            "BREAK5400",
+            "Remove the TestContext property",
+            "The class '{0}' declares MSTest's TestContext property. Remove it and read CurrentTestContext.",
+            UsageCategory,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        /// <summary>
+        /// BREAK7005: a synchronous caller uses <c>AspNetCoreTestHelpers.GetTestableHttpServer</c>.
+        /// </summary>
+        /// <remarks>
+        /// The compiler reports BREAK7004 for every call. <see cref="BreakdanceTestableHttpServerSuppressor"/> hides that
+        /// warning when the caller is synchronous, and this diagnostic takes its place. The code fix makes the caller
+        /// <c>async</c> and awaits <c>GetTestableHttpServerAsync</c>.
+        /// </remarks>
+        public static readonly DiagnosticDescriptor TestableHttpServerSyncCaller = new(
+            "BREAK7005",
+            "Make this async",
+            "The caller '{0}' calls GetTestableHttpServer synchronously. Make it async and await GetTestableHttpServerAsync.",
+            LifecycleCategory,
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true);
 

@@ -21,7 +21,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
     /// <c>.NUnit</c>, <c>.XUnit</c> and <c>.TUnit</c>, which import the build integration from this repository.
     /// </remarks>
     [TestClass]
-    [DoNotParallelize]
     public class BreakdanceTestContextGeneratorTests
     {
 

@@ -9,7 +9,6 @@ namespace CloudNimble.Breakdance.Analyzers
     /// </summary>
     /// <param name="TargetFramework">The target framework moniker being built (<c>TargetFramework</c>).</param>
     /// <param name="DefaultTargetFramework">The target framework that runs the generators that are not per-TFM.</param>
-    /// <param name="ProjectDirectory">The project directory (<c>MSBuildProjectDirectory</c>).</param>
     /// <param name="IsTestingPlatform">Whether the project runs on Microsoft.Testing.Platform (<c>IsTestingPlatformApplication</c>).</param>
     /// <param name="EntryPointEnabled">Whether the build integration took over the VSTest entry point (<c>BreakdanceEnabled</c>).</param>
     /// <param name="OriginalStartupObject">The project's own StartupObject, captured before the takeover (<c>BreakdanceOriginalStartupObject</c>), or an empty string.</param>
@@ -21,7 +20,6 @@ namespace CloudNimble.Breakdance.Analyzers
     internal readonly record struct BuildProperties(
         string TargetFramework,
         string DefaultTargetFramework,
-        string ProjectDirectory,
         bool IsTestingPlatform,
         bool EntryPointEnabled,
         string OriginalStartupObject)
@@ -55,9 +53,9 @@ namespace CloudNimble.Breakdance.Analyzers
         private const string Prefix = "build_property.";
 
         /// <summary>
-        /// The key of <c>MSBuildProjectDirectory</c>.
+        /// The key of <c>RootNamespace</c>.
         /// </summary>
-        private const string ProjectDirectoryKey = Prefix + "MSBuildProjectDirectory";
+        private const string RootNamespaceKey = Prefix + "RootNamespace";
 
         /// <summary>
         /// The key of <c>TargetFramework</c>.
@@ -72,6 +70,15 @@ namespace CloudNimble.Breakdance.Analyzers
         #endregion
 
         #region Public Methods
+
+        /// <summary>
+        /// Reads the project's root namespace.
+        /// </summary>
+        /// <param name="options">The global analyzer config options.</param>
+        /// <returns>
+        /// The namespace, or an empty string when the property is missing (the generated test then goes in the global namespace).
+        /// </returns>
+        public static string GetRootNamespace(AnalyzerConfigOptions options) => Get(options, RootNamespaceKey);
 
         /// <summary>
         /// Reads the target framework being built.
@@ -104,7 +111,6 @@ namespace CloudNimble.Breakdance.Analyzers
             return new(
                 targetFramework,
                 DefaultTargetFrameworkResolver.Resolve(Get(options, DefaultTargetFrameworkKey), GetTargetFrameworks(options), targetFramework),
-                Get(options, ProjectDirectoryKey),
                 IsTrue(options, IsTestingPlatformKey),
                 IsTrue(options, EntryPointEnabledKey),
                 Get(options, OriginalStartupObjectKey));

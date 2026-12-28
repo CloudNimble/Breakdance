@@ -5,7 +5,8 @@ Override the class-wide settings once, then call the factories and helpers from 
 | `GetReferences()` | Add the assemblies the code under test needs. The default is `RuntimeReferences` |
 | `LanguageVersion` | Set the C# version for the class. The default is `LanguageVersion.Latest` |
 | `ConfigureTest(test)` | Apply further settings to every test the factories create |
-| `CreateAnalyzerTest`, `CreateCodeFixTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `CreateAnalyzerTest`, `CreateGeneratorTest` | Get Microsoft's test types, configured |
+| `CreateCodeFixTest` | Get a `BreakdanceCodeFixTest`, which runs the fix on the compiler host and the IDE host |
 | `RunGenerator` | Run one generator and read its sources, diagnostics, and steps |
 | `VerifyGeneratorCaching` | Fail when an edit makes a named step or an output recompute |
 | `VerifyAnalyzerRunsWithoutWorkspacesAsync`, `VerifyGeneratorRunsWithoutWorkspaces` | Fail when the analyzer or generator needs an assembly the command-line compiler doesn't load |

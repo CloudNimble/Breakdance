@@ -1,0 +1,18 @@
+`CreateCodeFixTest` returns this type. Set the source, the fixed source, and the expected diagnostics on the object, then call `RunAsync`. `Hosts` chooses the passes. The default runs both.
+
+```csharp
+var test = CreateCodeFixTest<NamingAnalyzer, NamingFix>(source, fixedSource, expected);
+await test.RunAsync(CurrentTestContext.CancellationToken);
+```
+
+The compiler host gives Fix All every diagnostic the code fix lists, including a compiler id from `[Obsolete(DiagnosticId = …)]`. The IDE host gives Fix All only diagnostics an analyzer declares, which is what Visual Studio does. The lightbulb path is the same on both.
+
+To run the compiler host alone:
+
+```csharp
+test.Hosts = CodeFixHost.Compiler;
+```
+
+For a diagnostic the compiler reports, use `CreateCodeFixTest<TCodeFix>`. That overload supplies `CompilerDiagnosticCodeFixAnalyzer`, which reports nothing.
+
+See [Testing analyzers and source generators](/guides/roslyn).

@@ -1,5 +1,8 @@
-<!-- TODO: REMOVE THIS COMMENT AFTER YOU CUSTOMIZE THIS CONTENT -->
-# Usage
+`ResponseSnapshotHandlerBase` is the shared base of the capture and replay handlers. Construct one of those handlers with the folder that holds the snapshot files. `ResponseSnapshotsPath` is that folder.
 
-Describe how to use `ResponseSnapshotHandlerBase` here.
+```csharp
+var handler = new ResponseSnapshotReplayHandler("ResponseSnapshots");
+var client = new HttpClient(handler);
+```
 
+See [Response snapshots](/guides/web/snapshots/responses).

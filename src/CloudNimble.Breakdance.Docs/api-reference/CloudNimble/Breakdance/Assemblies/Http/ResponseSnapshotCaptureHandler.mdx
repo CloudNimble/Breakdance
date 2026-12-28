@@ -24,6 +24,21 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotCaptureHandler
 Represents a [DelegatingHandler](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) that sends requests to the live endpoint and saves each response as a
 snapshot file.
 
+## Usage
+
+`ResponseSnapshotCaptureHandler` sends each request to the live endpoint and saves the response under the snapshot folder. Set `InnerHandler` to the handler that reaches the network.
+
+```csharp
+var handler = new ResponseSnapshotCaptureHandler("ResponseSnapshots")
+{
+    InnerHandler = new HttpClientHandler()
+};
+var client = new HttpClient(handler);
+var response = await client.GetAsync("https://api.example.com/users");
+```
+
+Capture once, check the files in, and replay them with `ResponseSnapshotReplayHandler`. See [Response snapshots](/guides/web/snapshots/responses).
+
 ## Remarks
 
 Use this handler to record responses from third-party APIs, then use [ResponseSnapshotReplayHandler](/api-reference/CloudNimble/Breakdance/Assemblies/Http/ResponseSnapshotReplayHandler) to

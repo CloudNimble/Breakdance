@@ -76,16 +76,15 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
             var unit = (CompilationUnitSyntax)(await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
             var members = new MemberDeclarationSyntax[]
             {
-                LifecycleMethod("TestInitialize", "SetupAsync", "TestSetupAsync"),
-                LifecycleMethod("TestCleanup", "TearDownAsync", "TestTearDownAsync")
+                LifecycleMethod(unit, "TestInitialize", "SetupAsync", "TestSetupAsync"),
+                LifecycleMethod(unit, "TestCleanup", "TearDownAsync", "TestTearDownAsync")
             };
             var updated = declaration.WithMembers(declaration.Members.InsertRange(0, members));
             unit = unit.ReplaceNode(declaration, updated)!;
             if (!unit.Usings.Any(directive => directive.Name?.ToString() == MsTestNamespace))
             {
-                var lineEnding = unit.Usings.LastOrDefault()?.GetTrailingTrivia()
-                    ?? SyntaxFactory.TriviaList(SyntaxFactory.ElasticCarriageReturnLineFeed);
-                var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(MsTestNamespace)).NormalizeWhitespace();
+                var lineEnding = unit.Usings.LastOrDefault()?.GetTrailingTrivia() ?? CodeFixLineEndings.Trivia(unit);
+                var directive = CodeFixLineEndings.Normalize(SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(MsTestNamespace)), unit);
                 unit = unit.AddUsings(directive.WithTrailingTrivia(lineEnding));
             }
 
@@ -95,16 +94,16 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// <summary>
         /// Builds <c>[attr] public Task name() => call();</c>.
         /// </summary>
-        private static MethodDeclarationSyntax LifecycleMethod(string attributeName, string methodName, string callName)
+        private static MethodDeclarationSyntax LifecycleMethod(SyntaxNode unit, string attributeName, string methodName, string callName)
         {
             var attribute = SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(
                 SyntaxFactory.Attribute(SyntaxFactory.IdentifierName(attributeName))));
-            return SyntaxFactory.MethodDeclaration(SyntaxFactory.IdentifierName("Task"), methodName)
+            var method = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName("global::System.Threading.Tasks.Task"), methodName)
                 .AddAttributeLists(attribute)
                 .AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword))
                 .WithExpressionBody(SyntaxFactory.ArrowExpressionClause(SyntaxFactory.InvocationExpression(SyntaxFactory.IdentifierName(callName))))
-                .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken))
-                .NormalizeWhitespace();
+                .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
+            return CodeFixLineEndings.Normalize(method, unit).WithTrailingTrivia(CodeFixLineEndings.Trivia(unit));
         }
 
         #endregion

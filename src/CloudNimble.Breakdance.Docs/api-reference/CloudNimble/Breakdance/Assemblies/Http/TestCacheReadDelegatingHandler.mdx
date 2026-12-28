@@ -174,6 +174,23 @@ public System.Net.Http.HttpMessageHandler InnerHandler { get; set; }
 
 Type: `System.Net.Http.HttpMessageHandler?`
 
+### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ReadRetryCount <Badge color="gray">Inherited</Badge>
+
+<Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotReplayHandler`</Note>
+
+Gets or sets the number of times a snapshot read is retried when the file is locked.
+
+#### Syntax
+
+```csharp
+public int ReadRetryCount { get; set; }
+```
+
+#### Property Value
+
+Type: `int`
+The retry count. The default is 3.
+
 ### <Icon icon="tag" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> ResponseSnapshotsPath <Badge color="gray">Inherited</Badge>
 
 <Note>Inherited from `CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase`</Note>
@@ -497,7 +514,13 @@ file's text, with the media type that matches the file's extension.
 | Exception | Description |
 |-----------|-------------|
 | `ArgumentNullException` | *request* is [`null`](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null). |
+| `ArgumentOutOfRangeException` | [ResponseSnapshotReplayHandler.ReadRetryCount](/api-reference/CloudNimble/Breakdance/Assemblies/Http/TestCacheReadDelegatingHandler#readretrycount) is less than zero. |
 | `InvalidOperationException` | No snapshot file exists for *request*. |
+
+#### Remarks
+
+A locked snapshot file is retried with an increasing delay, so a replay can run while another process is replacing
+the same file. The first retry waits 25 milliseconds, and each later retry doubles that delay.
 
 ### <Icon icon="code-merge" iconType="duotone" color="#419AC5" size={24} className="mr-2" /> SendAsync <Badge color="blue">Override</Badge>
 

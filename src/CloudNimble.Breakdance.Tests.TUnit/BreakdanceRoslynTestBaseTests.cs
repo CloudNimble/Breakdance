@@ -20,7 +20,7 @@ namespace CloudNimble.Breakdance.Tests.TUnit
     /// <remarks>
     /// TUnit gives a test its cancellation token as a parameter, so the asynchronous tests take one.
     /// </remarks>
-    public class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
+    public partial class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
     {
 
         #region Fields

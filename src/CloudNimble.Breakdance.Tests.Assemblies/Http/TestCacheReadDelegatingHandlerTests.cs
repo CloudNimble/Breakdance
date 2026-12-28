@@ -68,9 +68,9 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         [TestMethod]
         public void TestCacheReadDelegatingHandler_Constructor_SetsResponseSnapshotsPath()
         {
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheReadDelegatingHandler(_tempPath);
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
 
             handler.ResponseSnapshotsPath.Should().Be(_tempPath);
             handler.Should().BeAssignableTo<ResponseSnapshotReplayHandler>();
@@ -82,9 +82,9 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
             var responseFile = Path.Combine(_tempPath, "services.odata.org", "People", "root.json");
             Directory.CreateDirectory(Path.GetDirectoryName(responseFile));
             await File.WriteAllTextAsync(responseFile, "{ \"value\": 5 }", TestContext.CancellationToken);
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheReadDelegatingHandler(_tempPath);
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
 
             var response = await handler.SendAsyncInternal(CreateRequest());
 
@@ -96,9 +96,9 @@ namespace CloudNimble.Breakdance.Tests.Assemblies.Http
         [TestMethod]
         public async Task TestCacheReadDelegatingHandler_SendAsync_NoResponseFile_Throws()
         {
-#pragma warning disable CS0618 // Type or member is obsolete
+#pragma warning disable BREAK7003 // Type or member is obsolete
             using var handler = new TestCacheReadDelegatingHandler(_tempPath);
-#pragma warning restore CS0618 // Type or member is obsolete
+#pragma warning restore BREAK7003 // Type or member is obsolete
             var expectedPath = Path.Combine(_tempPath, "services.odata.org", "People", "root.json");
 
             Func<Task> act = () => handler.SendAsyncInternal(CreateRequest());

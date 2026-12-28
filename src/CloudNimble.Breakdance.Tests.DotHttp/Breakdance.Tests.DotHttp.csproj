@@ -14,6 +14,18 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.*" />
+        <PackageReference Include="MSTest.TestFramework" Version="4.*" />
+    </ItemGroup>
+
+    <!-- Align package versions for net48. Directory.Build.props pins System.Text.Json 10.* so the test host loads a
+         patched package; binding redirects then send DotHttp's netstandard2.0 System.Text.Json 8.x references to it. -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.*" />
+        <PackageReference Include="System.Memory" Version="4.*" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\CloudNimble.Breakdance.DotHttp\Breakdance.DotHttp.csproj" BreakdancePublicApi="Assembly" />
     </ItemGroup>
 
@@ -24,19 +36,6 @@
         <None Update="HttpFiles\**\*.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.*" />
-        <PackageReference Include="MSTest.TestFramework" Version="4.*" />
-    </ItemGroup>
-
-    <!-- Align package versions for net48. MSTest's CodeCoverage brings System.Text.Json >= 10.0.10, so the test host must
-         load that one; binding redirects then send DotHttp's netstandard2.0 System.Text.Json 8.x references to it. -->
-    <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
-        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.*" />
-        <PackageReference Include="System.Memory" Version="4.*" />
-        <PackageReference Include="System.Text.Json" Version="10.*" />
     </ItemGroup>
 
 </Project>

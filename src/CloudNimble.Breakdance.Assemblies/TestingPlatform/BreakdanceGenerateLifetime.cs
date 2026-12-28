@@ -30,6 +30,11 @@ namespace CloudNimble.Breakdance.Assemblies
         /// </summary>
         private readonly ICommandLineOptions _options;
 
+        /// <summary>
+        /// Represents whether generated wrapper tests will invoke the generators, so this lifetime must not exit first.
+        /// </summary>
+        private readonly bool _runWrappers;
+
         #endregion
 
         #region Properties
@@ -56,9 +61,21 @@ namespace CloudNimble.Breakdance.Assemblies
         /// <param name="options">The parsed command line.</param>
         /// <param name="generateBaselines">The delegate that runs every baseline generator and returns 0 when all of them succeeded.</param>
         public BreakdanceGenerateLifetime(ICommandLineOptions options, Func<Task<int>> generateBaselines)
+            : this(options, generateBaselines, runWrappers: false)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="BreakdanceGenerateLifetime"/> class.
+        /// </summary>
+        /// <param name="options">The parsed command line.</param>
+        /// <param name="generateBaselines">The delegate that runs every baseline generator and returns 0 when all of them succeeded.</param>
+        /// <param name="runWrappers"><see langword="true"/> if generated wrapper tests will invoke the generators.</param>
+        public BreakdanceGenerateLifetime(ICommandLineOptions options, Func<Task<int>> generateBaselines, bool runWrappers)
         {
             _options = options;
             _generateBaselines = generateBaselines;
+            _runWrappers = runWrappers;
         }
 
         #endregion
@@ -78,7 +95,8 @@ namespace CloudNimble.Breakdance.Assemblies
         public async Task BeforeRunAsync(CancellationToken cancellationToken) => Exit(await _generateBaselines().ConfigureAwait(false));
 
         /// <inheritdoc />
-        public Task<bool> IsEnabledAsync() => Task.FromResult(_options.IsOptionSet(BreakdanceExtensionInfo.GenerateOptionName));
+        public Task<bool> IsEnabledAsync() =>
+            Task.FromResult(!_runWrappers && _options.IsOptionSet(BreakdanceExtensionInfo.GenerateOptionName));
 
         #endregion
 

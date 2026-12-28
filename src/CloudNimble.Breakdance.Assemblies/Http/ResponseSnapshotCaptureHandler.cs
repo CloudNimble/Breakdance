@@ -90,7 +90,8 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
         /// <remarks>
         /// The snapshot is written to a path built from the request URI and <c>Accept</c> header under
-        /// <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/>. A locked file is retried with an increasing delay, so
+        /// <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/>. The content is written to a temporary file and then
+        /// replaces the snapshot, so a reader never sees a partial file. A locked file is retried with an increasing delay, so
         /// several test assemblies can capture at once. When the inner handler returns <see langword="null"/>, nothing is saved.
         /// </remarks>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -116,10 +117,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
 
             await WriteFileWithRetryAsync(fullPath, fileContent, cancellationToken).ConfigureAwait(false);
 
-            var taskCompletionSource = new TaskCompletionSource<HttpResponseMessage>();
-            taskCompletionSource.SetResult(response);
-
-            return await taskCompletionSource.Task.ConfigureAwait(false);
+            return response;
         }
 
         #endregion
@@ -127,9 +125,10 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         #region Private Methods
 
         /// <summary>
-        /// Asynchronously writes text to a file as UTF-8, retrying with a doubling delay while another process holds the file.
+        /// Asynchronously writes text to a temporary file and replaces the snapshot, retrying with a doubling delay while
+        /// another process holds the snapshot file.
         /// </summary>
-        /// <param name="fullPath">The full path of the file to write.</param>
+        /// <param name="fullPath">The full path of the snapshot file to replace.</param>
         /// <param name="content">The text to write.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <returns>
@@ -137,26 +136,42 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         /// </returns>
         private static async Task WriteFileWithRetryAsync(string fullPath, string content, CancellationToken cancellationToken)
         {
-            var retryCount = 0;
-            var delay = InitialRetryDelayMs;
+            var tempPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
 
-            while (true)
+            try
             {
-                try
-                {
 #if NET10_0_OR_GREATER
-                    await File.WriteAllTextAsync(fullPath, content, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+                await File.WriteAllTextAsync(tempPath, content, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
 #else
-                    File.WriteAllText(fullPath, content, Encoding.UTF8);
+                File.WriteAllText(tempPath, content, Encoding.UTF8);
 #endif
 
-                    return;
-                }
-                catch (IOException) when (retryCount < MaxRetryAttempts)
+                for (var retryCount = 0; ; retryCount++)
                 {
-                    retryCount++;
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                    delay *= 2;
+                    try
+                    {
+                        if (File.Exists(fullPath))
+                        {
+                            File.Replace(tempPath, fullPath, destinationBackupFileName: null);
+                        }
+                        else
+                        {
+                            File.Move(tempPath, fullPath);
+                        }
+
+                        return;
+                    }
+                    catch (IOException) when (retryCount < MaxRetryAttempts)
+                    {
+                        await Task.Delay(InitialRetryDelayMs << retryCount, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
                 }
             }
         }

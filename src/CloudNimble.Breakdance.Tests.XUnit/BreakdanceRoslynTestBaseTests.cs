@@ -17,7 +17,7 @@ namespace CloudNimble.Breakdance.Tests.XUnit
     /// <summary>
     /// Verifies <see cref="BreakdanceRoslynTestBase"/> in an xUnit v3 project.
     /// </summary>
-    public class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
+    public partial class BreakdanceRoslynTestBaseTests : BreakdanceRoslynTestBase
     {
 
         #region Fields

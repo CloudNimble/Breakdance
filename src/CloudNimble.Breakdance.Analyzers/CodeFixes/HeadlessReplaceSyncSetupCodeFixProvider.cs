@@ -136,7 +136,7 @@ namespace CloudNimble.Breakdance.Analyzers.CodeFixes
         /// Returns a <c>Task</c> type with the trivia of <paramref name="original"/>.
         /// </summary>
         private static TypeSyntax TaskType(TypeSyntax original) =>
-            SyntaxFactory.IdentifierName("Task").WithTriviaFrom(original);
+            SyntaxFactory.ParseTypeName("global::System.Threading.Tasks.Task").WithTriviaFrom(original);
 
         #endregion
 

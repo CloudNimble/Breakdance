@@ -30,7 +30,6 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
         private static readonly Dictionary<string, string> TestingPlatformProject = new()
         {
             ["IsTestingPlatformApplication"] = "true",
-            ["MSBuildProjectDirectory"] = "C:\\Consumer",
             ["TargetFramework"] = "net10.0",
         };
 

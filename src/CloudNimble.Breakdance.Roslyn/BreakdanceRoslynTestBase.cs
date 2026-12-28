@@ -184,12 +184,14 @@ namespace CloudNimble.Breakdance.Roslyn
         /// <param name="fixedSource">The code after the fix.</param>
         /// <param name="expected">An array that contains the diagnostics the analyzer must report before the fix.</param>
         /// <returns>
-        /// The configured test. Add other files to <c>TestState</c> and <c>FixedState</c>, then call <c>RunAsync</c>.
+        /// The configured test. It runs on <see cref="CodeFixHost.Compiler"/> and <see cref="CodeFixHost.Ide"/> unless
+        /// <see cref="BreakdanceCodeFixTest{TAnalyzer, TCodeFix}.Hosts"/> is set. Add other files to <c>TestState</c> and
+        /// <c>FixedState</c>, then call <c>RunAsync</c>.
         /// </returns>
         /// <exception cref="ArgumentNullException">
         /// <paramref name="source"/>, <paramref name="fixedSource"/>, or <paramref name="expected"/> is <see langword="null"/>.
         /// </exception>
-        public CSharpCodeFixTest<TAnalyzer, TCodeFix, DefaultVerifier> CreateCodeFixTest<TAnalyzer, TCodeFix>(
+        public BreakdanceCodeFixTest<TAnalyzer, TCodeFix> CreateCodeFixTest<TAnalyzer, TCodeFix>(
             [StringSyntax(CSharpTestSyntax)] string source,
             [StringSyntax(CSharpTestSyntax)] string fixedSource,
             params DiagnosticResult[] expected)
@@ -200,10 +202,35 @@ namespace CloudNimble.Breakdance.Roslyn
             ArgumentNullException.ThrowIfNull(fixedSource);
             ArgumentNullException.ThrowIfNull(expected);
 
-            var test = new CSharpCodeFixTest<TAnalyzer, TCodeFix, DefaultVerifier> { TestCode = source, FixedCode = fixedSource };
+            var test = new BreakdanceCodeFixTest<TAnalyzer, TCodeFix> { TestCode = source, FixedCode = fixedSource };
             test.ExpectedDiagnostics.AddRange(expected);
             ConfigureTest(test);
             return test;
+        }
+
+        /// <summary>
+        /// Creates a code fix test for a diagnostic the compiler reports, such as <c>[Obsolete(DiagnosticId = …)]</c>.
+        /// </summary>
+        /// <typeparam name="TCodeFix">The type of the code fix under test.</typeparam>
+        /// <param name="source">The code before the fix, with markup for the expected locations.</param>
+        /// <param name="fixedSource">The code after the fix.</param>
+        /// <param name="expected">An array that contains the compiler diagnostics the fix must see before the fix.</param>
+        /// <returns>
+        /// The configured test. It runs on both hosts. The IDE host does not give Fix All a compiler id.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="source"/>, <paramref name="fixedSource"/>, or <paramref name="expected"/> is <see langword="null"/>.
+        /// </exception>
+        /// <remarks>
+        /// The test uses an analyzer that reports nothing, because a compiler id has no analyzer of its own.
+        /// </remarks>
+        public BreakdanceCodeFixTest<CompilerDiagnosticCodeFixAnalyzer, TCodeFix> CreateCodeFixTest<TCodeFix>(
+            [StringSyntax(CSharpTestSyntax)] string source,
+            [StringSyntax(CSharpTestSyntax)] string fixedSource,
+            params DiagnosticResult[] expected)
+            where TCodeFix : CodeFixProvider, new()
+        {
+            return CreateCodeFixTest<CompilerDiagnosticCodeFixAnalyzer, TCodeFix>(source, fixedSource, expected);
         }
 
         /// <summary>

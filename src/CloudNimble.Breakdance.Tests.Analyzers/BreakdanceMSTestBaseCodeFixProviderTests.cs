@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using CloudNimble.Breakdance.Analyzers;
 using CloudNimble.Breakdance.Analyzers.CodeFixes;
@@ -10,10 +8,8 @@ using CloudNimble.Breakdance.Assemblies;
 using CloudNimble.Breakdance.Extensions.MSTest2;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -52,7 +48,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                     }
                     """));
 
-            var fixedProject = await FixAllAsync(project);
+            var fixedProject = await ApplyFixesOneAtATime(project);
 
             (await GetTextAsync(fixedProject, "OrdersTests.cs")).Should().Be("""
                 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -82,7 +78,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         [TestMethod]
         public async Task Fix_LeavesAssignmentsNameofOtherInstancesAndNonBaseUsesAlone()
         {
-            // The analyzer reports only base classes: a diagnostic on typeof or the field would offer no fix and fail FixAllAsync.
+            // The analyzer reports only base classes: a diagnostic on typeof or the field offers no fix.
             var project = CreateProject(("Tests.cs", """
                 using CloudNimble.Breakdance.Extensions.MSTest2;
 
@@ -96,7 +92,7 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
                 }
                 """));
 
-            (await GetTextAsync(await FixAllAsync(project), "Tests.cs")).Should().Contain("public class Tests : BreakdanceTestBase")
+            (await GetTextAsync(await ApplyFixesOneAtATime(project), "Tests.cs")).Should().Contain("public class Tests : BreakdanceTestBase")
                 .And.Contain("public BreakdanceMSTestBase Field;").And.Contain("TestContext = null;").And.Contain("nameof(TestContext)")
                 .And.Contain("other.TestContext").And.NotContain("CurrentTestContext");
         }
@@ -104,17 +100,6 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         #endregion
 
         #region Private Methods
-
-        /// <summary>
-        /// Runs <see cref="BreakdanceMSTestBaseAnalyzer"/> on a project.
-        /// </summary>
-        /// <param name="project">The project.</param>
-        /// <returns>The analyzer's diagnostics.</returns>
-        private static async Task<IReadOnlyList<Diagnostic>> AnalyzeAsync(Project project)
-        {
-            var compilation = await project.GetCompilationAsync();
-            return await compilation!.WithAnalyzers([new BreakdanceMSTestBaseAnalyzer()]).GetAnalyzerDiagnosticsAsync();
-        }
 
         /// <summary>
         /// Creates a project that references the shared runtime, MSTest, Breakdance.Assemblies and Breakdance.Extensions.MSTest2, as
@@ -152,25 +137,19 @@ namespace CloudNimble.Breakdance.Tests.Analyzers
         }
 
         /// <summary>
-        /// Applies the code fix to every BREAK7001, one at a time, the way an IDE does.
+        /// Applies the code fix to every BREAK7001, one at a time.
         /// </summary>
         /// <param name="project">The project.</param>
         /// <returns>The fixed project.</returns>
-        private static async Task<Project> FixAllAsync(Project project)
+        private static async Task<Project> ApplyFixesOneAtATime(Project project)
         {
-            while ((await AnalyzeAsync(project)).FirstOrDefault() is { } diagnostic)
-            {
-                var document = project.GetDocument(diagnostic.Location.SourceTree!)!;
-                var actions = new List<CodeAction>();
-                var context = new CodeFixContext(document, diagnostic, (action, _) => actions.Add(action), CancellationToken.None);
-                await new BreakdanceMSTestBaseCodeFixProvider().RegisterCodeFixesAsync(context);
-
-                var action = actions.Should().ContainSingle().Which;
-                var operations = await action.GetOperationsAsync(CancellationToken.None);
-                project = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution.GetProject(project.Id)!;
-            }
-
-            return project;
+            var document = project.Documents.First();
+            var solution = await FixAllTestHarness.ApplyFixesOneAtATime(
+                document,
+                new BreakdanceMSTestBaseCodeFixProvider(),
+                FixAllScope.Project,
+                new BreakdanceMSTestBaseAnalyzer());
+            return solution.GetProject(project.Id)!;
         }
 
         /// <summary>

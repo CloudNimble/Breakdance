@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static CloudNimble.Breakdance.Analyzers.BaselineMethodTarget;
 using static CloudNimble.Breakdance.Analyzers.BreakdancePublicApiGenerator;
 
@@ -76,6 +77,31 @@ namespace CloudNimble.Breakdance.Analyzers
         private const string BaselinesClassName = "BreakdanceBaselines";
 
         /// <summary>
+        /// The hint name of the generated skip/condition attributes.
+        /// </summary>
+        private const string AttributesHintName = "BreakdanceGenerate.Attributes.g.cs";
+
+        /// <summary>
+        /// The hint name of the generated <c>[BreakdanceBaselineTest]</c> attribute for MSTest, NUnit, and xUnit.
+        /// </summary>
+        private const string BaselineTestHintName = "BreakdanceBaselineTest.g.cs";
+
+        /// <summary>
+        /// The generated test attribute that injects the compilation's target framework into a <c>tfm</c> parameter.
+        /// </summary>
+        private const string BaselineTestAttributeClassName = "BreakdanceBaselineTestAttribute";
+
+        /// <summary>
+        /// The hint name of the TUnit <c>[BreakdanceBaselineTest]</c> attribute, which is post-initialization output.
+        /// </summary>
+        private const string TUnitBaselineTestHintName = "BreakdanceBaselineTest.TUnit.g.cs";
+
+        /// <summary>
+        /// The preprocessor symbol the build integration defines when TUnit.Core is referenced.
+        /// </summary>
+        private const string TUnitSymbol = "BREAKDANCE_TUNIT";
+
+        /// <summary>
         /// The hint name of the generated source.
         /// </summary>
         private const string BaselinesHintName = BaselinesClassName + ".g.cs";
@@ -101,9 +127,14 @@ namespace CloudNimble.Breakdance.Analyzers
         private const string PerTfmPropertyName = "PerTfm";
 
         /// <summary>
-        /// The generated class that holds the Public API baseline writers.
+        /// The Public API baseline writer method. The wrapper is <see cref="WrapperMethodPrefix"/> plus this name.
         /// </summary>
-        private const string PublicApiWritersTypeName = "BreakdancePublicApiBaselines";
+        private const string PublicApiWriterMethodName = "Baselines_PublicApi";
+
+        /// <summary>
+        /// The hint name of the Public API baseline writer.
+        /// </summary>
+        private const string PublicApiWritersHintName = "BreakdancePublicApi.Generate.g.cs";
 
         /// <summary>
         /// The name of the empty Main that Microsoft.NET.Test.Sdk generates; VSTest never calls it, so it is never forwarded to.
@@ -126,9 +157,19 @@ namespace CloudNimble.Breakdance.Analyzers
         private const string TopLevelProgramTypeName = "Program";
 
         /// <summary>
-        /// The prefix of each generated Public API baseline writer method, followed by the assembly's identifier.
+        /// The prefix of each generated wrapper test method.
         /// </summary>
-        private const string WriterMethodPrefix = "Write";
+        private const string WrapperMethodPrefix = "__BreakdanceGenerate_";
+
+        /// <summary>
+        /// The suffix of a generated peer type that holds wrapper tests.
+        /// </summary>
+        private const string WrapperTypeSuffix = "_BreakdanceGenerate";
+
+        /// <summary>
+        /// The hint name of the generated wrapper tests.
+        /// </summary>
+        private const string WrappersHintName = "BreakdanceGenerate.Wrappers.g.cs";
 
         #endregion
 
@@ -137,6 +178,11 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <inheritdoc />
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
+            // TUnit's generator sees only post-initialization output, so the IDataSourceAttribute type has to exist
+            // before that generator runs. The symbol is defined when TUnit.Core is referenced.
+            context.RegisterPostInitializationOutput(static postInitialization =>
+                postInitialization.AddSource(TUnitBaselineTestHintName, BuildTUnitBaselineTestAttributeSource()));
+
             // Methods the generated code cannot call are dropped here; BreakdanceBaselineAnalyzer reports them (BREAK1000, BREAK1100, BREAK1101).
             var baselineMethods = context.SyntaxProvider.ForAttributeWithMetadataName(
                 BaselineAttributeName,
@@ -188,9 +234,14 @@ namespace CloudNimble.Breakdance.Analyzers
             var publicApiReferences = BreakdancePublicApiGenerator.CreateReferencesProvider(context)
                 .Select(static (references, _) => BreakdancePublicApiGenerator.SelectDistinctValid(references));
 
-            context.RegisterSourceOutput(methods.Combine(properties).Combine(forwardToOriginalMain).Combine(publicApiReferences), static (spc, input) =>
+            var frameworks = context.MetadataReferencesProvider.Collect().Select(static (references, _) =>
+                TestFrameworkDetection.Detect(CSharpCompilation.Create(assemblyName: null, references: references)));
+
+            var rootNamespace = context.AnalyzerConfigOptionsProvider.Select(static (provider, _) => BuildProperties.GetRootNamespace(provider.GlobalOptions));
+
+            context.RegisterSourceOutput(methods.Combine(properties).Combine(forwardToOriginalMain).Combine(publicApiReferences).Combine(frameworks).Combine(rootNamespace), static (spc, input) =>
             {
-                var (((generators, buildProperties), forward), references) = input;
+                var (((((generators, buildProperties), forward), references), detection), ns) = input;
 
                 // The build integration references the hook (MTP) and the entry point (VSTest takeover), so each has to exist
                 // exactly when it is referenced.
@@ -199,7 +250,32 @@ namespace CloudNimble.Breakdance.Analyzers
                     return;
                 }
 
-                spc.AddSource(BaselinesHintName, BuildSource(generators, references, buildProperties, forward));
+                var writerNamespace = PublicApiWriterNamespace(ns, detection.Framework);
+                var calls = AddPublicApiWriterCalls(generators, references, writerNamespace, detection);
+                spc.AddSource(BaselinesHintName, BuildSource(calls, buildProperties, forward, detection.IsSingleFramework));
+                if (!references.IsDefaultOrEmpty)
+                {
+                    spc.AddSource(PublicApiWritersHintName, BuildPublicApiWriterSource(references, writerNamespace));
+                }
+
+                if (!detection.IsSingleFramework)
+                {
+                    return;
+                }
+
+                var attributes = BuildAttributeSource(detection);
+                if (attributes is not null)
+                {
+                    spc.AddSource(AttributesHintName, attributes);
+                }
+
+                var baselineTest = BuildBaselineTestAttributeSource(detection);
+                if (baselineTest is not null)
+                {
+                    spc.AddSource(BaselineTestHintName, baselineTest);
+                }
+
+                spc.AddSource(WrappersHintName, BuildWrapperSource(calls, buildProperties, detection));
             });
         }
 
@@ -290,26 +366,15 @@ namespace CloudNimble.Breakdance.Analyzers
         /// <summary>
         /// Builds the generated source for one target framework.
         /// </summary>
-        /// <param name="generators">The baseline generator calls found in the compilation.</param>
-        /// <param name="publicApiReferences">The referenced assemblies marked with <c>BreakdancePublicApi</c>; each gets a writer.</param>
+        /// <param name="generators">The baseline generator calls found in the compilation, including the Public API writer.</param>
         /// <param name="properties">The MSBuild properties the build integration exposed to the compiler.</param>
         /// <param name="forwardToOriginalMain">The statements that end the VSTest Main, or <see langword="null"/> to return 0.</param>
+        /// <param name="runWrappers"><see langword="true"/> if generated wrapper tests will invoke the generators.</param>
         /// <returns>
         /// The C# source.
         /// </returns>
-        /// <remarks>
-        /// A generator cannot see another generator's output, nor its own, so the Public API writers are emitted here and called
-        /// directly instead of being discovered by their <c>[BreakdanceBaseline]</c> attribute. The attribute is still emitted,
-        /// for tools that discover baseline methods by reflection.
-        /// </remarks>
-        private static string BuildSource(ImmutableArray<GeneratorCall> generators, ImmutableArray<PublicApiReference> publicApiReferences, BuildProperties properties, string? forwardToOriginalMain)
+        private static string BuildSource(ImmutableArray<GeneratorCall> generators, BuildProperties properties, string? forwardToOriginalMain, bool runWrappers)
         {
-            var publicApiWriters = publicApiReferences.Select(reference => (Reference: reference, Method: WriterMethodPrefix + GetIdentifier(reference.AssemblyFileName))).ToList();
-            generators = generators.AddRange(publicApiWriters.Select(writer => new GeneratorCall(
-                $"{PublicApiWritersTypeName}.{writer.Method}",
-                $"global::{BreakdanceNames.AssembliesNamespace}.{PublicApiWritersTypeName}.{writer.Method}(ProjectPath, TargetFramework)",
-                PerTfm: true)));
-
             var sb = new StringBuilder();
             sb.AppendLine("// <auto-generated/>");
             sb.AppendLine("#nullable disable");
@@ -324,7 +389,7 @@ namespace CloudNimble.Breakdance.Analyzers
                 sb.AppendLine("    {");
                 sb.AppendLine("        /// <summary>Adds the Breakdance extension, which handles --breakdance-generate, to the test application. A Main that does not call AddSelfRegisteredExtensions calls this.</summary>");
                 sb.AppendLine($"        public static void {BreakdanceNames.MtpHookMethodName}(global::Microsoft.Testing.Platform.Builder.ITestApplicationBuilder builder, string[] args)");
-                sb.AppendLine($"            => global::Microsoft.Testing.Platform.Builder.BreakdanceTestingPlatformExtensions.AddBreakdance(builder, {BaselinesClassName}.{GenerateBaselinesMethodName});");
+                sb.AppendLine($"            => global::Microsoft.Testing.Platform.Builder.BreakdanceTestingPlatformExtensions.AddBreakdance(builder, {BaselinesClassName}.{GenerateBaselinesMethodName}, {(runWrappers ? "true" : "false")});");
                 sb.AppendLine("    }");
             }
             else
@@ -344,29 +409,17 @@ namespace CloudNimble.Breakdance.Analyzers
                 sb.AppendLine("    }");
             }
 
-            if (publicApiWriters.Count > 0)
-            {
-                sb.AppendLine();
-                sb.AppendLine("    /// <summary>Writes the Public API baselines of the referenced assemblies marked with BreakdancePublicApi.</summary>");
-                sb.AppendLine($"    public static class {PublicApiWritersTypeName}");
-                sb.AppendLine("    {");
-                foreach (var (reference, method) in publicApiWriters)
-                {
-                    sb.AppendLine($"        /// <summary>Writes Baselines/&lt;tfm&gt;/{Path.GetFileNameWithoutExtension(reference.AssemblyFileName)}.txt from the report of {reference.AssemblyFileName} written at compile time.</summary>");
-                    sb.AppendLine($"        [global::{BreakdanceNames.AssembliesNamespace}.{BaselineAttributeShortName}({PerTfmPropertyName} = true)]");
-                    sb.AppendLine($"        public static void {method}(string projectPath, string tfm) =>");
-                    sb.AppendLine($"            {BreakdanceNames.PublicApiBaselineHelpersTypeName}.WriteReport(projectPath, tfm, {Literal(reference.AssemblyFileName)}, {BreakdanceNames.PublicApiReportsTypeName}.{GetIdentifier(reference.AssemblyFileName)});");
-                }
-
-                sb.AppendLine("    }");
-            }
-
             sb.AppendLine();
             sb.AppendLine($"    internal static class {BaselinesClassName}");
             sb.AppendLine("    {");
             sb.AppendLine($"        internal const string TargetFramework = {Literal(properties.TargetFramework)};");
             sb.AppendLine($"        internal const string DefaultTargetFramework = {Literal(properties.DefaultTargetFramework)};");
-            sb.AppendLine($"        internal const string ProjectPath = {Literal(properties.ProjectDirectory)};");
+            sb.AppendLine();
+            sb.AppendLine($"        static {BaselinesClassName}()");
+            sb.AppendLine("        {");
+            sb.AppendLine($"            {BreakdanceNames.GenerateTypeName}.TargetFramework = TargetFramework;");
+            sb.AppendLine($"            {BreakdanceNames.GenerateTypeName}.Application = $\"{{typeof({BaselinesClassName}).Assembly.GetName().Name}} ({{TargetFramework}})\";");
+            sb.AppendLine("        }");
             sb.AppendLine();
             sb.AppendLine($"        internal static async global::System.Threading.Tasks.Task<int> {GenerateBaselinesMethodName}()");
             sb.AppendLine("        {");
@@ -426,16 +479,619 @@ namespace CloudNimble.Breakdance.Analyzers
                 return null;
             }
 
-            var type = method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var containingType = method.ContainingType;
+            var type = containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             var target = method.IsStatic ? type : $"new {type}()";
             var invocation = $"{target}.{method.Name}({arguments})";
-            if (IsTaskType(method.ReturnType))
+            var isAsync = IsTaskType(method.ReturnType);
+            if (isAsync)
             {
                 invocation = "await " + invocation;
             }
 
-            return new GeneratorCall($"{method.ContainingType.Name}.{method.Name}", invocation, perTfm);
+            var qualifiedArguments = arguments
+                .Replace(BaselineMethodParameters.TargetFrameworkArgument, TargetFrameworkExpression());
+
+            return new GeneratorCall(
+                $"{containingType.Name}.{method.Name}",
+                invocation,
+                perTfm,
+                containingType.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : string.Empty,
+                containingType.Name,
+                type,
+                method.Name,
+                qualifiedArguments,
+                method.IsStatic,
+                isAsync,
+                containingType.ContainingType is null && IsPartialDeclaration(containingType),
+                containingType.IsStatic,
+                HasTestClass(containingType),
+                TypeKeyword(containingType),
+                AccessibilityKeyword(containingType));
         }
+
+        /// <summary>
+        /// Adds a registry call for the Public API writer so the wrapper and the registry share one list.
+        /// </summary>
+        /// <param name="generators">The baseline generator calls found in the compilation.</param>
+        /// <param name="publicApiReferences">The referenced assemblies marked with <c>BreakdancePublicApi</c>.</param>
+        /// <param name="writerNamespace">The namespace of <see cref="BreakdanceNames.PublicApiBaselinesClassName"/>.</param>
+        /// <param name="detection">The detected framework, so wrappers can skip a second <c>[TestClass]</c>.</param>
+        /// <returns>
+        /// <paramref name="generators"/> plus the writer call when any reference is marked.
+        /// </returns>
+        private static ImmutableArray<GeneratorCall> AddPublicApiWriterCalls(ImmutableArray<GeneratorCall> generators, ImmutableArray<PublicApiReference> publicApiReferences, string writerNamespace, TestFrameworkDetection detection)
+        {
+            if (publicApiReferences.IsDefaultOrEmpty)
+            {
+                return generators;
+            }
+
+            var typeName = BreakdanceNames.PublicApiBaselinesClassName;
+            var type = string.IsNullOrWhiteSpace(writerNamespace) ? $"global::{typeName}" : $"global::{writerNamespace}.{typeName}";
+            return generators.Add(new GeneratorCall(
+                $"{typeName}.{PublicApiWriterMethodName}",
+                $"{type}.{PublicApiWriterMethodName}({BaselineMethodParameters.ProjectPathArgument}, TargetFramework)",
+                PerTfm: true,
+                writerNamespace,
+                typeName,
+                type,
+                PublicApiWriterMethodName,
+                $"{BaselineMethodParameters.ProjectPathArgument}, global::{BreakdanceNames.AssembliesNamespace}.{BaselinesClassName}.{BaselineMethodParameters.TargetFrameworkArgument}",
+                IsStatic: true,
+                IsAsync: false,
+                IsPartial: true,
+                IsStaticType: false,
+                HasTestClass: detection.Framework is TestFramework.MSTest or TestFramework.NUnit,
+                "class",
+                "public"));
+        }
+
+        /// <summary>
+        /// Builds the Public API baseline writer on <see cref="BreakdanceNames.PublicApiBaselinesClassName"/>.
+        /// </summary>
+        /// <param name="references">The marked references, one per assembly.</param>
+        /// <param name="writerNamespace">The class's namespace, or empty for the global namespace.</param>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
+        /// <remarks>
+        /// The wrapper on the same partial type is <c>__BreakdanceGenerate_</c> plus <see cref="PublicApiWriterMethodName"/>.
+        /// A generator sees neither another generator's output nor its own, so the method is also registered through
+        /// <see cref="AddPublicApiWriterCalls"/>; the attribute is kept for tools that discover baseline methods by reflection.
+        /// </remarks>
+        private static string BuildPublicApiWriterSource(ImmutableArray<PublicApiReference> references, string writerNamespace)
+        {
+            var namespaced = !string.IsNullOrWhiteSpace(writerNamespace);
+            var indent = namespaced ? "    " : string.Empty;
+            var member = indent + "    ";
+            var body = member + "    ";
+
+            var sb = new StringBuilder();
+            sb.AppendLine("// <auto-generated/>");
+            sb.AppendLine("#nullable disable");
+            if (namespaced)
+            {
+                sb.AppendLine($"namespace {writerNamespace}");
+                sb.AppendLine("{");
+            }
+
+            sb.AppendLine($"{indent}/// <summary>Writes the Public API baseline of each referenced assembly marked with BreakdancePublicApi.</summary>");
+            sb.AppendLine($"{indent}public partial class {BreakdanceNames.PublicApiBaselinesClassName}");
+            sb.AppendLine($"{indent}{{");
+            sb.AppendLine($"{member}/// <summary>Writes the Public API baseline of each marked assembly for the target framework being built.</summary>");
+            sb.AppendLine($"{member}[global::{BreakdanceNames.AssembliesNamespace}.{BaselineAttributeShortName}({PerTfmPropertyName} = true)]");
+            sb.AppendLine($"{member}public static void {PublicApiWriterMethodName}(string projectPath, string {BaselineMethodParameters.TfmParameterName})");
+            sb.AppendLine($"{member}{{");
+            foreach (var reference in references)
+            {
+                sb.AppendLine($"{body}{BreakdanceNames.PublicApiBaselineHelpersTypeName}.WriteReport(projectPath, {BaselineMethodParameters.TfmParameterName}, {Literal(reference.AssemblyFileName)}, {BreakdanceNames.PublicApiReportsTypeName}.{GetIdentifier(reference.AssemblyFileName)});");
+            }
+
+            sb.AppendLine($"{member}}}");
+            sb.AppendLine($"{indent}}}");
+            if (namespaced)
+            {
+                sb.AppendLine("}");
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Writes the C# accessibility of a type the generated partial or peer must match.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns>
+        /// <c>public</c> or <c>internal</c>.
+        /// </returns>
+        private static string AccessibilityKeyword(INamedTypeSymbol type) => type.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
+
+        /// <summary>
+        /// The generated expression that reads this compilation's target framework from <c>BreakdanceBaselines</c>.
+        /// </summary>
+        /// <returns>
+        /// A <c>global::</c> member access.
+        /// </returns>
+        private static string TargetFrameworkExpression() =>
+            $"global::{BreakdanceNames.AssembliesNamespace}.{BaselinesClassName}.{BaselineMethodParameters.TargetFrameworkArgument}";
+
+        /// <summary>
+        /// Builds the <c>GetArguments</c> helper that injects this compilation's target framework into a <c>tfm</c> parameter.
+        /// </summary>
+        /// <returns>
+        /// The C# source of the helper method.
+        /// </returns>
+        private static string BuildGetArgumentsHelper()
+        {
+            var tfm = TargetFrameworkExpression();
+            return $$"""
+                            private static object[] GetArguments(global::System.Reflection.MethodInfo method)
+                            {
+                                var parameters = method.GetParameters();
+                                if (parameters.Length == 0)
+                                {
+                                    return global::System.Array.Empty<object>();
+                                }
+
+                                if (parameters.Length == 1
+                                    && parameters[0].ParameterType == typeof(string)
+                                    && string.Equals(parameters[0].Name, "{{BaselineMethodParameters.TfmParameterName}}", global::System.StringComparison.OrdinalIgnoreCase))
+                                {
+                                    return new object[] { {{tfm}} };
+                                }
+
+                                return global::System.Array.Empty<object>();
+                            }
+                """;
+        }
+
+        /// <summary>
+        /// Wraps a generated type in the <c>Breakdance.Assemblies</c> namespace.
+        /// </summary>
+        /// <param name="typeBody">The type declaration, indented for a namespace body.</param>
+        /// <returns>
+        /// The C# source file.
+        /// </returns>
+        private static string GeneratedAssembliesSource(string typeBody) => $$"""
+            // <auto-generated/>
+            #nullable disable
+            namespace {{BreakdanceNames.AssembliesNamespace}}
+            {
+            {{typeBody}}
+            }
+            """;
+
+        /// <summary>
+        /// Builds the generated skip/condition attribute for the project's one test framework, or <see langword="null"/> when
+        /// that framework has no type to derive from.
+        /// </summary>
+        /// <param name="detection">The detected framework and skip/condition types.</param>
+        /// <returns>
+        /// The C# source, or <see langword="null"/>.
+        /// </returns>
+        private static string? BuildAttributeSource(TestFrameworkDetection detection)
+        {
+            var generate = BreakdanceNames.GenerateTypeName;
+            if (detection.Framework == TestFramework.MSTest && detection.HasConditionBase)
+            {
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method | global::System.AttributeTargets.Class)]
+                        internal sealed class BreakdanceGenerateConditionAttribute : global::Microsoft.VisualStudio.TestTools.UnitTesting.ConditionBaseAttribute
+                        {
+                            public BreakdanceGenerateConditionAttribute()
+                                : base(global::Microsoft.VisualStudio.TestTools.UnitTesting.ConditionMode.Include)
+                            {
+                            }
+
+                            public override string GroupName => {{generate}}.Category;
+
+                            public override bool IsConditionMet => {{generate}}.IsRequested;
+                        }
+                    """);
+            }
+
+            if (detection.Framework == TestFramework.NUnit && detection.HasNUnitApplyToTest)
+            {
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method | global::System.AttributeTargets.Class)]
+                        internal sealed class BreakdanceGenerateConditionAttribute : global::NUnit.Framework.NUnitAttribute, global::NUnit.Framework.Interfaces.IApplyToTest
+                        {
+                            public void ApplyToTest(global::NUnit.Framework.Internal.Test test)
+                            {
+                                if (test.RunState == global::NUnit.Framework.Interfaces.RunState.NotRunnable || {{generate}}.IsRequested)
+                                {
+                                    return;
+                                }
+
+                                test.RunState = global::NUnit.Framework.Interfaces.RunState.Ignored;
+                                test.Properties.Set(global::NUnit.Framework.Internal.PropertyNames.SkipReason, {{generate}}.SkipReason);
+                            }
+                        }
+                    """);
+            }
+
+            if (detection.Framework == TestFramework.TUnit && detection.HasTUnitSkip)
+            {
+                return GeneratedAssembliesSource($$"""
+                        internal sealed class BreakdanceGenerateSkipAttribute : global::TUnit.Core.SkipAttribute
+                        {
+                            public BreakdanceGenerateSkipAttribute()
+                                : base({{generate}}.SkipReason)
+                            {
+                            }
+
+                            public override global::System.Threading.Tasks.Task<bool> ShouldSkip(global::TUnit.Core.TestRegisteredContext context) =>
+                                global::System.Threading.Tasks.Task.FromResult(!{{generate}}.IsRequested);
+                        }
+                    """);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Builds the generated <c>[BreakdanceBaselineTest]</c> attribute for MSTest, NUnit, or xUnit, or
+        /// <see langword="null"/> when TUnit already emitted it as post-initialization output, or no framework is referenced.
+        /// </summary>
+        /// <param name="detection">The detected framework and data-source types.</param>
+        /// <returns>
+        /// The C# source, or <see langword="null"/>.
+        /// </returns>
+        private static string? BuildBaselineTestAttributeSource(TestFrameworkDetection detection)
+        {
+            var argumentsHelper = BuildGetArgumentsHelper();
+
+            if (detection.Framework == TestFramework.MSTest && detection.HasMSTestDataSource)
+            {
+                var unfolding = detection.HasMSTestUnfoldingStrategy
+                    ? $$"""
+
+                            public {{BaselineTestAttributeClassName}}()
+                            {
+                                UnfoldingStrategy = global::Microsoft.VisualStudio.TestTools.UnitTesting.TestDataSourceUnfoldingStrategy.Fold;
+                            }
+                    """
+                    : string.Empty;
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method, AllowMultiple = false)]
+                        internal sealed class {{BaselineTestAttributeClassName}} : global::Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute, global::Microsoft.VisualStudio.TestTools.UnitTesting.ITestDataSource
+                        {{{unfolding}}
+                            public global::System.Collections.Generic.IEnumerable<object[]> GetData(global::System.Reflection.MethodInfo methodInfo)
+                            {
+                                yield return GetArguments(methodInfo);
+                            }
+
+                            public string GetDisplayName(global::System.Reflection.MethodInfo methodInfo, object[] data) => methodInfo.Name;
+
+                    {{argumentsHelper}}
+                        }
+                    """);
+            }
+
+            if (detection.Framework == TestFramework.NUnit)
+            {
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method, AllowMultiple = false)]
+                        internal sealed class {{BaselineTestAttributeClassName}} : global::NUnit.Framework.NUnitAttribute, global::NUnit.Framework.Interfaces.ITestBuilder, global::NUnit.Framework.Interfaces.IImplyFixture
+                        {
+                            public global::System.Collections.Generic.IEnumerable<global::NUnit.Framework.Internal.TestMethod> BuildFrom(global::NUnit.Framework.Interfaces.IMethodInfo method, global::NUnit.Framework.Internal.Test suite)
+                            {
+                                var builder = new global::NUnit.Framework.Internal.Builders.NUnitTestCaseBuilder();
+                                var parameters = new global::NUnit.Framework.Internal.TestCaseParameters(GetArguments(method.MethodInfo));
+                                yield return builder.BuildTestMethod(method, suite, parameters);
+                            }
+
+                    {{argumentsHelper}}
+                        }
+                    """);
+            }
+
+            if (detection.Framework == TestFramework.XUnit && detection.HasXUnitDataAttribute)
+            {
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method, AllowMultiple = false)]
+                        internal sealed class {{BaselineTestAttributeClassName}} : global::Xunit.TheoryAttribute, global::Xunit.v3.IDataAttribute
+                        {
+                            public {{BaselineTestAttributeClassName}}(
+                                [global::System.Runtime.CompilerServices.CallerFilePath] string sourceFilePath = "",
+                                [global::System.Runtime.CompilerServices.CallerLineNumber] int sourceLineNumber = 0)
+                                : base(sourceFilePath, sourceLineNumber)
+                            {
+                            }
+
+                            bool? global::Xunit.v3.IDataAttribute.Explicit => null;
+                            string global::Xunit.v3.IDataAttribute.Label => null;
+                            string global::Xunit.v3.IDataAttribute.Skip => null;
+                            global::System.Type global::Xunit.v3.IDataAttribute.SkipType => null;
+                            string global::Xunit.v3.IDataAttribute.SkipUnless => null;
+                            string global::Xunit.v3.IDataAttribute.SkipWhen => null;
+                            string global::Xunit.v3.IDataAttribute.TestDisplayName => null;
+                            int? global::Xunit.v3.IDataAttribute.Timeout => null;
+                            string[] global::Xunit.v3.IDataAttribute.Traits => null;
+
+                            public global::System.Threading.Tasks.ValueTask<global::System.Collections.Generic.IReadOnlyCollection<global::Xunit.ITheoryDataRow>> GetData(
+                                global::System.Reflection.MethodInfo testMethod,
+                                global::Xunit.Sdk.DisposalTracker disposalTracker)
+                            {
+                                global::System.Collections.Generic.IReadOnlyCollection<global::Xunit.ITheoryDataRow> rows =
+                                    new global::Xunit.ITheoryDataRow[] { new global::Xunit.TheoryDataRow(GetArguments(testMethod)) };
+                                return new global::System.Threading.Tasks.ValueTask<global::System.Collections.Generic.IReadOnlyCollection<global::Xunit.ITheoryDataRow>>(rows);
+                            }
+
+                            public bool SupportsDiscoveryEnumeration() => true;
+
+                    {{argumentsHelper}}
+                        }
+                    """);
+            }
+
+            if (detection.Framework == TestFramework.XUnit)
+            {
+                return GeneratedAssembliesSource($$"""
+                        [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method, AllowMultiple = false)]
+                        internal sealed class {{BaselineTestAttributeClassName}} : global::Xunit.TheoryAttribute
+                        {
+                            public {{BaselineTestAttributeClassName}}()
+                            {
+                            }
+                        }
+                    """);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Builds the TUnit <c>[BreakdanceBaselineTest]</c> attribute as post-initialization output, compiled only when
+        /// <c>BREAKDANCE_TUNIT</c> is defined.
+        /// </summary>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
+        private static string BuildTUnitBaselineTestAttributeSource()
+        {
+            var ns = BreakdanceNames.AssembliesNamespace;
+            var tfm = TargetFrameworkExpression();
+            return $$"""
+                // <auto-generated/>
+                #nullable disable
+                #if {{TUnitSymbol}}
+                namespace {{ns}}
+                {
+                    [global::System.AttributeUsageAttribute(global::System.AttributeTargets.Method, AllowMultiple = false)]
+                    internal sealed class {{BaselineTestAttributeClassName}} : global::System.Attribute, global::TUnit.Core.IDataSourceAttribute
+                    {
+                        public bool SkipIfEmpty { get; set; }
+
+                        public bool DeferEnumeration { get; set; }
+
+                        public async global::System.Collections.Generic.IAsyncEnumerable<global::System.Func<global::System.Threading.Tasks.Task<object[]>>> GetDataRowsAsync(global::TUnit.Core.DataGeneratorMetadata dataGeneratorMetadata)
+                        {
+                            var arguments = GetArguments(dataGeneratorMetadata.TestInformation?.Parameters);
+                            yield return () => global::System.Threading.Tasks.Task.FromResult(arguments);
+                            await global::System.Threading.Tasks.Task.CompletedTask;
+                        }
+
+                        private static object[] GetArguments(global::TUnit.Core.ParameterMetadata[] parameters)
+                        {
+                            if (parameters is null || parameters.Length == 0)
+                            {
+                                return global::System.Array.Empty<object>();
+                            }
+
+                            if (parameters.Length == 1
+                                && parameters[0].Type == typeof(string)
+                                && string.Equals(parameters[0].Name, "{{BaselineMethodParameters.TfmParameterName}}", global::System.StringComparison.OrdinalIgnoreCase))
+                            {
+                                return new object[] { {{tfm}} };
+                            }
+
+                            return global::System.Array.Empty<object>();
+                        }
+                    }
+                }
+                #endif
+                """;
+        }
+
+        /// <summary>
+        /// Writes the test-framework attributes stamped on every wrapper method.
+        /// </summary>
+        /// <param name="sb">The source being built.</param>
+        /// <param name="detection">The detected framework and skip/condition types.</param>
+        /// <param name="indent">The spaces before each attribute.</param>
+        private static void BuildWrapperAttributes(StringBuilder sb, TestFrameworkDetection detection, string indent)
+        {
+            var category = $"{BreakdanceNames.GenerateTypeName}.Category";
+            switch (detection.Framework)
+            {
+                case TestFramework.MSTest:
+                    sb.AppendLine($"{indent}[global::Microsoft.VisualStudio.TestTools.UnitTesting.TestMethod]");
+                    sb.AppendLine($"{indent}[global::Microsoft.VisualStudio.TestTools.UnitTesting.TestCategory({category})]");
+                    if (detection.HasConditionBase)
+                    {
+                        sb.AppendLine($"{indent}[global::{BreakdanceNames.AssembliesNamespace}.BreakdanceGenerateCondition]");
+                    }
+
+                    break;
+                case TestFramework.NUnit:
+                    sb.AppendLine($"{indent}[global::NUnit.Framework.Test]");
+                    sb.AppendLine($"{indent}[global::NUnit.Framework.Category({category})]");
+                    if (detection.HasNUnitApplyToTest)
+                    {
+                        sb.AppendLine($"{indent}[global::{BreakdanceNames.AssembliesNamespace}.BreakdanceGenerateCondition]");
+                    }
+
+                    break;
+                case TestFramework.TUnit:
+                    sb.AppendLine($"{indent}[global::TUnit.Core.Test]");
+                    sb.AppendLine($"{indent}[global::TUnit.Core.Category({category})]");
+                    if (detection.HasTUnitSkip)
+                    {
+                        sb.AppendLine($"{indent}[global::{BreakdanceNames.AssembliesNamespace}.BreakdanceGenerateSkip]");
+                    }
+
+                    break;
+                default:
+                    if (detection.HasXUnitSkipUnless)
+                    {
+                        sb.AppendLine($"{indent}[global::Xunit.Fact(Skip = {BreakdanceNames.GenerateTypeName}.SkipReason, SkipUnless = \"IsRequested\", SkipType = typeof({BreakdanceNames.GenerateTypeName}))]");
+                    }
+                    else
+                    {
+                        sb.AppendLine($"{indent}[global::Xunit.Fact]");
+                    }
+
+                    sb.AppendLine($"{indent}[global::Xunit.Trait(\"Category\", {category})]");
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Writes one wrapper test method that calls a baseline generator through <c>BreakdanceGenerate.Run</c>.
+        /// </summary>
+        /// <param name="sb">The source being built.</param>
+        /// <param name="call">The baseline generator.</param>
+        /// <param name="detection">The detected framework and skip/condition types.</param>
+        /// <param name="callExpression">The C# expression that calls the user method, without <c>await</c>.</param>
+        private static void BuildWrapperMethod(StringBuilder sb, GeneratorCall call, TestFrameworkDetection detection, string callExpression)
+        {
+            var generate = BreakdanceNames.GenerateTypeName;
+            sb.AppendLine($"        /// <summary>Runs {call.Name} when baseline generation is requested.</summary>");
+            BuildWrapperAttributes(sb, detection, "        ");
+            if (call.IsAsync)
+            {
+                sb.AppendLine($"        public global::System.Threading.Tasks.Task {WrapperMethodPrefix}{call.MethodName}() =>");
+                sb.AppendLine($"            {generate}.RunAsync({Literal(call.Name)}, async () => await {callExpression});");
+            }
+            else
+            {
+                sb.AppendLine($"        public void {WrapperMethodPrefix}{call.MethodName}() =>");
+                sb.AppendLine($"            {generate}.Run({Literal(call.Name)}, () => {callExpression});");
+            }
+
+            sb.AppendLine();
+        }
+
+        /// <summary>
+        /// Builds the generated wrapper tests for one target framework.
+        /// </summary>
+        /// <param name="generators">The baseline generator calls, including Public API writers.</param>
+        /// <param name="properties">The MSBuild properties the build integration exposed to the compiler.</param>
+        /// <param name="detection">The detected framework and skip/condition types.</param>
+        /// <returns>
+        /// The C# source.
+        /// </returns>
+        private static string BuildWrapperSource(ImmutableArray<GeneratorCall> generators, BuildProperties properties, TestFrameworkDetection detection)
+        {
+            var isDefaultTargetFramework = string.Equals(properties.TargetFramework, properties.DefaultTargetFramework, StringComparison.OrdinalIgnoreCase);
+            var calls = generators.Where(call => call.PerTfm || isDefaultTargetFramework).ToList();
+            var sb = new StringBuilder();
+            sb.AppendLine("// <auto-generated/>");
+            sb.AppendLine("#nullable disable");
+
+            foreach (var group in calls.GroupBy(call => (call.ContainingNamespace, call.ContainingTypeName)))
+            {
+                var sample = group.First();
+                var ns = sample.ContainingNamespace;
+                var typeName = sample.ContainingTypeName;
+                // Same type so ClassInitialize and TestInitialize run. Never a subclass: inherited [TestMethod]/[Fact]/[Test]
+                // methods would be discovered twice. Static types cannot hold instance wrappers, so they get a peer.
+                var sameType = sample.IsPartial && !sample.IsStaticType;
+                var namespaced = !string.IsNullOrWhiteSpace(ns);
+                if (namespaced)
+                {
+                    sb.AppendLine($"namespace {ns}");
+                    sb.AppendLine("{");
+                }
+
+                var indent = namespaced ? "    " : "";
+                if (!sameType || !sample.HasTestClass)
+                {
+                    if (detection.Framework == TestFramework.MSTest)
+                    {
+                        sb.AppendLine($"{indent}[global::Microsoft.VisualStudio.TestTools.UnitTesting.TestClass]");
+                    }
+                    else if (detection.Framework == TestFramework.NUnit)
+                    {
+                        sb.AppendLine($"{indent}[global::NUnit.Framework.TestFixture]");
+                    }
+                }
+
+                sb.AppendLine(sameType
+                    ? $"{indent}{sample.Accessibility} partial {sample.TypeKeyword} {typeName}"
+                    : $"{indent}{sample.Accessibility} class {typeName}{WrapperTypeSuffix}");
+
+                sb.AppendLine($"{indent}{{");
+                foreach (var call in group)
+                {
+                    var expression = sameType
+                        ? $"{call.MethodName}({call.QualifiedArguments})"
+                        : call.IsStatic
+                            ? $"{call.FullyQualifiedType}.{call.MethodName}({call.QualifiedArguments})"
+                            : $"new {call.FullyQualifiedType}().{call.MethodName}({call.QualifiedArguments})";
+                    BuildWrapperMethod(sb, call, detection, expression);
+                }
+
+                sb.AppendLine($"{indent}}}");
+                if (namespaced)
+                {
+                    sb.AppendLine("}");
+                }
+
+                sb.AppendLine();
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Determines whether a type already has MSTest's <c>[TestClass]</c> or NUnit's <c>[TestFixture]</c>.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns>
+        /// <see langword="true"/> if the attribute is present; otherwise, <see langword="false"/>.
+        /// </returns>
+        private static bool HasTestClass(INamedTypeSymbol type)
+        {
+            foreach (var attribute in type.GetAttributes())
+            {
+                if (attribute.AttributeClass?.Name is "TestClassAttribute" or "TestFixtureAttribute")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Determines whether any declaration of <paramref name="type"/> has the <c>partial</c> modifier.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns>
+        /// <see langword="true"/> if a declaration is <c>partial</c>; otherwise, <see langword="false"/>.
+        /// </returns>
+        internal static bool IsPartialDeclaration(INamedTypeSymbol type) =>
+            type.DeclaringSyntaxReferences.Any(reference =>
+                reference.GetSyntax() is TypeDeclarationSyntax declaration &&
+                declaration.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+
+        /// <summary>
+        /// Writes the C# keyword for a type the generated partial must match.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns>
+        /// <c>class</c>, <c>struct</c>, or <c>record</c>.
+        /// </returns>
+        private static string TypeKeyword(INamedTypeSymbol type) => type switch
+        {
+            { IsRecord: true, IsValueType: true } => "record struct",
+            { IsRecord: true } => "record",
+            { TypeKind: TypeKind.Struct } => "struct",
+            _ => "class",
+        };
 
         /// <summary>
         /// Finds the Microsoft.Testing.* assemblies older than 2.0 an MTP project references, for BREAK0100.
@@ -520,6 +1176,21 @@ namespace CloudNimble.Breakdance.Analyzers
         /// </returns>
         private static bool IsEntryPointShape(IMethodSymbol method) =>
             method.IsStatic && method.Name is MainMethodName or TopLevelMainMethodName && method.Parameters.Length <= 1;
+
+        /// <summary>
+        /// Resolves the namespace of <see cref="BreakdanceNames.PublicApiBaselinesClassName"/> so the writer is the same type as
+        /// the verification tests.
+        /// </summary>
+        /// <param name="rootNamespace">The project's root namespace, or empty for the global namespace.</param>
+        /// <param name="framework">The detected test framework.</param>
+        /// <returns>
+        /// <paramref name="rootNamespace"/>, or empty when the framework is TUnit or the property is empty.
+        /// </returns>
+        /// <remarks>
+        /// TUnit's post-initialization <c>[Test]</c> cannot read <c>RootNamespace</c>, so that class is in the global namespace.
+        /// </remarks>
+        private static string PublicApiWriterNamespace(string rootNamespace, TestFramework framework) =>
+            framework == TestFramework.TUnit || string.IsNullOrWhiteSpace(rootNamespace) ? string.Empty : rootNamespace;
 
         /// <summary>
         /// Reads <c>PerTfm</c> from a <c>[BreakdanceBaseline]</c> usage.

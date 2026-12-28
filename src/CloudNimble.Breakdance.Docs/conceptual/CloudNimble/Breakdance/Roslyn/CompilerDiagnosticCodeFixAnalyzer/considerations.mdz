@@ -1,0 +1,3 @@
+- No compiler loads this analyzer. The code-fix test constructs it.
+- An empty `SupportedDiagnostics` is what keeps the IDE pass from treating a compiler id as an analyzer diagnostic.
+- A test that has its own analyzer uses `CreateCodeFixTest<TAnalyzer, TCodeFix>` and does not use this type.

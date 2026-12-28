@@ -13,7 +13,7 @@ namespace CloudNimble.Breakdance.Tests.Roslyn
     /// <c>dotnet breakdance generate</c>, and against baselines written to a temporary folder for each way a comparison can fail.
     /// </summary>
     [TestClass]
-    public class GeneratorBaselineTests : BreakdanceRoslynTestBase
+    public partial class GeneratorBaselineTests : BreakdanceRoslynTestBase
     {
 
         #region Fields

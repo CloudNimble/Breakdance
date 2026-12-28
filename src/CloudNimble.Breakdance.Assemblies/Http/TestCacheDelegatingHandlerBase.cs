@@ -12,7 +12,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
     /// This API is obsolete. Use <see cref="ResponseSnapshotHandlerBase"/> instead. This class will be removed in a future
     /// major version.
     /// </remarks>
-    [Obsolete("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.")]
+    [Obsolete("Use ResponseSnapshotHandlerBase instead. This class will be removed in a future major version.", DiagnosticId = "BREAK7003")]
     public class TestCacheDelegatingHandlerBase : ResponseSnapshotHandlerBase
     {
 
@@ -28,7 +28,7 @@ namespace CloudNimble.Breakdance.Assemblies.Http
         /// This API is obsolete. Use <see cref="ResponseSnapshotHandlerBase.ResponseSnapshotsPath"/> instead. This property will
         /// be removed in a future major version.
         /// </remarks>
-        [Obsolete("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.")]
+        [Obsolete("Use ResponseSnapshotsPath instead. This property will be removed in a future major version.", DiagnosticId = "BREAK7003")]
         public string ResponseFilesPath => ResponseSnapshotsPath;
 
         #endregion

@@ -53,16 +53,16 @@ public class CloudNimble.Breakdance.AspNetCore.AspNetCoreBreakdanceTestBase<TSta
 public static class CloudNimble.Breakdance.AspNetCore.AspNetCoreTestHelpers
 {
 
-	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
 	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer()
 
-	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
 	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration)
 
-	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
 	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder)
 
-	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false)]
+	[System.ObsoleteAttribute("Please use GetTestableHttpServerAsync instead.", false, DiagnosticId = "BREAK7004")]
 	public static Microsoft.AspNetCore.TestHost.TestServer GetTestableHttpServer(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> registration, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> builder, System.Action<Microsoft.Extensions.Configuration.IConfigurationBuilder> configuration)
 
 	public static System.Threading.Tasks.Task<Microsoft.AspNetCore.TestHost.TestServer> GetTestableHttpServerAsync()

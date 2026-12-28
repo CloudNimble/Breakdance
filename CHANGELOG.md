@@ -3,7 +3,62 @@
 All notable changes to Breakdance, one section per release, newest first. Each release lists breaking changes, then new
 features, then fixed bugs. A release without an entry for one of these has nothing to report there.
 
-## 10.0.0 (upcoming)
+## 10.0.1 (upcoming)
+
+### Breaking changes
+
+- **`AssemblyConstants` is internal.** It was a public bag of keyword strings used by the reflection report writer.
+
+### New features
+
+- **Generate runs through your test framework.** The `[BreakdanceBaseline]` method stays unmarked. Breakdance emits
+  `__BreakdanceGenerate_*` wrappers on the same `partial` class (or a peer type) so initialize hooks run. Ordinary runs
+  skip them. Click one wrapper in Test Explorer to generate that baseline; a run with more than one test does not.
+- **`[BreakdanceBaselineTest]`.** A generated attribute on MSTest, NUnit, xUnit, and TUnit. A `string tfm` parameter
+  receives this build's target framework. MSTest folds that row, so Test Explorer shows the method name once; a named
+  `UnfoldingStrategy` argument overrides the fold. TUnit still needs `[Test]` on the method.
+- **Public API checks live in your namespace.** The writer and the verification test share `BreakdanceBaselines_PublicApi`.
+  The check is `PublicApi_Current_MatchesBaseline`. The generated file is `BreakdancePublicApi.{framework}.g.cs`.
+- **`BREAK1102`.** A class with a `[BreakdanceBaseline]` method that is not `partial` gets an Info diagnostic. The code
+  fix adds `partial`, including Fix All.
+- **`BREAK5400` and `BREAK5401`.** A class derived from `BreakdanceTestBase` that declares MSTest's `TestContext`
+  property gets `BREAK5400`. The code fix removes the property and rewrites its reads to `CurrentTestContext`.
+  `TestContext.Member` that binds to MSTest's type gets `BREAK5401`. The code fix changes the receiver to
+  `CurrentTestContext`.
+- **`CreateCodeFixTest` runs on the compiler host and the IDE host.** The IDE host gives Fix All only diagnostics an
+  analyzer declares. Set `Hosts` to `CodeFixHost.Compiler` to run the compiler host alone.
+- **`BREAK7004` and `BREAK7005`.** A call to `AspNetCoreTestHelpers.GetTestableHttpServer` reports `BREAK7004`. When the
+  caller is already `async`, the code fix awaits `GetTestableHttpServerAsync`. When the caller is synchronous,
+  `BREAK7005` makes that method `async` and awaits the same method.
+- **The project directory is `../../..` from the test output.** `BreakdanceGenerate.ProjectDirectoryRelative`. It is not
+  an absolute path and not an environment variable. The search stops at that folder.
+
+### Fixed bugs
+
+- A VSTest generate run left `BREAKDANCE_GENERATE=true` on the MSBuild node. A later ordinary run that reused the node
+  could execute the generate wrappers and overwrite baselines. A run that is not generating now sets the variable to
+  `false`.
+- **Response-cache handlers report `BREAK7003`.** `TestCacheDelegatingHandlerBase`, `TestCacheReadDelegatingHandler`,
+  `TestCacheWriteDelegatingHandler`, and `ResponseFilesPath` were `CS0618`. They now report `BREAK7003`. The code fix
+  renames them to the response snapshot types. The constructor argument and the path property are unchanged.
+- **`dotnet breakdance upgrade` applies every Breakdance code fix.** It restores the solution, loads it, and runs each
+  fix at solution scope. A file compiled for more than one target framework is written once. Replacing
+  Breakdance.Extensions.MSTest2 still happens after the edits that move code off that package. A project below C# 14
+  gets `LangVersion` 14.
+- **The packed tool includes the assemblies upgrade loads.** `Microsoft.Build.Locator`, the Roslyn workspace
+  assemblies, and the cryptography assemblies ship with the tool, so `dotnet breakdance upgrade` can load them.
+- **Response snapshot capture writes a temporary file, then replaces the snapshot.** A reader never sees a partial
+  file. Replay retries a locked snapshot read.
+- **Azurite reads its output on dedicated threads.** At most four Azurite processes start at a time.
+- **Code fixes apply with Fix All.** Each Breakdance code fix runs at document, project, and solution scope.
+- **Code fixes keep the file's existing line endings.**
+- **A generate wrapper loads the baseline registry when it runs first.** The generate summary then names the test
+  assembly and target framework.
+- **`EnableMSTestRunner`, `EnableNUnitRunner`, and `UseMicrosoftTestingPlatformRunner` count as Microsoft.Testing.Platform**
+  when package targets have not set `IsTestingPlatformApplication` yet.
+- **A VSTest generate run writes baselines, then runs the project's other tests.**
+
+## 10.0.0
 
 ### Breaking changes
 

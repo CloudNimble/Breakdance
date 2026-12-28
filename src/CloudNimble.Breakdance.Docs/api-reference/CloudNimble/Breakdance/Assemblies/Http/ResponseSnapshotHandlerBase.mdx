@@ -23,6 +23,17 @@ CloudNimble.Breakdance.Assemblies.Http.ResponseSnapshotHandlerBase
 
 Provides the base for handlers that capture HTTP responses to snapshot files and replay them in tests.
 
+## Usage
+
+`ResponseSnapshotHandlerBase` is the shared base of the capture and replay handlers. Construct one of those handlers with the folder that holds the snapshot files. `ResponseSnapshotsPath` is that folder.
+
+```csharp
+var handler = new ResponseSnapshotReplayHandler("ResponseSnapshots");
+var client = new HttpClient(handler);
+```
+
+See [Response snapshots](/guides/web/snapshots/responses).
+
 ## Remarks
 
 A response snapshot is a real HTTP response captured from a live API and stored as a file. Tests that replay snapshots
